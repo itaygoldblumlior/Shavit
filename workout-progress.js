@@ -167,3 +167,26 @@ export function mountWorkoutGraph(root, points, metric = 'kg') {
   draw();
   return () => observer.disconnect();
 }
+// Workouts → Progress list: every exercise with its all-time best set, the heaviest weight
+// of each workout (for the trend line, last 12) and the plans it belongs to.
+export function exerciseOverview(state, today = dateKey()) {
+  return progressExerciseNames(state)
+    .map((name) => {
+      const points = exerciseProgress(state, name, 'all', today);
+      const best = points.reduce(
+        (b, p) => (!b || p.kg > b.kg || (p.kg === b.kg && p.reps > b.reps) ? p : b),
+        null,
+      );
+      const key = name.trim().toLowerCase();
+      return {
+        name,
+        best,
+        trend: points.slice(-12).map((p) => p.kg),
+        last: points.at(-1)?.date ?? '',
+        plans: state.templates
+          .filter((t) => t.exercises.some((e) => e.name.trim().toLowerCase() === key))
+          .map((t) => t.name),
+      };
+    })
+    .sort((a, b) => b.last.localeCompare(a.last) || a.name.localeCompare(b.name));
+}

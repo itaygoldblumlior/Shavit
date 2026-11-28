@@ -799,3 +799,39 @@ test('this-week card: done count and the next workout', async () => {
   assert.equal(w.done, 3);
   assert.equal(w.next, null);
 });
+
+test('progress list: best set, trend of heaviest weights, plans, most recent first', async () => {
+  const { exerciseOverview } = await import('../workout-progress.js');
+  const { emptyState } = await import('../helper-model.js');
+  const state = emptyState();
+  state.templates = [
+    { id: 't1', name: 'Legs', exercises: [{ name: 'Squat', sets: [] }] },
+    { id: 't2', name: 'Push', exercises: [{ name: 'Bench press', sets: [] }] },
+  ];
+  const set = (kg, reps, kind = 'working') => ({ kg, reps, kind, done: true });
+  state.sessions = {
+    a: {
+      date: '2026-11-10',
+      completed: true,
+      plan: 'Legs',
+      exercises: [{ name: 'Squat', sets: [set(40, 8, 'warmup'), set(100, 5)] }],
+    },
+    b: {
+      date: '2026-11-17',
+      completed: true,
+      plan: 'Legs',
+      exercises: [{ name: 'Squat', sets: [set(110, 3), set(105, 5)] }],
+    },
+    c: {
+      date: '2026-11-20',
+      completed: true,
+      plan: 'Push',
+      exercises: [{ name: 'Bench press', sets: [set(60, 6)] }],
+    },
+  };
+  const [bench, squat] = exerciseOverview(state, '2026-11-28');
+  assert.equal(bench.name, 'Bench press'); // most recent first
+  assert.deepEqual(squat.trend, [100, 110]);
+  assert.deepEqual([squat.best.kg, squat.best.reps, squat.best.date], [110, 3, '2026-11-17']);
+  assert.deepEqual(squat.plans, ['Legs']);
+});

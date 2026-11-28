@@ -1,6 +1,11 @@
 import { showTutorial } from './tutorial.js';
 import { Device, isIPhone, reconcileCalendar } from './device-connections.js';
-import { exerciseProgress, progressExerciseNames, mountWorkoutGraph } from './workout-progress.js';
+import {
+  exerciseProgress,
+  progressExerciseNames,
+  mountWorkoutGraph,
+  exerciseOverview,
+} from './workout-progress.js';
 import { renderWorkoutPhotos } from './workout-photo.js';
 import {
   isApp,
@@ -86,6 +91,9 @@ let workoutTab = 'plans',
   graphRange = 'month',
   graphMetric = 'kg',
   graphExercise = '',
+  graphOpen = false,
+  progressFilter = '',
+  recapOpen = false,
   disposeGraph = () => {};
 let state,
   day = dateKey(),
@@ -619,18 +627,20 @@ function plansView() {
       ? routinesView()
       : workoutTab === 'history'
         ? historyView()
-        : `${progressView(streakStats(state))}<h2 class="list-label">EXERCISE GRAPHS</h2><label for="graph-exercise">Exercise</label><select id="graph-exercise">${names.map((n) => option(n, graphExercise)).join('')}</select><div class="graph-ranges" role="group" aria-label="Time range">${[
-            ['week', 'Week'],
-            ['month', 'Month'],
-            ['all', 'All time'],
-          ]
-            .map(
-              ([key, name]) =>
-                `<button data-graph-range="${key}" aria-pressed="${graphRange === key}">${name}</button>`,
-            )
-            .join(
-              '',
-            )}</div><div class="graph-metrics" role="group" aria-label="Progress measure"><button data-graph-metric="kg" aria-pressed="${graphMetric === 'kg'}">Weight</button><button data-graph-metric="reps" aria-pressed="${graphMetric === 'reps'}">Reps</button></div>${last ? `<p class="graph-latest">${last[graphMetric]} <small>${graphMetric === 'kg' ? 'kg' : 'reps'} · latest</small></p><p class="muted">${last[graphMetric] - first[graphMetric] >= 0 ? '+' : ''}${last[graphMetric] - first[graphMetric]} ${graphMetric === 'kg' ? 'kg' : 'reps'} since ${fmt(first.date)}</p><p class="muted">${graphMetric === 'kg' ? 'Heaviest working set per session' : 'Reps in the heaviest working set'} · warm-ups excluded</p><div id="workout-graph"><div class="workout-plot"><svg role="img" aria-label="Exercise progress"></svg><button data-chart-tap aria-label="Tap the graph or use arrow keys to inspect a session"></button></div><div class="graph-selection"><button data-point-prev aria-label="Previous session">←</button><span data-chart-detail aria-live="polite"></span><button data-point-next aria-label="Next session">→</button></div></div><p class="graph-note">Look at you showing up.</p>` : '<p class="empty">No completed working sets in this period. Log a workout or choose another range to see your progress.</p>'}`
+        : !graphOpen
+          ? `${progressView(streakStats(state))}${exerciseListView()}`
+          : `<button class="back" id="back-progress">← All exercises</button><label for="graph-exercise">Exercise</label><select id="graph-exercise">${names.map((n) => option(n, graphExercise)).join('')}</select><div class="graph-ranges" role="group" aria-label="Time range">${[
+              ['week', 'Week'],
+              ['month', 'Month'],
+              ['all', 'All time'],
+            ]
+              .map(
+                ([key, name]) =>
+                  `<button data-graph-range="${key}" aria-pressed="${graphRange === key}">${name}</button>`,
+              )
+              .join(
+                '',
+              )}</div><div class="graph-metrics" role="group" aria-label="Progress measure"><button data-graph-metric="kg" aria-pressed="${graphMetric === 'kg'}">Weight</button><button data-graph-metric="reps" aria-pressed="${graphMetric === 'reps'}">Reps</button></div>${last ? `<p class="graph-latest">${last[graphMetric]} <small>${graphMetric === 'kg' ? 'kg' : 'reps'} · latest</small></p><p class="muted">${last[graphMetric] - first[graphMetric] >= 0 ? '+' : ''}${last[graphMetric] - first[graphMetric]} ${graphMetric === 'kg' ? 'kg' : 'reps'} since ${fmt(first.date)}</p><p class="muted">${graphMetric === 'kg' ? 'Heaviest working set per session' : 'Reps in the heaviest working set'} · warm-ups excluded</p><div id="workout-graph"><div class="workout-plot"><svg role="img" aria-label="Exercise progress"></svg><button data-chart-tap aria-label="Tap the graph or use arrow keys to inspect a session"></button></div><div class="graph-selection"><button data-point-prev aria-label="Previous session">←</button><span data-chart-detail aria-live="polite"></span><button data-point-next aria-label="Next session">→</button></div></div><p class="graph-note">Look at you showing up.</p>` : '<p class="empty">No completed working sets in this period. Log a workout or choose another range to see your progress.</p>'}`
   }`;
 }
 const setsLabel = (sets) =>
@@ -733,12 +743,51 @@ function historyView() {
       : `<p class="empty">No ${historyFilter === 'all' ? 'workouts' : historyFilter === 'run' ? 'runs' : 'lifting sessions'} logged yet.</p>`;
   })()}`;
 }
+function sparkline(values) {
+  if (values.length < 2) return '<span class="spark spark-empty" aria-hidden="true"></span>';
+  const w = 72,
+    h = 26,
+    min = Math.min(...values),
+    max = Math.max(...values),
+    span = max - min || 1,
+    pts = values.map(
+      (v, i) =>
+        `${((i / (values.length - 1)) * (w - 4) + 2).toFixed(1)},${(h - 3 - ((v - min) / span) * (h - 6)).toFixed(1)}`,
+    );
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts.join(' ')}"/><circle cx="${pts.at(-1).split(',')[0]}" cy="${pts.at(-1).split(',')[1]}" r="2.5"/></svg>`;
+}
+function exerciseListView() {
+  const all = exerciseOverview(state),
+    plans = state.templates.map((t) => t.name);
+  if (progressFilter && !plans.includes(progressFilter)) progressFilter = '';
+  const shown = progressFilter ? all.filter((x) => x.plans.includes(progressFilter)) : all;
+  return `<p class="list-label">YOUR EXERCISES · ${shown.length}</p>${
+    plans.length > 1
+      ? `<div class="chips" role="group" aria-label="Filter by plan">${['', ...plans]
+          .map(
+            (p) =>
+              `<button class="chip" data-progress-filter="${esc(p)}" aria-pressed="${progressFilter === p}">${p ? esc(p) : 'All'}</button>`,
+          )
+          .join('')}</div>`
+      : ''
+  }${
+    shown.length
+      ? `<div class="list">${shown
+          .map(
+            (x) =>
+              `<button class="list-row ex-progress" data-progress-exercise="${esc(x.name)}" aria-label="${esc(x.name)}${x.best ? `, best ${x.best.kg} kg × ${x.best.reps}` : ', no sessions yet'}. Open graph."><span class="grow"><strong>${esc(x.name)}</strong><small>${x.best ? `Best <b>${x.best.kg} × ${x.best.reps}</b>${x.plans.length ? ' · ' + esc(x.plans.join(', ')) : ''}` : 'No sessions yet'}</small></span>${sparkline(x.trend)}<span class="chev" aria-hidden="true">›</span></button>`,
+          )
+          .join('')}</div>`
+      : '<p class="muted">No exercises yet. Build a plan to start.</p>'
+  }`;
+}
 function recapView() {
   const r = weeklyRecap(state, recapAnchor);
   return `<section class="card weekly-recap" aria-label="Weekly recap"><div class="recap-heading"><div><p class="eyebrow">${r.partial ? 'YOUR WEEK SO FAR' : 'A WEEK TO REMEMBER'}</p><h2>Little wins, added up.</h2></div>${face}</div><div class="recap-picker"><button id="recap-prev" class="text-button" aria-label="Previous recap week">←</button><span>${fmt(r.start)} – ${fmt(r.end)} · ${localDate(r.end).getFullYear()}</span><button id="recap-next" class="text-button" aria-label="Next recap week" ${r.end >= dateKey() ? 'disabled' : ''}>→</button></div><div class="recap-days">${r.days.map((d, i) => `<div class="${d.future || d.beforeStart ? 'recap-future' : ''}"><small>${weekdays[i].slice(0, 1)}</small><span aria-label="${weekdays[i]}: ${d.future ? 'upcoming' : d.beforeStart ? 'before tracking started' : d.complete ? 'training complete' : d.rest ? 'rest day' : 'not completed'}">${d.future || d.beforeStart ? '·' : d.complete ? '✓' : d.rest ? '—' : '○'}</span></div>`).join('')}</div><p class="recap-legend">✓ Training complete · — Rest day</p><div class="recap-numbers"><div><strong>${r.lifts}</strong><span>Lifting sessions</span></div><div><strong>${r.runs}</strong><span>Runs completed</span></div><div><strong>${r.tasksDone}<small> / ${r.tasksTotal}</small></strong><span>Tasks completed</span></div></div><p class="subtle recap-scope">${r.partial ? 'Through today' : 'For this week'} · ${r.trainingDone} of ${r.trainingTotal} scheduled activities completed. Rest days stay safe.</p><p class="recap-message">“${esc(r.message)}” <span>— Shavit</span></p></section>`;
 }
 function progressView(stats) {
-  return `${recapView()}<div class="stats">${[
+  const r = weeklyRecap(state, dateKey());
+  return `<details class="recap-strip" id="recap-strip" ${recapOpen ? 'open' : ''}><summary><span><b>This week</b> ${r.trainingDone}/${r.trainingTotal} · streak ${stats.current}</span><span class="recap-more" aria-hidden="true">Recap ▾</span></summary>${recapView()}<div class="stats">${[
     [stats.current, 'Training-day streak'],
     [stats.best, 'Best streak'],
     [stats.total, 'Workouts logged'],
@@ -750,7 +799,7 @@ function progressView(stats) {
     )
     .join(
       '',
-    )}</div><p class="muted">Streaks count days with all scheduled activities completed from ${fmt(state.start)}. Rest days never break them. Today isn’t missed until the day ends.</p><p class="muted">Every finished workout is under History.</p>`;
+    )}</div><p class="muted">Streaks count days with all scheduled activities completed from ${fmt(state.start)}. Rest days never break them. Today isn’t missed until the day ends.</p></details>`;
 }
 function settingsView() {
   return `${connectionsView()}<section class="card"><h2>Your rhythm</h2><p class="muted">Sunday-start weeks · weights in kg</p><button class="secondary" id="edit-schedule">Edit weekly schedule</button>${isNative ? `<button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><details class="quiet-details"><summary>When reminders arrive</summary><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed. Open Shavit regularly to refresh reminders.</p></details><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">${isNative ? 'A daily nudge, scheduled on your phone.' : 'Daily background reminders are available in the installed iPhone app.'}</p>` : '<p class="muted">Calendar sync and background reminders are available in the iPhone app. Browser plans save here automatically.</p>'}</section><section class="card"><h2>Your look</h2><p class="muted">Pick a theme. It changes on this device only.</p><div class="theme-picks" role="group" aria-label="Theme">${THEMES.map((t) => `<button class="secondary theme-pick" data-theme-pick="${t.id}" aria-pressed="${themeOf(state) === t.id}"><span class="theme-swatch theme-swatch-${t.id}" aria-hidden="true"></span><span>${t.name}<small>${t.note}</small></span></button>`).join('')}</div></section><section class="card"><h2>Only on your device.</h2><p class="muted">No account and no cloud sync. Keep a backup before changing phones or clearing browser data. Your website and installed app store data separately.</p><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup / workout file</button></section><section class="card"><h2>Hey, I’m still Shavit.</h2><button id="tutorial" class="secondary">Show me the basics</button><button id="meet-helper" class="secondary">Meet Shavit</button><p class="muted">Your day, your training, your cool friend.</p><details class="patch-notes"><summary>What’s new · 15 November</summary><ul><li>The planner and workouts are back on the website, with a first-time tutorial.</li><li>A calmer workout screen, searchable exercise swaps and unfinished tasks shown first.</li><li>Exercise progress graphs in Workouts, with weight, reps and time-range views.</li><li>Optional main-calendar sync with deletion and conflict reviews.</li><li>Move a workout for one day; choose to combine or swap when the destination is busy.</li><li>Half reps, task sharing, and task / evening gym reminders.</li><li>Completed workouts update the weights and reps in your routine.</li><li>Runs are now a simple done button.</li><li>Saved exercises appear as quick choices when swapping.</li><li>Swap an exercise just for this day, or update your saved routine.</li><li>Export your workout as a Notes-style image, with Shavit’s smile.</li><li>Previous kg and reps beside each set, matched by warm-up or working set.</li><li>A weekly recap in Progress, with runs, lifts, tasks and a note from Shavit.</li><li>A fresh Midnight notebook look: warm text, softer blues and journal-style headings.</li><li>Build workout plans one exercise at a time.</li><li>Previous weights and reps fill your next session.</li><li>Quick calendar jump, plan search and history filters.</li><li>Easier run time entry and larger phone controls.</li><li>Weekly edits keep one-off workouts in place.</li></ul></details><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></section>`;
@@ -1423,6 +1472,7 @@ function bind() {
     (b) =>
       (b.onclick = () => {
         workoutTab = b.dataset.workoutTab;
+        graphOpen = false;
         render();
       }),
   );
@@ -1772,6 +1822,7 @@ function bind() {
   on('streak-fire', () => {
     view = 'plans';
     workoutTab = 'progress';
+    graphOpen = false;
     openPlanId = null;
     sessionMode = false;
     render();
@@ -1788,6 +1839,28 @@ function bind() {
       }),
   );
   bindPlanDetail();
+  document.querySelectorAll('[data-progress-exercise]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        graphExercise = b.dataset.progressExercise;
+        graphOpen = true;
+        render();
+        window.scrollTo(0, 0);
+      }),
+  );
+  document.querySelectorAll('[data-progress-filter]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        progressFilter = b.dataset.progressFilter;
+        render();
+      }),
+  );
+  if ($('recap-strip')) $('recap-strip').ontoggle = () => (recapOpen = $('recap-strip').open);
+  if ($('back-progress'))
+    $('back-progress').onclick = () => {
+      graphOpen = false;
+      render();
+    };
   document.querySelectorAll('[data-week-day]').forEach(
     (b) =>
       (b.onclick = () => {
