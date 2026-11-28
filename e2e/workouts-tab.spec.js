@@ -55,3 +55,21 @@ test('the tab bar has three tabs; streaks live in Workouts → Progress', async 
   await page.getByRole('tab', { name: 'Progress' }).click();
   await expect(page.locator('.stats .card', { hasText: 'Training-day streak' })).toBeVisible();
 });
+
+test('the This week card counts workouts and jumps to the next one', async ({ page }) => {
+  await createPlan(page, 'Upper', 'Bench press 40x8 60x6'); // Sundays; today is Sun 29 Nov
+  const card = page.locator('.week-card');
+  await expect(card).toContainText('THIS WEEK · 0 OF 1 DONE');
+  await expect(card).toContainText('Next: Upper today');
+  await card.getByRole('button', { name: /Next: Upper today/ }).click();
+  await expect(page.getByRole('button', { name: 'Open Upper →' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open Upper →' }).click();
+  await expect(page.locator('#finish-workout')).toBeDisabled();
+  for (const box of await page.locator('input[data-done]').all()) await box.check();
+  await page.locator('#finish-workout').click();
+  await goTo(page, 'plans');
+  await expect(card).toContainText('THIS WEEK · 1 OF 1 DONE');
+  await expect(card).toContainText('Week done. Nice work.');
+  await expect(card.getByRole('button', { name: /Upper, done/ })).toBeVisible();
+});

@@ -3758,3 +3758,64 @@ html.app .slot:active {
 .slot-event.short .event-open small {
   flex: none;
 }
+/* Workouts → Plans: "This week" card */
+.week-card {
+  margin: 4px 0 18px;
+  padding: 16px 14px 10px;
+  border-radius: 20px;
+  background: var(--blue);
+  color: var(--bg);
+}
+.week-card-head {
+  margin: 0 4px;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+}
+.week-card-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 8px;
+}
+.week-card-day {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  align-content: start;
+  min-height: 48px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+}
+.week-card-day span {
+  font-weight: 700;
+}
+.week-card-day b {
+  font-weight: 500;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+}
+.week-card-day.is-done b {
+  font-weight: 800;
+}
+.week-card-day.is-today {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.week-card-next {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 8px 4px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  text-align: left;
+}

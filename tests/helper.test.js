@@ -779,3 +779,23 @@ test('streak fire: burns once today’s workout is logged', async () => {
   // A rest day with no streak: still.
   assert.equal(fireState(emptyState(), '2026-11-30').lit, false);
 });
+
+test('this-week card: done count and the next workout', async () => {
+  const { weekSummary, emptyState, sessionKey } = await import('../helper-model.js');
+  const state = emptyState();
+  state.schedule[2] = [{ id: 'p', name: 'Push', type: 'lift' }]; // Tue
+  state.schedule[4] = [{ id: 'q', name: 'Pull', type: 'lift' }]; // Thu
+  state.schedule[6] = [{ id: 'l', name: 'Legs', type: 'lift' }]; // Sat
+  const today = '2026-11-26'; // Thursday
+  state.sessions[sessionKey('2026-11-24', 'p')] = { completed: true };
+  let w = weekSummary(state, today);
+  assert.equal(w.days[0].date, '2026-11-22'); // Sunday
+  assert.equal(w.days[4].isToday, true);
+  assert.deepEqual([w.done, w.total], [1, 3]);
+  assert.deepEqual([w.next.name, w.next.date], ['Pull', '2026-11-26']);
+  state.sessions[sessionKey('2026-11-26', 'q')] = { completed: true };
+  state.sessions[sessionKey('2026-11-28', 'l')] = { completed: true };
+  w = weekSummary(state, today);
+  assert.equal(w.done, 3);
+  assert.equal(w.next, null);
+});
