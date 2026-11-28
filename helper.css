@@ -3652,3 +3652,50 @@ html.app .slot:active {
     animation: none;
   }
 }
+/* Website: look switcher and coming-soon note */
+.site-themes {
+  display: flex;
+  gap: 6px;
+}
+.site-theme {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.site-theme[aria-pressed='true'] {
+  border-color: var(--blue);
+  color: var(--text);
+}
+.site-theme .theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.coming-soon {
+  justify-content: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  cursor: default;
+}
+.coming-soon span {
+  flex: none;
+}
+.coming-soon span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (max-width: 520px) {
+  .site-theme-name {
+    display: none;
+  }
+}

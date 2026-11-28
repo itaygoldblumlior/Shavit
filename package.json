@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build && node scripts/offline.mjs",
+    "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "npm run test:helper && npm run app:check",
     "app:sync": "npm run build:app && cap sync",
@@ -17,7 +17,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
-    "themes": "node scripts/build-themes.mjs"
+    "themes": "node scripts/build-themes.mjs",
+    "dev:app": "vite --mode native"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",

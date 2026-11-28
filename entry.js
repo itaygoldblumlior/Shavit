@@ -1,5 +1,3 @@
-if (/how-it-works(?:\.html)?\/?$/.test(location.pathname)) {
-  import('./landing.js');
-} else {
-  import('./helper.js');
-}
+// The website is a hero page only; the full app ships inside the iPhone app (vite --mode native).
+if (import.meta.env.MODE === 'native') import('./helper.js');
+else import('./landing.js');
