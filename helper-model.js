@@ -223,7 +223,8 @@ export function activityTime(state, activity) {
  */
 export function timelineFor(state, date) {
   const timed = [],
-    untimed = [];
+    untimed = [],
+    allDay = []; // all-day calendar events: shown above the timeline, they need no time
   for (const a of activitiesOn(state, date)) {
     const t = activityTime(state, a);
     const item = { kind: 'activity', id: a.id, name: a.name, type: a.type };
@@ -238,7 +239,8 @@ export function timelineFor(state, date) {
     const item = { kind, id: task.id, name: task.name, done: task.done.includes(date) };
     const start = toMinutes(task.time);
     const length = kind === 'event' ? Math.max(eventDuration(task), 15) : 30;
-    if (start === null) untimed.push(item);
+    if (start === null && task.calendarAllDay) allDay.push(item);
+    else if (start === null) untimed.push(item);
     else timed.push({ ...item, start, end: Math.min(start + length, 24 * 60), time: task.time });
   }
   timed.sort((a, b) => a.start - b.start || b.end - a.end);
@@ -262,7 +264,7 @@ export function timelineFor(state, date) {
     groupEnd = Math.max(groupEnd, item.end);
   }
   closeGroup();
-  return { timed, untimed };
+  return { timed, untimed, allDay };
 }
 export function validateBackup(value) {
   if (

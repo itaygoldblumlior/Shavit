@@ -1,10 +1,5 @@
 import { showTutorial } from './tutorial.js';
-import {
-  Device,
-  isIPhone,
-  reconcileCalendar,
-  resolveCalendarChange,
-} from './device-connections.js';
+import { Device, isIPhone, reconcileCalendar } from './device-connections.js';
 import { exerciseProgress, progressExerciseNames, mountWorkoutGraph } from './workout-progress.js';
 import { renderWorkoutPhotos } from './workout-photo.js';
 import {
@@ -381,12 +376,12 @@ function stepsView() {
 }
 function connectionsView() {
   if (!isIPhone()) return '';
-  return `<section class="card"><h2>Your phone, connected.</h2><p class="muted">Optional. Calendar plans stay on this device.</p><h3>Main calendar</h3><p class="muted">${state.calendar?.enabled ? esc(state.calendar.name) : 'Bring events into your day and send timed Shavit plans to your main calendar.'}</p><details class="quiet-details"><summary>How calendar sync works</summary><p class="muted">Syncs while Shavit is open and when you return. New plans sync 30 days ahead. Deletions and conflicting edits ask for your review.</p></details>${state.calendar?.enabled ? `<button class="secondary" id="sync-calendar">Sync now</button><button class="text-button" id="disconnect-calendar">Disconnect calendar</button>${state.calendar.lastSync ? '<p class="muted">Last synced ' + new Date(state.calendar.lastSync).toLocaleString() + '</p>' : ''}` : '<button class="secondary" id="connect-calendar">Connect main calendar</button>'}${deviceError ? `<p class="error">${esc(deviceError)}</p>` : ''}${(state.calendar?.pending ?? []).map((p, i) => `<button class="secondary" data-calendar-review="${i}">Review ${p.kind.includes('delete') ? 'deletion' : 'change'} · ${esc(p.label)}</button>`).join('')}${healthEnabled ? `<h3>Apple Health</h3><p class="muted">Read today’s steps only. Your daily goal stays separate from tasks and training.</p><button class="secondary" id="connect-health">${state.healthConnected ? 'Refresh' : 'Connect'} Apple Health</button><button class="text-button" id="step-goal">Daily step goal · ${(state.stepGoal ?? 10000).toLocaleString()}</button>` : ''}</section>`;
+  return `<section class="card"><h2>Your phone, connected.</h2><p class="muted">Optional. Calendar plans stay on this device.</p><h3>Main calendar</h3><p class="muted">${state.calendar?.enabled ? esc(state.calendar.name) : 'Bring the events from your main calendar into your day. Shavit only reads it.'}</p><details class="quiet-details"><summary>How calendar sync works</summary><p class="muted">One way: from your calendar into Shavit. Shavit reads your main calendar (30 days back, 3 months ahead) while it’s open and when you return. It never adds, changes or deletes calendar events. Calendar events are read-only in Shavit: you can check them off, and when you move, rename or delete one in Calendar, Shavit follows.</p></details>${state.calendar?.enabled ? `<button class="secondary" id="sync-calendar">Sync now</button><button class="text-button" id="disconnect-calendar">Disconnect calendar</button>${state.calendar.lastSync ? '<p class="muted">Last synced ' + new Date(state.calendar.lastSync).toLocaleString() + '</p>' : ''}` : '<button class="secondary" id="connect-calendar">Connect main calendar</button>'}${deviceError ? `<p class="error">${esc(deviceError)}</p>` : ''}${healthEnabled ? `<h3>Apple Health</h3><p class="muted">Read today’s steps only. Your daily goal stays separate from tasks and training.</p><button class="secondary" id="connect-health">${state.healthConnected ? 'Refresh' : 'Connect'} Apple Health</button><button class="text-button" id="step-goal">Daily step goal · ${(state.stepGoal ?? 10000).toLocaleString()}</button>` : ''}</section>`;
 }
 const HOUR = 56;
 function todayView(stats) {
   const progress = scheduleProgress(state, day),
-    { timed, untimed } = timelineFor(state, day),
+    { timed, untimed, allDay } = timelineFor(state, day),
     now = new Date(),
     nowMin = day === dateKey() ? now.getHours() * 60 + now.getMinutes() : null;
   const block = (i) => {
@@ -406,6 +401,10 @@ function todayView(stats) {
   return `${stepsView()}${
     untimed.length
       ? `<button class="needs-time" id="place-times"><span>${untimed.length} ${untimed.length === 1 ? 'item needs' : 'items need'} a time</span><span class="accent">Place ${untimed.length === 1 ? 'it' : 'them'} →</span></button>`
+      : ''
+  }${
+    allDay.length
+      ? `<div class="all-day" aria-label="All-day events">${allDay.map((i) => `<div class="all-day-item ${i.done ? 'is-done' : ''}"><label class="check-hit"><input class="check" type="checkbox" data-task="${esc(i.id)}" ${i.done ? 'checked' : ''} aria-label="${esc(i.name)} done"></label><button class="all-day-open" data-edit-task="${esc(i.id)}">${esc(i.name)}<small>All day</small></button></div>`).join('')}</div>`
       : ''
   }<section class="timeline" id="timeline" aria-label="Day timeline"><div class="timeline-grid" style="height:${24 * HOUR}px">${Array.from(
     { length: 24 },
@@ -739,9 +738,23 @@ function addChooser() {
   $('add-kind-task').onclick = () => taskEditor(null, 'task');
   $('add-kind-event').onclick = () => taskEditor(null, 'event');
 }
+function calendarEventView(t) {
+  const length = eventDuration(t),
+    when =
+      t.calendarAllDay && !t.time
+        ? 'All day'
+        : `${t.time} – ${fromMinutes((toMinutes(t.time) + length) % 1440)}`;
+  openEditor(
+    t.name,
+    `<p class="calendar-origin"><span aria-hidden="true">◷</span> From your calendar</p><p><strong>${fmt(t.date)} · ${when}</strong></p><p class="muted">Shavit only reads your calendar. To change or delete this event, edit it in the Calendar app. Shavit follows on the next sync.</p>`,
+    null,
+    null,
+  );
+}
 function taskEditor(id, newKind = 'task') {
-  const t = state.tasks.find((t) => t.id === id),
-    kind = t ? taskKind(t) : newKind,
+  const t = state.tasks.find((t) => t.id === id);
+  if (t?.calendarOrigin) return calendarEventView(t);
+  const kind = t ? taskKind(t) : newKind,
     isEvent = kind === 'event',
     word = isEvent ? 'event' : 'task',
     startTime = t?.time || suggestedTime(),
@@ -1306,20 +1319,6 @@ async function connectMainCalendar() {
     toast(e.message);
   }
 }
-function reviewCalendarChange(index) {
-  const pending = state.calendar.pending[index];
-  if (!pending) return;
-  const removed = pending.kind === 'local-delete',
-    remoteRemoved = pending.kind === 'remote-delete';
-  openEditor(
-    'Review calendar change',
-    `<p>${esc(pending.label)}</p><p class="muted">${removed ? 'You removed this plan in Shavit. Remove the linked Calendar event too?' : remoteRemoved ? 'This event disappeared from the connected calendar. Remove the linked Shavit plan, or restore the Calendar event?' : pending.kind === 'conflict' ? 'Both copies changed. Choose which version to keep.' : 'This change affects saved workout history. Keep the history and disconnect this event link.'} Completed workout history is always preserved.</p><label for="calendar-choice">Your choice</label><select id="calendar-choice" name="choice">${removed ? '<option value="keep">Keep the Calendar event</option><option value="delete">Delete the Calendar event too</option>' : remoteRemoved ? '<option value="keep">Restore the Calendar event</option><option value="delete">Remove this Shavit plan</option>' : pending.kind === 'conflict' ? '<option value="calendar">Use the Calendar version</option><option value="shavit">Use the Shavit version</option>' : '<option value="keep">Keep history and unlink</option>'}</select>`,
-    async (form) => {
-      await resolveCalendarChange(state, pending, form.get('choice'));
-    },
-    'Apply choice',
-  );
-}
 function workoutTimeEditor(id) {
   const activity = activitiesOn(state, day).find((a) => a.id === id),
     timing = state.workoutTimes?.[activity.calendarUid];
@@ -1373,9 +1372,6 @@ function bind() {
       render();
       toast('Disconnected. Calendar events and Shavit records were kept.');
     };
-  document
-    .querySelectorAll('[data-calendar-review]')
-    .forEach((b) => (b.onclick = () => reviewCalendarChange(Number(b.dataset.calendarReview))));
   document
     .querySelectorAll('[data-workout-time]')
     .forEach((b) => (b.onclick = () => workoutTimeEditor(b.dataset.workoutTime)));
