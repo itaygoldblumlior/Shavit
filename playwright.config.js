@@ -4,6 +4,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const port = 4173;
+export const sitePort = 4174;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -16,13 +17,21 @@ export default defineConfig({
     serviceWorkers: 'block', // test the app itself, not a cached copy
     trace: 'retain-on-failure', // a step-by-step replay when a test fails
   },
-  // Test the real production build, served the way the website serves it.
-  webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${port} --strictPort`,
-    url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  // App tests run the real iPhone-app build (dist-native) in a browser; site tests run the website build.
+  webServer: [
+    {
+      command: `npm run build:app && npx vite preview --outDir dist-native --host 127.0.0.1 --port ${port} --strictPort`,
+      url: `http://127.0.0.1:${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      command: `npm run build && npx vite preview --host 127.0.0.1 --port ${sitePort} --strictPort`,
+      url: `http://127.0.0.1:${sitePort}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
   projects: [
     // Chromium = Chrome and Android. WebKit = Safari, which is what iPhones use.
     { name: 'chromium', use: { ...devices['Pixel 7'] } },
