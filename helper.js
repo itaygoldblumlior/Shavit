@@ -20,6 +20,7 @@ import {
   moveExercise,
   startPlanToday,
   fireState,
+  weekSummary,
   lastDone,
   taskKind,
   eventDuration,
@@ -656,9 +657,38 @@ function lastDoneLabel(date) {
   const days = Math.round((localDate(dateKey()) - localDate(date)) / 864e5);
   return days === 0 ? 'last: today ✓' : days === 1 ? 'last: yesterday' : `last: ${days} days ago`;
 }
+function weekCard() {
+  const today = dateKey(),
+    w = weekSummary(state, today),
+    when = (date) =>
+      date === today
+        ? 'today'
+        : date === shiftDate(today, 1)
+          ? 'tomorrow'
+          : `on ${weekdays[localDate(date).getDay()]}`,
+    line = w.next
+      ? `Next: ${esc(w.next.name)} ${when(w.next.date)}`
+      : w.total
+        ? 'Week done. Nice work.'
+        : 'No workouts planned this week.';
+  return `<section class="week-card" aria-label="This week"><p class="week-card-head">THIS WEEK · ${w.done} OF ${w.total} DONE</p><div class="week-card-days">${w.days
+    .map((d) => {
+      const names = d.workouts.map((x) => x.name),
+        done = d.workouts.length && d.workouts.every((x) => x.done),
+        label = names.length
+          ? `${names[0]}${names.length > 1 ? ' +' + (names.length - 1) : ''}`
+          : '·';
+      return `<button class="week-card-day ${d.isToday ? 'is-today' : ''} ${done ? 'is-done' : ''}" data-week-day="${d.date}" aria-label="${fmt(d.date)}: ${names.length ? esc(names.join(', ')) + (done ? ', done' : '') : 'rest'}"><span>${weekdays[localDate(d.date).getDay()][0]}</span><b>${esc(label)}${done ? ' ✓' : ''}</b></button>`;
+    })
+    .join('')}</div>${
+    w.next
+      ? `<button class="week-card-next" data-week-day="${w.next.date}">${line} <span aria-hidden="true">→</span></button>`
+      : `<p class="week-card-next">${line}</p>`
+  }</section>`;
+}
 function routinesView() {
   const plans = state.templates;
-  return `${
+  return `${weekCard()}${
     plans.length
       ? '<label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Search workout plans</span><input type="search" id="plan-search" placeholder="Find a plan or exercise" autocomplete="off"></label>'
       : ''
@@ -1755,6 +1785,16 @@ function bind() {
       }),
   );
   bindPlanDetail();
+  document.querySelectorAll('[data-week-day]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        day = b.dataset.weekDay;
+        view = 'today';
+        sessionMode = false;
+        render();
+        window.scrollTo(0, 0);
+      }),
+  );
   document.querySelectorAll('[data-history]').forEach(
     (b) =>
       (b.onclick = () => {

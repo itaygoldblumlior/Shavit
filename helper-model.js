@@ -203,6 +203,24 @@ export function fireState(state, today = dateKey()) {
       : streak > 0;
   return { streak, lit };
 }
+// Workouts → Plans "This week" card: Sunday-start week, its workouts, done count and what's next.
+export function weekSummary(state, today = dateKey()) {
+  const first = shiftDate(today, -localDate(today).getDay());
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = shiftDate(first, i),
+      workouts = activitiesOn(state, date)
+        .filter((a) => a.type === 'lift' || a.type === 'run')
+        .map((a) => ({
+          id: a.id,
+          name: a.name,
+          done: !!state.sessions[sessionKey(date, a.id)]?.completed,
+        }));
+    return { date, workouts, isToday: date === today };
+  });
+  const all = days.flatMap((d) => d.workouts.map((w) => ({ ...w, date: d.date })));
+  const next = all.find((w) => !w.done && w.date >= today) ?? null;
+  return { days, total: all.length, done: all.filter((w) => w.done).length, next };
+}
 export const toMinutes = (time) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')
     ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
