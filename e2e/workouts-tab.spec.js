@@ -71,5 +71,18 @@ test('the This week card counts workouts and jumps to the next one', async ({ pa
   await goTo(page, 'plans');
   await expect(card).toContainText('THIS WEEK · 1 OF 1 DONE');
   await expect(card).toContainText('Week done. Nice work.');
-  await expect(card.getByRole('button', { name: /Upper, done/ })).toBeVisible();
+  await expect(card.getByRole('button', { name: /Upper, done/ })).toContainText('✓');
+});
+
+test('missed workouts are counted honestly, not as "week done"', async ({ page }) => {
+  // Today is Sunday 29 Nov; a workout on every day, only today's done.
+  await createPlan(page, 'Upper', 'Bench press 40x8 60x6');
+  await page.clock.setFixedTime(new Date('2026-12-05T20:00:00')); // Saturday, nothing logged
+  await page.reload();
+  await goTo(page, 'plans');
+  const card = page.locator('.week-card');
+  await expect(card).toContainText('0 OF 1 DONE');
+  await expect(card).toContainText('0 of 1 this week. Fresh start tomorrow.');
+  await expect(card).not.toContainText('Week done');
+  await expect(card.getByRole('button', { name: /Upper, missed/ })).toContainText('×');
 });
