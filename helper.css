@@ -3794,13 +3794,10 @@ html.app .slot:active {
   font-weight: 700;
 }
 .week-card-day b {
-  font-weight: 500;
-  font-size: 11px;
-  overflow-wrap: anywhere;
-  line-height: 1.15;
-}
-.week-card-day.is-done b {
-  font-weight: 800;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 1px;
 }
 .week-card-day.is-today {
   box-shadow: inset 0 0 0 2px currentColor;
