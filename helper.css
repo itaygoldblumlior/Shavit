@@ -3816,3 +3816,84 @@ html.app .slot:active {
   font-size: 20px;
   text-align: left;
 }
+/* Workouts → Progress: compact recap strip + exercise list */
+.recap-strip {
+  margin: 0 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.recap-strip > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 14px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 14px;
+}
+.recap-strip > summary::-webkit-details-marker {
+  display: none;
+}
+.recap-strip > summary b {
+  color: var(--text);
+}
+.recap-more {
+  flex: none;
+  color: var(--blue);
+  font-weight: 600;
+}
+.recap-strip[open] .recap-more {
+  visibility: hidden;
+}
+.recap-strip[open] {
+  padding: 0 10px 10px;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 10px;
+  padding-bottom: 2px;
+}
+.chip {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+.chip[aria-pressed='true'] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--bg);
+  font-weight: 600;
+}
+.ex-progress small b {
+  color: var(--blue);
+  font-weight: 600;
+}
+.spark {
+  flex: none;
+  width: 72px;
+  height: 26px;
+}
+.spark polyline {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.spark circle {
+  fill: var(--blue);
+}
+.spark-empty {
+  display: inline-block;
+}
