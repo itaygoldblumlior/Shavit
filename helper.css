@@ -3699,3 +3699,62 @@ html.app .slot:active {
     display: none;
   }
 }
+/* All-day calendar events, above the timeline */
+.all-day {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 0 8px;
+  padding-bottom: 2px;
+}
+.all-day-item {
+  display: flex;
+  align-items: center;
+  flex: none;
+  max-width: 80%;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.all-day-item.is-done {
+  opacity: 0.55;
+}
+.all-day-open {
+  display: grid;
+  text-align: left;
+  min-height: 44px;
+  padding: 6px 12px 6px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.all-day-open small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.calendar-origin {
+  color: var(--blue);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+}
+/* Short events (< 1 hour): never squeeze the name away; name and time on one line. */
+.slot-event .event-open strong {
+  flex-shrink: 0;
+}
+.slot-event.short .event-open {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+}
+.slot-event.short .event-open strong {
+  -webkit-line-clamp: 1;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.slot-event.short .event-open small {
+  flex: none;
+}

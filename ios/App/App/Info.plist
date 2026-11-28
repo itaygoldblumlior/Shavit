@@ -69,9 +69,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Connect your main calendar to keep your Shavit plans and calendar events in sync on your iPhone.</string>
+	<string>Shavit reads the events in your main calendar to show them in your day. It never changes your calendar.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Connect your main calendar to keep your Shavit plans and calendar events in sync on your iPhone.</string>
+	<string>Shavit reads the events in your main calendar to show them in your day. It never changes your calendar.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Show today’s steps from Apple Health, including steps recorded by your Apple Watch, against your personal daily goal.</string>
 	<key>ShavitHealthKitEnabled</key>

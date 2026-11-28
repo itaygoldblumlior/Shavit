@@ -8,7 +8,7 @@ import {
   importCalendarEvent,
   applyCalendarEvent,
 } from '../calendar-model.js';
-import { reconcileCalendar, resolveCalendarChange } from '../device-connections.js';
+import { reconcileCalendar } from '../device-connections.js';
 const today = '2026-11-04';
 function fixture() {
   const s = emptyState();
@@ -55,56 +55,87 @@ function fake() {
     },
   };
 }
-test('two-way sync is idempotent and pulls remote edits into the local task', async () => {
-  const s = fixture(),
-    d = fake();
-  await reconcileCalendar(s, d, today);
-  assert.equal(d.writes, 1);
-  await reconcileCalendar(s, d, today);
-  assert.equal(d.writes, 1);
-  assert.equal(s.tasks.length, 1);
-  d.events[0].title = 'Read a book';
-  await reconcileCalendar(s, d, today);
-  assert.equal(s.tasks[0].name, 'Read a book');
-  await reconcileCalendar(s, d, today);
-  assert.equal(d.writes, 1);
-  s.tasks[0].name = 'Read two pages';
-  await reconcileCalendar(s, d, today);
-  assert.equal(d.events[0].title, 'Read two pages');
-  assert.equal(d.writes, 2);
+const appointment = (extra = {}) => ({
+  id: 'ext',
+  title: 'Appointment',
+  ...eventDates(today, '10:00'),
+  url: '',
+  ...extra,
 });
-test('calendar deletes require review and never silently delete local plans', async () => {
+test('one-way: Shavit never writes to or deletes from the calendar', async () => {
   const s = fixture(),
     d = fake();
+  d.events = [appointment()];
+  await reconcileCalendar(s, d, today);
+  await reconcileCalendar(s, d, today);
+  assert.equal(d.writes, 0);
+  assert.equal(d.deletes, 0);
+  assert.deepEqual(
+    s.tasks.map((t) => t.name),
+    ['Read', 'Appointment'],
+  );
+  // Editing or removing Shavit's own plans never reaches the calendar.
+  s.tasks[0].name = 'Read two pages';
+  s.tasks = s.tasks.filter((t) => t.id !== 'read');
+  await reconcileCalendar(s, d, today);
+  assert.equal(d.writes + d.deletes, 0);
+  assert.equal(d.events.length, 1);
+});
+test('one-way: a renamed or moved calendar event updates Shavit quietly', async () => {
+  const s = fixture(),
+    d = fake();
+  d.events = [appointment()];
+  await reconcileCalendar(s, d, today);
+  Object.assign(d.events[0], { title: 'Dentist', ...eventDates('2026-11-06', '15:30', 45) });
+  await reconcileCalendar(s, d, today);
+  const t = s.tasks.find((t) => t.calendarOrigin);
+  assert.equal(t.name, 'Dentist');
+  assert.equal(t.date, '2026-11-06');
+  assert.equal(t.time, '15:30');
+  assert.equal(t.duration, 45);
+  assert.equal(s.tasks.filter((t) => t.calendarOrigin).length, 1);
+  assert.deepEqual(s.calendar.pending, []);
+});
+test('one-way: an event deleted in the calendar is removed from Shavit, no review', async () => {
+  const s = fixture(),
+    d = fake();
+  d.events = [appointment()];
   await reconcileCalendar(s, d, today);
   d.events = [];
   await reconcileCalendar(s, d, today);
-  assert.equal(s.tasks.length, 1);
-  assert.equal(s.calendar.pending[0].kind, 'remote-delete');
+  assert.deepEqual(
+    s.tasks.map((t) => t.name),
+    ['Read'],
+  );
+  assert.deepEqual(s.calendar.pending, []);
 });
-test('Shavit deletes require review and do not remove Calendar events without a choice', async () => {
+test('one-way: events Shavit wrote before stay in the calendar and are not imported back', async () => {
   const s = fixture(),
     d = fake();
+  // A link from the old two-way sync, plus the event it wrote.
+  d.events = [
+    { ...appointment({ id: 'old', title: 'Read' }), url: 'shavit://planned?item=task%3Aread' },
+  ];
+  s.calendar.links['task:read'] = {
+    item: { localId: 'task:read', kind: 'task', taskId: 'read', date: today },
+    event: structuredClone(d.events[0]),
+    localFingerprint: 'x',
+    remoteFingerprint: 'x',
+  };
+  s.calendar.pending = [{ kind: 'local-delete', localId: 'task:read', label: 'Read' }];
   await reconcileCalendar(s, d, today);
-  s.tasks = [];
-  await reconcileCalendar(s, d, today);
-  assert.equal(d.deletes, 0);
-  assert.equal(s.calendar.pending[0].kind, 'local-delete');
-  await resolveCalendarChange(s, s.calendar.pending[0], 'keep', d);
-  await reconcileCalendar(s, d, today);
-  assert.equal(s.tasks.length, 0);
   assert.equal(d.events.length, 1);
-});
-test('simultaneous edits become a conflict instead of overwriting either copy', async () => {
-  const s = fixture(),
-    d = fake();
+  assert.equal(d.writes + d.deletes, 0);
+  assert.equal(s.tasks.length, 1);
+  assert.deepEqual(s.calendar.links, {});
+  assert.deepEqual(s.calendar.pending, []);
+  // An unlinked Shavit-written event is not imported as a duplicate either.
+  d.events.push({
+    ...appointment({ id: 'old2', title: 'Gym' }),
+    url: 'shavit://planned?item=workout%3Ax',
+  });
   await reconcileCalendar(s, d, today);
-  s.tasks[0].name = 'Local';
-  d.events[0].title = 'Remote';
-  await reconcileCalendar(s, d, today);
-  assert.equal(s.calendar.pending[0].kind, 'conflict');
-  assert.equal(d.events[0].title, 'Remote');
-  assert.equal(s.tasks[0].name, 'Local');
+  assert.equal(s.tasks.length, 1);
 });
 test('calendar import is one-off, does not generate extra notifications, and does not duplicate', async () => {
   const s = fixture(),
