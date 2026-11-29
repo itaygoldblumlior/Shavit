@@ -3897,3 +3897,86 @@ html.app .slot:active {
 .spark-empty {
   display: inline-block;
 }
+/* Run results */
+.run-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 12px;
+  margin: 12px 0 4px;
+}
+.run-inputs label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.run-time {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.run-time legend {
+  padding: 0;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.run-time span {
+  padding-bottom: 12px;
+  font-weight: 700;
+}
+.form-error {
+  min-height: 1em;
+  margin: 4px 0;
+  color: var(--now);
+  font-size: 14px;
+}
+.run-saved {
+  color: var(--blue);
+  font-weight: 600;
+}
+.run-card .danger {
+  margin-top: 8px;
+}
+.run-compare-grid .previous span,
+.run-compare-grid .run-comparison {
+  display: block;
+}
+.run-compare-grid .run-comparison {
+  margin: 4px 0 0;
+}
+.run-inputs {
+  align-items: end;
+}
+.run-time legend {
+  float: left;
+  width: 100%;
+  grid-column: 1 / -1;
+}
+.run-time span {
+  padding-bottom: 0;
+  align-self: center;
+}
+.run-inputs input {
+  margin: 0;
+}
+.run-time-field {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.run-time-field .run-time {
+  color: var(--text);
+  font-size: 16px;
+}
+.run-inputs {
+  align-items: start;
+}
+.run-inputs > label {
+  margin: 0;
+}
