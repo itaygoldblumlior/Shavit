@@ -25,6 +25,8 @@ import {
   moveExercise,
   startPlanToday,
   fireState,
+  logRun,
+  recentRuns,
   weekSummary,
   lastDone,
   taskKind,
@@ -94,6 +96,7 @@ let workoutTab = 'plans',
   graphOpen = false,
   progressFilter = '',
   recapOpen = false,
+  editingRun = false,
   disposeGraph = () => {};
 let state,
   day = dateKey(),
@@ -602,9 +605,50 @@ function runGoalEditor(id) {
     };
 }
 function runView(s) {
-  return `<button class="back" id="back-workout">← Your day</button><section class="card"><p class="eyebrow">RUN · ${fmt(day)}</p><h2>A little fresh air.</h2><p class="muted">No numbers to fill in. Just show up for yourself.</p>${s.completed ? '<p>Run done ✓</p><button id="reopen-workout" class="secondary">Mark as not done</button>' : `<button class="primary" id="finish-run" ${day > dateKey() ? 'disabled' : ''}>Mark run as done ✓</button>`}</section>`;
+  const seconds = runSeconds(s),
+    locked = s.completed && !editingRun;
+  return `<button class="back" id="back-workout">← Your day</button><section class="card run-card"><p class="eyebrow">${s.extra ? 'EXTRA RUN' : 'RUN'} · ${fmt(day)}</p><h2>${esc(s.plan)}</h2><div class="run-inputs"><label>Distance (km)<input id="run-km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required value="${s.km || ''}" ${locked ? 'disabled' : ''}></label><div class="run-time-field"><span id="run-time-label">Time</span><div class="run-time" role="group" aria-labelledby="run-time-label"><input id="run-minutes" type="number" inputmode="numeric" min="0" max="9999" step="1" aria-label="Minutes" placeholder="min" value="${seconds ? Math.floor(seconds / 60) : ''}" ${locked ? 'disabled' : ''}><span aria-hidden="true">:</span><input id="run-seconds" type="number" inputmode="numeric" min="0" max="59" step="1" aria-label="Seconds" placeholder="sec" value="${seconds ? String(seconds % 60).padStart(2, '0') : ''}" ${locked ? 'disabled' : ''}></div></div></div><p class="form-error" id="run-error" role="alert"></p><div id="run-summary">${runSummary(s)}</div>${
+    locked
+      ? `<p class="run-saved">Run saved ✓</p><button id="reopen-workout" class="secondary">Edit run</button>`
+      : `<button class="primary" id="finish-run" ${runReady(s) ? '' : 'disabled'}>Save run ✓</button><p class="muted">${day > dateKey() ? 'Future runs can’t be saved yet.' : 'Enter the distance and time to save it.'}</p>`
+  }${s.extra ? '<button class="text-button danger" id="remove-extra-run">Remove this run</button>' : ''}</section>`;
 }
-
+const runReady = (s) => s.km > 0 && runSeconds(s) > 0 && day <= dateKey();
+function refreshRun() {
+  const s = activeSession();
+  if (!s || !$('run-summary')) return;
+  $('run-summary').innerHTML = runSummary(s);
+  if ($('finish-run')) $('finish-run').disabled = !runReady(s);
+}
+function runsSection() {
+  const runs = recentRuns(state);
+  return `<div class="section-head"><p class="list-label">RUNS · ${runs.length}</p><button class="text-button" id="log-run">＋ Log a run</button></div>${
+    runs.length
+      ? `<div class="list">${runs
+          .slice(0, 5)
+          .map(
+            (r) =>
+              `<button class="list-row" data-history="${esc(sessionKey(r.date, r.activityId))}"><span class="grow"><strong>${r.km} km · ${formatRunTime(runSeconds(r))}</strong><small>${fmt(r.date)} · ${runPace(r)}${r.extra ? ' · extra' : ''}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
+          )
+          .join('')}</div>`
+      : '<p class="muted">No runs logged yet.</p>'
+  }${runningGoalsView()}`;
+}
+function logRunEditor() {
+  openEditor(
+    'Log a run',
+    `<label for="log-date">Date</label><input id="log-date" name="date" type="date" required max="${dateKey()}" value="${day <= dateKey() ? day : dateKey()}"><label for="log-km">Distance (km)</label><input id="log-km" name="km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required placeholder="5.00"><label for="log-time">Time (minutes:seconds)</label><input id="log-time" name="time" required inputmode="text" placeholder="24:08" autocomplete="off"><p class="muted">If that day has a planned run that isn’t done yet, this fills it in. Otherwise it’s saved as an extra run: it counts for your runs and goals, not your plan or streak.</p>`,
+    (form) => {
+      const r = logRun(state, {
+        date: form.get('date'),
+        km: Number(form.get('km')),
+        seconds: parseRunTime(form.get('time')),
+      });
+      setTimeout(() => toast(r.extra ? 'Extra run saved.' : 'Run saved. Nice one.'), 0);
+    },
+    'Save run',
+  );
+}
 function plansView() {
   const openPlan = workoutTab === 'plans' && state.templates.find((t) => t.id === openPlanId);
   if (openPlan) return planDetailView(openPlan);
@@ -628,7 +672,7 @@ function plansView() {
       : workoutTab === 'history'
         ? historyView()
         : !graphOpen
-          ? `${progressView(streakStats(state))}${exerciseListView()}`
+          ? `${progressView(streakStats(state))}${exerciseListView()}${runsSection()}`
           : `<button class="back" id="back-progress">← All exercises</button><label for="graph-exercise">Exercise</label><select id="graph-exercise">${names.map((n) => option(n, graphExercise)).join('')}</select><div class="graph-ranges" role="group" aria-label="Time range">${[
               ['week', 'Week'],
               ['month', 'Month'],
@@ -737,7 +781,7 @@ function historyView() {
       ? `<div class="list">${sessions
           .map(
             (s) =>
-              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'run' ? 'Run ✓' : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
+              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
           )
           .join('')}</div>`
       : `<p class="empty">No ${historyFilter === 'all' ? 'workouts' : historyFilter === 'run' ? 'runs' : 'lifting sessions'} logged yet.</p>`;
@@ -1641,6 +1685,7 @@ function bind() {
   });
   on('back-workout', () => {
     sessionMode = false;
+    editingRun = false;
     render();
   });
   on('add-exercise', () => exerciseEditor(-1));
@@ -1718,9 +1763,6 @@ function bind() {
         window.scrollTo(0, scroll);
       }),
   );
-  const refreshRun = () => {
-    if ($('run-summary')) $('run-summary').innerHTML = runSummary(activeSession());
-  };
   document.querySelectorAll('[data-run-field]').forEach(
     (input) =>
       (input.onchange = async () => {
@@ -1773,13 +1815,41 @@ function bind() {
       };
     }
   on('finish-run', async () => {
-    if (day > dateKey()) return;
-    activeSession().completed = true;
+    const run = activeSession();
+    try {
+      const seconds = readRunTime();
+      const km = Number($('run-km').value);
+      if (!$('run-km').checkValidity() || !(km > 0)) throw new Error('Enter a distance in km.');
+      if (!(seconds > 0)) throw new Error('Enter your running time.');
+      if (day > dateKey()) throw new Error('Future runs can’t be saved yet.');
+      Object.assign(run, { km, durationSeconds: seconds, minutes: seconds / 60, completed: true });
+      editingRun = false;
+    } catch (e) {
+      $('run-error').textContent = e.message;
+      return;
+    }
+    successFeel();
     await persist();
     sessionMode = false;
     render();
-    toast('Run done. Nice one.');
+    toast('Run saved. Nice one.');
   });
+  on('remove-extra-run', async () => {
+    const key = activeKey(),
+      run = state.sessions[key];
+    delete state.sessions[key];
+    await persist();
+    sessionMode = false;
+    view = 'plans';
+    workoutTab = 'progress';
+    render();
+    toast('Run removed.', async () => {
+      state.sessions[key] = run;
+      await persist();
+      render();
+    });
+  });
+  on('log-run', () => logRunEditor());
   on('finish-workout', async () => {
     successFeel();
     const invalid = captureSetInputs();
@@ -1800,6 +1870,11 @@ function bind() {
     toast('Workout saved. A promise kept. ✦');
   });
   on('reopen-workout', async () => {
+    if (activeSession().extra) {
+      editingRun = true; // an extra run stays saved while you fix it
+      render();
+      return;
+    }
     state.sessions[activeKey()].completed = false;
     await persist();
     render();

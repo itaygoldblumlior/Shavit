@@ -144,6 +144,9 @@ test('exact running time, pace and earlier same-distance comparisons', () => {
   assert.equal(formatRunTime(870), '14:30');
   assert.equal(runSeconds({ minutes: 14.5 }), 870);
   assert.equal(runPace({ km: 3, durationSeconds: 870 }), '4:50 /km');
+  // Rounded down like Strava: 24:08 over 5 km and 13:08 over 3 km.
+  assert.equal(runPace({ km: 5, durationSeconds: 1448 }), '4:49 /km');
+  assert.equal(runPace({ km: 3, durationSeconds: 788 }), '4:22 /km');
   const old = { type: 'run', date: '2026-10-19', completed: true, km: 3, minutes: 15 };
   const other = { ...old, km: 5 };
   const current = { ...old, date: '2026-10-26', durationSeconds: 870 };
@@ -834,4 +837,44 @@ test('progress list: best set, trend of heaviest weights, plans, most recent fir
   assert.deepEqual(squat.trend, [100, 110]);
   assert.deepEqual([squat.best.kg, squat.best.reps, squat.best.date], [110, 3, '2026-11-17']);
   assert.deepEqual(squat.plans, ['Legs']);
+});
+
+test('logRun fills the open planned run, otherwise adds an extra run outside the plan', async () => {
+  const { logRun, recentRuns, emptyState, sessionKey, streakStats, weekSummary } =
+    await import('../helper-model.js');
+  const state = emptyState();
+  state.start = '2026-11-22';
+  state.schedule[1] = [{ id: 'r', name: 'Easy run', type: 'run' }]; // Mondays
+  // Monday: the planned run gets the numbers and counts for the streak.
+  const a = logRun(state, { date: '2026-11-23', km: 5, seconds: 1448 }, '2026-11-29');
+  assert.equal(a.extra, false);
+  assert.equal(a.key, sessionKey('2026-11-23', 'r'));
+  assert.equal(state.sessions[a.key].completed, true);
+  // Same Monday again: the planned run is done, so this one is extra.
+  const b = logRun(state, { date: '2026-11-23', km: 3, seconds: 788 }, '2026-11-29');
+  assert.equal(b.extra, true);
+  // Sunday (rest day): extra; streak and the week card ignore it.
+  const before = streakStats(state, '2026-11-29');
+  logRun(state, { date: '2026-11-29', km: 5, seconds: 1448 }, '2026-11-29');
+  assert.deepEqual(
+    [streakStats(state, '2026-11-29').current, streakStats(state, '2026-11-29').best],
+    [before.current, before.best],
+  );
+  assert.equal(weekSummary(state, '2026-11-29').total, 1);
+  assert.deepEqual(
+    recentRuns(state).map((r) => [r.date, r.km, r.extra ?? false]),
+    [
+      ['2026-11-29', 5, true],
+      ['2026-11-23', 5, false],
+      ['2026-11-23', 3, true],
+    ].sort((x, y) => y[0].localeCompare(x[0])),
+  );
+  assert.throws(
+    () => logRun(state, { date: '2026-12-01', km: 5, seconds: 60 }, '2026-11-29'),
+    /future/,
+  );
+  assert.throws(
+    () => logRun(state, { date: '2026-11-29', km: 0, seconds: 60 }, '2026-11-29'),
+    /distance/,
+  );
 });

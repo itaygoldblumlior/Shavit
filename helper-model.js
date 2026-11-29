@@ -221,6 +221,35 @@ export function weekSummary(state, today = dateKey()) {
   const next = all.find((w) => !w.done && w.date >= today) ?? null;
   return { days, total: all.length, done: all.filter((w) => w.done).length, next };
 }
+// Log a finished run (typed in, or read from a Strava screenshot later).
+// It fills that day's planned run if one is still open; otherwise it becomes an extra run:
+// a session only, so it counts toward history, km and goals, but not the schedule or the streak.
+export function logRun(state, { date, km, seconds }, today = dateKey()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') || dateKey(localDate(date)) !== date)
+    throw new Error('Choose a date.');
+  if (date > today) throw new Error('Runs in the future can’t be logged yet.');
+  if (!Number.isFinite(km) || km <= 0 || km > 1000) throw new Error('Enter a distance in km.');
+  if (!Number.isInteger(seconds) || seconds <= 0 || seconds > 600000)
+    throw new Error('Enter your running time.');
+  const planned = activitiesOn(state, date).find(
+    (a) => a.type === 'run' && !state.sessions[sessionKey(date, a.id)]?.completed,
+  );
+  const activity = planned ?? { id: 'extra-' + uid(), name: 'Run', type: 'run' };
+  const key = sessionKey(date, activity.id);
+  state.sessions[key] = {
+    ...(state.sessions[key] ?? createSession(state, date, activity)),
+    km: Math.round(km * 100) / 100,
+    durationSeconds: seconds,
+    minutes: seconds / 60,
+    completed: true,
+    ...(planned ? {} : { extra: true }),
+  };
+  return { key, extra: !planned };
+}
+export const recentRuns = (state) =>
+  Object.values(state.sessions)
+    .filter((s) => s.type === 'run' && s.completed)
+    .sort((a, b) => b.date.localeCompare(a.date));
 export const toMinutes = (time) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')
     ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
@@ -453,7 +482,10 @@ export function formatRunTime(seconds) {
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
 }
 export const runPace = (run) =>
-  run.km > 0 && runSeconds(run) > 0 ? formatRunTime(runSeconds(run) / run.km) + ' /km' : '—';
+  // Rounded down, like Strava (24:08 over 5 km → 4:49, not 4:50).
+  run.km > 0 && runSeconds(run) > 0
+    ? formatRunTime(Math.floor(runSeconds(run) / run.km)) + ' /km'
+    : '—';
 export function previousRuns(state, run) {
   return Object.values(state.sessions)
     .filter(
