@@ -45,6 +45,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 import EventKit
 import HealthKit
+import Vision
 
 class ShavitBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() { bridge?.registerPluginInstance(ShavitDevicePlugin()) }
@@ -61,7 +62,8 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "deleteEvent", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "readSteps", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "readSteps", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise)
     ]
     private let events = EKEventStore()
     private let health = HKHealthStore()
@@ -150,5 +152,31 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
             else { call.resolve(["steps": NSNull(), "updated": ISO8601DateFormatter().string(from: now)]) }
         }
         health.execute(query)
+    }
+
+    // Reads the text in an image (a Strava screenshot) on the phone with Apple's Vision.
+    // The image never leaves the device. Lines come back top to bottom, left to right.
+    @objc func recognizeText(_ call: CAPPluginCall) {
+        guard let base64 = call.getString("image"),
+              let data = Data(base64Encoded: base64, options: .ignoreUnknownCharacters),
+              let image = UIImage(data: data), let cgImage = image.cgImage
+        else { call.reject("Couldn’t open this image."); return }
+        let request = VNRecognizeTextRequest { request, error in
+            if let error { call.reject(error.localizedDescription); return }
+            let observations = (request.results as? [VNRecognizedTextObservation]) ?? []
+            let sorted = observations.sorted { a, b in
+                abs(a.boundingBox.midY - b.boundingBox.midY) > 0.01
+                    ? a.boundingBox.midY > b.boundingBox.midY
+                    : a.boundingBox.minX < b.boundingBox.minX
+            }
+            call.resolve(["lines": sorted.compactMap { $0.topCandidates(1).first?.string }])
+        }
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        request.recognitionLanguages = ["en-US"]
+        DispatchQueue.global(qos: .userInitiated).async {
+            do { try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([request]) }
+            catch { call.reject(error.localizedDescription) }
+        }
     }
 }
