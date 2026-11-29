@@ -98,6 +98,7 @@ let workoutTab = 'plans',
   progressFilter = '',
   recapOpen = false,
   editingRun = false,
+  spaceScreen = null,
   disposeGraph = () => {};
 let state,
   day = dateKey(),
@@ -887,8 +888,49 @@ function progressView(stats) {
       '',
     )}</div><p class="muted">Streaks count days with all scheduled activities completed from ${fmt(state.start)}. Rest days never break them. Today isn’t missed until the day ends.</p></details>`;
 }
+const ago = (iso) => {
+  const days = Math.round((localDate(dateKey()) - localDate(dateKey(new Date(iso)))) / 864e5);
+  return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+};
+const spaceRow = (id, label, side) =>
+  `<button class="list-row space-row" ${id === 'schedule' ? 'id="edit-schedule"' : `data-space="${id}"`}><span class="grow"><strong>${label}</strong></span><span class="row-side">${side}</span><span class="chev" aria-hidden="true">›</span></button>`;
 function settingsView() {
-  return `${connectionsView()}<section class="card"><h2>Your rhythm</h2><p class="muted">Sunday-start weeks · weights in kg</p><button class="secondary" id="edit-schedule">Edit weekly schedule</button>${isNative ? `<button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><details class="quiet-details"><summary>When reminders arrive</summary><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed. Open Shavit regularly to refresh reminders.</p></details><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">${isNative ? 'A daily nudge, scheduled on your phone.' : 'Daily background reminders are available in the installed iPhone app.'}</p>` : '<p class="muted">Calendar sync and background reminders are available in the iPhone app. Browser plans save here automatically.</p>'}</section><section class="card"><h2>Your look</h2><p class="muted">Pick a theme. It changes on this device only.</p><div class="theme-picks" role="group" aria-label="Theme">${THEMES.map((t) => `<button class="secondary theme-pick" data-theme-pick="${t.id}" aria-pressed="${themeOf(state) === t.id}"><span class="theme-swatch theme-swatch-${t.id}" aria-hidden="true"></span><span>${t.name}<small>${t.note}</small></span></button>`).join('')}</div></section><section class="card"><h2>Only on your device.</h2><p class="muted">No account and no cloud sync. Keep a backup before changing phones or clearing browser data. Your website and installed app store data separately.</p><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup / workout file</button></section><section class="card"><h2>Hey, I’m still Shavit.</h2><button id="tutorial" class="secondary">Show me the basics</button><button id="meet-helper" class="secondary">Meet Shavit</button><p class="muted">Your day, your training, your cool friend.</p><details class="patch-notes"><summary>What’s new · 15 November</summary><ul><li>The planner and workouts are back on the website, with a first-time tutorial.</li><li>A calmer workout screen, searchable exercise swaps and unfinished tasks shown first.</li><li>Exercise progress graphs in Workouts, with weight, reps and time-range views.</li><li>Optional main-calendar sync with deletion and conflict reviews.</li><li>Move a workout for one day; choose to combine or swap when the destination is busy.</li><li>Half reps, task sharing, and task / evening gym reminders.</li><li>Completed workouts update the weights and reps in your routine.</li><li>Runs are now a simple done button.</li><li>Saved exercises appear as quick choices when swapping.</li><li>Swap an exercise just for this day, or update your saved routine.</li><li>Export your workout as a Notes-style image, with Shavit’s smile.</li><li>Previous kg and reps beside each set, matched by warm-up or working set.</li><li>A weekly recap in Progress, with runs, lifts, tasks and a note from Shavit.</li><li>A fresh Midnight notebook look: warm text, softer blues and journal-style headings.</li><li>Build workout plans one exercise at a time.</li><li>Previous weights and reps fill your next session.</li><li>Quick calendar jump, plan search and history filters.</li><li>Easier run time entry and larger phone controls.</li><li>Weekly edits keep one-off workouts in place.</li></ul></details><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></section>`;
+  if (spaceScreen) return spaceDetailView(spaceScreen);
+  const days = weekdays.filter((_, i) => state.schedule[i].length).map((d) => d.slice(0, 3));
+  const reminders = [state.activityReminders !== false, !!state.reminder].filter(Boolean).length;
+  return `<p class="list-label">LOOK</p><div class="theme-swatches" role="group" aria-label="Theme">${THEMES.map(
+    (t) =>
+      `<button class="theme-pick theme-chip" data-theme-pick="${t.id}" aria-pressed="${themeOf(state) === t.id}" aria-label="${t.name}"><span class="theme-swatch theme-swatch-${t.id}" aria-hidden="true"></span><span aria-hidden="true">${t.name.split(' ')[0]}</span></button>`,
+  ).join('')}</div><div class="list space-list">${spaceRow(
+    'schedule',
+    'Weekly schedule',
+    days.length ? days.join(' · ') : 'Not set',
+  )}${
+    isIPhone()
+      ? spaceRow(
+          'calendar',
+          healthEnabled ? 'Calendar & Health' : 'Calendar',
+          state.calendar?.enabled
+            ? state.calendar.lastSync
+              ? `Synced ${new Date(state.calendar.lastSync).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+              : 'Connected'
+            : 'Off',
+        )
+      : ''
+  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
+    'backup',
+    'Backup',
+    state.lastBackup ? `Exported ${ago(state.lastBackup)}` : 'Never exported',
+  )}</div><div class="list space-list">${spaceRow('help', 'Help & tour', '')}</div><p class="muted space-foot">${isNative ? 'Everything stays on this phone. No account.' : 'Calendar sync and reminders are in the iPhone app. Everything stays in this browser. No account.'}</p>`;
+}
+function spaceDetailView(screen) {
+  const back = '<button class="back" id="back-space">← Your space</button>';
+  if (screen === 'calendar') return back + connectionsView();
+  if (screen === 'reminders')
+    return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p></section>`;
+  if (screen === 'backup')
+    return `${back}<section class="card"><h2>Backup</h2><p class="muted">Shavit has no account and no cloud, so a backup file is how you keep your plans and workouts safe, for example before changing phones.${state.lastBackup ? ` Last exported ${ago(state.lastBackup)}.` : ''}</p><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup / workout file</button></section>`;
+  return `${back}<section class="card"><h2>Help & tour</h2><button id="tutorial" class="secondary">Show me the basics</button><details class="patch-notes"><summary>What’s new · 29 November</summary><ul><li>Log a run from a Strava screenshot: your iPhone reads it, you check and save.</li><li>Run results: distance, time and pace, extra runs and run goals.</li><li>Workouts: This week card, a plan screen with drag and swipe, and an exercise progress list.</li><li>Calendar sync is one-way: Shavit only reads your calendar.</li><li>A streak fire next to Shavit’s face.</li><li>A calmer Your space.</li></ul></details><p><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></p></section>`;
 }
 function suggestedTime() {
   if (day !== dateKey()) return '09:00';
@@ -1624,6 +1666,7 @@ function bind() {
     (b) =>
       (b.onclick = () => {
         if (view === 'plans' && b.dataset.view === 'plans') openPlanId = null; // tap again: back to the list
+        if (b.dataset.view === 'settings') spaceScreen = null;
         view = b.dataset.view;
         sessionMode = false;
         render();
@@ -2049,6 +2092,18 @@ function bind() {
     window.scrollTo(0, 0);
   });
   on('export', exportBackup);
+  document.querySelectorAll('[data-space]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        spaceScreen = b.dataset.space;
+        render();
+        window.scrollTo(0, 0);
+      }),
+  );
+  on('back-space', () => {
+    spaceScreen = null;
+    render();
+  });
   on('import', () => $('import-backup').click());
 }
 async function exportWorkoutPhoto() {
@@ -2118,6 +2173,9 @@ async function exportBackup() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+    state.lastBackup = new Date().toISOString(); // shown as "Last exported" in Your space
+    await persist();
+    if (view === 'settings') render();
   } catch (e) {
     toast('Could not export. Please try again.');
   }

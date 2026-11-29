@@ -32,6 +32,7 @@ test('the tour shows only once, and can be replayed from More', async ({ page })
   await expect(page.locator('#shavit-tutorial')).toHaveCount(0);
 
   await goTo(page, 'settings');
+  await page.getByRole('button', { name: /Help & tour/ }).click();
   await page.getByRole('button', { name: 'Show me the basics' }).click();
   await expect(page.locator('#shavit-tutorial')).toContainText('1 / 5');
 });

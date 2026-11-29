@@ -21,6 +21,7 @@ test('calendar events open read-only, and all-day ones need no time', async ({ p
   await onboard(page);
   await goTo(page, 'settings');
   const download = page.waitForEvent('download');
+  await page.locator('[data-space="backup"]').click();
   await page.getByRole('button', { name: 'Export backup' }).click();
   const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
   backup.tasks.push(

@@ -15,6 +15,7 @@ test('a backup moves plans and tasks into a brand-new browser', async ({ page, b
 
   await goTo(page, 'settings');
   const downloadPromise = page.waitForEvent('download');
+  await page.locator('[data-space="backup"]').click();
   await page.getByRole('button', { name: 'Export backup' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^shavit-helper-\d{4}-\d{2}-\d{2}\.json$/);
