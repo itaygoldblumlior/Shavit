@@ -928,3 +928,41 @@ test('workout reorder: detect a new order and keep it in the plan', async () => 
     false,
   );
 });
+
+test('one-arm sets: reps is the weaker side; L/R carry to next time and the plan', async () => {
+  const { setSideReps, emptyState, prepareExercises, finishLiftingWorkout, validateBackup } =
+    await import('../helper-model.js');
+  const set = { kind: 'working', kg: 20, reps: 0, done: false };
+  setSideReps(set, 'L', 8);
+  assert.equal(set.reps, 0); // right side still missing
+  setSideReps(set, 'R', 7);
+  assert.deepEqual([set.repsL, set.repsR, set.reps], [8, 7, 7]);
+
+  const state = emptyState();
+  const plan = {
+    id: 'p',
+    name: 'Back',
+    exercises: [
+      { name: 'Dumbbell row', oneArm: true, sets: [{ kind: 'working', kg: 18, reps: 6 }] },
+    ],
+  };
+  state.templates = [plan];
+  const session = {
+    date: '2026-11-29',
+    plan: 'Back',
+    type: 'lift',
+    completed: false,
+    exercises: [{ name: 'Dumbbell row', oneArm: true, sets: [{ ...set, done: true }] }],
+  };
+  finishLiftingWorkout(state, session);
+  assert.deepEqual(
+    [plan.exercises[0].sets[0].repsL, plan.exercises[0].sets[0].repsR, plan.exercises[0].oneArm],
+    [8, 7, true],
+  );
+  state.sessions['2026-11-29|a'] = { ...session, activityId: 'a' };
+  const next = prepareExercises(state, plan, '2026-12-01');
+  assert.deepEqual([next[0].sets[0].repsL, next[0].sets[0].repsR], [8, 7]);
+  // Backups with L/R still validate.
+  state.sessions = { '2026-11-29|a': state.sessions['2026-11-29|a'] };
+  assert.doesNotThrow(() => validateBackup(JSON.parse(JSON.stringify(state))));
+});

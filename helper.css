@@ -4196,3 +4196,21 @@ body:has(#rest-bar:not([hidden])) main {
   min-width: 44px;
   min-height: 44px;
 }
+/* One-arm exercises: left and right reps */
+.lr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  min-width: 0;
+}
+.lr input {
+  padding-left: 6px !important;
+  padding-right: 4px !important;
+}
+.one-arm-tag {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}

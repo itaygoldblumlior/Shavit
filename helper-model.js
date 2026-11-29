@@ -293,6 +293,13 @@ export function applyOrderToPlan(plan, session) {
   let k = 0;
   plan.exercises = plan.exercises.map((e) => (rank(e) === Infinity ? e : known[k++]));
 }
+// One-arm exercises log left and right reps; "reps" is the weaker side, so graphs,
+// "last time" and finishing keep working the same way.
+export function setSideReps(set, side, value) {
+  set[side === 'L' ? 'repsL' : 'repsR'] = value;
+  if (set.repsL > 0 && set.repsR > 0) set.reps = Math.min(set.repsL, set.repsR);
+  else set.reps = 0;
+}
 export const toMinutes = (time) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')
     ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
@@ -407,7 +414,9 @@ export function validateBackup(value) {
             Number.isFinite(s.kg) &&
             s.kg >= 0 &&
             s.kg <= 2000 &&
-            validReps(s.reps),
+            validReps(s.reps) &&
+            (s.repsL === undefined || validReps(s.repsL)) &&
+            (s.repsR === undefined || validReps(s.repsR)),
         ),
     );
   if (
@@ -574,7 +583,15 @@ export function prepareExercises(state, template, date) {
     exercise.sets = exercise.sets.map((set) => {
       const index = positions[set.kind]++,
         previous = last?.sets.filter((s) => s.kind === set.kind)[index];
-      return { ...set, kg: previous?.kg ?? set.kg, reps: previous?.reps ?? set.reps, done: false };
+      return {
+        ...set,
+        kg: previous?.kg ?? set.kg,
+        reps: previous?.reps ?? set.reps,
+        ...(exercise.oneArm
+          ? { repsL: previous?.repsL ?? set.repsL, repsR: previous?.repsR ?? set.repsR }
+          : {}),
+        done: false,
+      };
     });
     return exercise;
   });
@@ -806,6 +823,8 @@ export function finishLiftingWorkout(state, session) {
           e.name.trim().toLowerCase() === exercise.name.trim().toLowerCase(),
       );
       if (!target) continue;
+      if (exercise.oneArm) target.oneArm = true;
+      else delete target.oneArm;
       const positions = { warmup: 0, working: 0 };
       for (const set of target.sets) {
         const position = positions[set.kind]++,
@@ -813,6 +832,10 @@ export function finishLiftingWorkout(state, session) {
         if (result) {
           set.kg = result.kg;
           set.reps = result.reps;
+          if (exercise.oneArm) {
+            set.repsL = result.repsL;
+            set.repsR = result.repsR;
+          }
         }
         set.done = false;
       }

@@ -32,6 +32,7 @@ import {
   weekSummary,
   nextSetLabel,
   planOrderDiffers,
+  setSideReps,
   applyOrderToPlan,
   backupDue,
   lastDone,
@@ -527,12 +528,23 @@ function workoutView() {
   return `<button class="back" id="back-workout">← Your day</button><div class="section-head"><h2>${esc(s.plan)} · ${fmt(day)}</h2><span class="pill">${checked}/${total} SETS</span></div><p class="save-note" data-save-status>${saveStatus}</p><progress max="${total || 1}" value="${checked}"></progress>${!s.completed && s.exercises.length > 1 ? '<button class="text-button reorder-link" id="reorder-exercises">↕ Change the order</button>' : ''}${s.exercises
     .map((e, i) => {
       const prev = previousExercise(state, e.name, day);
-      return `<section class="card exercise"><div class="section-head" style="margin:0"><h3>${esc(e.name)}</h3><div class="exercise-actions"><button class="text-button" data-exercise-swap="${i}" ${s.completed ? 'disabled' : ''}>Swap</button><button class="text-button" data-exercise-edit="${i}" ${s.completed ? 'disabled' : ''}>Edit</button></div></div>${!s.completed ? `<button class="text-button danger" data-exercise-remove="${i}" aria-label="Remove ${esc(e.name)} from this workout">Remove from this workout</button>` : ''}<p class="previous">${prev ? `Last time · ${fmt(prev.date)} · shown beside each set` : 'Your first logged session. Every rep starts somewhere.'}</p>${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}<div class="set-head"><span>SET TYPE</span><span>KG</span><span>REPS</span><span>LAST TIME</span><span>DONE</span></div>${e.sets
+      return `<section class="card exercise"><div class="section-head" style="margin:0"><h3>${esc(e.name)}${e.oneArm ? ' <small class="one-arm-tag">one arm · L / R</small>' : ''}</h3><div class="exercise-actions"><button class="text-button" data-exercise-swap="${i}" ${s.completed ? 'disabled' : ''}>Swap</button><button class="text-button" data-exercise-edit="${i}" ${s.completed ? 'disabled' : ''}>Edit</button></div></div>${!s.completed ? `<button class="text-button danger" data-exercise-remove="${i}" aria-label="Remove ${esc(e.name)} from this workout">Remove from this workout</button>` : ''}<p class="previous">${prev ? `Last time · ${fmt(prev.date)} · shown beside each set` : 'Your first logged session. Every rep starts somewhere.'}</p>${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}<div class="set-head"><span>SET TYPE</span><span>KG</span><span>${e.oneArm ? 'REPS L · R' : 'REPS'}</span><span>LAST TIME</span><span>DONE</span></div>${e.sets
         .map(
           (set, j) =>
-            `<div class="set-row"><select data-kind="${i},${j}" aria-label="${esc(e.name)} set ${j + 1} type" ${s.completed ? 'disabled' : ''}><option value="warmup" ${set.kind === 'warmup' ? 'selected' : ''}>Warm-up</option><option value="working" ${set.kind === 'working' ? 'selected' : ''}>Working</option></select><input data-set="${i},${j},kg" required type="number" inputmode="decimal" min="0" max="2000" step="any" value="${set.kg}" aria-label="${esc(e.name)} set ${j + 1} kg" ${s.completed ? 'disabled' : ''}><input data-set="${i},${j},reps" required type="number" inputmode="decimal" min="0.5" max="1000" step="0.5" placeholder="Reps" value="${set.reps || ''}" aria-label="${esc(e.name)} set ${j + 1} reps" ${s.completed ? 'disabled' : ''}><span class="set-last" aria-label="Previous results for set ${j + 1}">${(() => {
+            `<div class="set-row"><select data-kind="${i},${j}" aria-label="${esc(e.name)} set ${j + 1} type" ${s.completed ? 'disabled' : ''}><option value="warmup" ${set.kind === 'warmup' ? 'selected' : ''}>Warm-up</option><option value="working" ${set.kind === 'working' ? 'selected' : ''}>Working</option></select><input data-set="${i},${j},kg" required type="number" inputmode="decimal" min="0" max="2000" step="any" value="${set.kg}" aria-label="${esc(e.name)} set ${j + 1} kg" ${s.completed ? 'disabled' : ''}>${
+              e.oneArm
+                ? `<span class="lr">${['L', 'R']
+                    .map(
+                      (side) =>
+                        `<input data-side="${i},${j},${side}" required type="number" inputmode="decimal" min="0.5" max="1000" step="0.5" placeholder="${side}" value="${set['reps' + side] || ''}" aria-label="${esc(e.name)} set ${j + 1} ${side === 'L' ? 'left' : 'right'} reps" ${s.completed ? 'disabled' : ''}>`,
+                    )
+                    .join('')}</span>`
+                : `<input data-set="${i},${j},reps" required type="number" inputmode="decimal" min="0.5" max="1000" step="0.5" placeholder="Reps" value="${set.reps || ''}" aria-label="${esc(e.name)} set ${j + 1} reps" ${s.completed ? 'disabled' : ''}>`
+            }<span class="set-last" aria-label="Previous results for set ${j + 1}">${(() => {
               const last = previousSet(e, j, prev);
-              return last ? `${last.kg} kg <span>× ${last.reps}</span>` : '—';
+              return last
+                ? `${last.kg} kg <span>× ${e.oneArm && last.repsL ? `${last.repsL}L ${last.repsR}R` : last.reps}</span>`
+                : '—';
             })()}</span><label class="check-hit"><input class="check" type="checkbox" data-done="${i},${j}" aria-label="Complete ${esc(e.name)} set ${j + 1}" ${set.done ? 'checked' : ''} ${s.completed ? 'disabled' : ''}></label></div>`,
         )
         .join('')}</section>`;
@@ -1505,7 +1517,7 @@ function exerciseEditor(index, templateId = null) {
     e = s.exercises[index];
   openEditor(
     e ? 'Edit exercise' : 'Add exercise',
-    `<label for="exercise-name">Exercise name</label><input id="exercise-name" name="name" required maxlength="150" value="${esc(e?.name)}"><div class="fieldgrid"><div><label for="set-count">Total sets</label><input id="set-count" name="count" type="number" min="1" max="30" value="${e?.sets.length ?? 3}" required></div><div><label for="warm-count">Warm-up sets</label><input id="warm-count" name="warm" type="number" min="0" max="30" value="${e?.sets.filter((s) => s.kind === 'warmup').length ?? 1}" required></div></div><p id="working-count" class="muted"></p><label for="exercise-note">Note (optional)</label><input id="exercise-note" name="note" maxlength="300" value="${esc(e?.note)}">${e ? `<button type="button" id="remove-exercise" class="text-button danger">${templateId ? 'Remove exercise from routine' : 'Remove from this workout'}</button>` : ''}`,
+    `<label for="exercise-name">Exercise name</label><input id="exercise-name" name="name" required maxlength="150" value="${esc(e?.name)}"><div class="fieldgrid"><div><label for="set-count">Total sets</label><input id="set-count" name="count" type="number" min="1" max="30" value="${e?.sets.length ?? 3}" required></div><div><label for="warm-count">Warm-up sets</label><input id="warm-count" name="warm" type="number" min="0" max="30" value="${e?.sets.filter((s) => s.kind === 'warmup').length ?? 1}" required></div></div><p id="working-count" class="muted"></p><label class="repeat-workout"><input type="checkbox" name="oneArm" id="exercise-one-arm" ${e?.oneArm ? 'checked' : ''}> One arm at a time (log left and right reps)</label><label for="exercise-note">Note (optional)</label><input id="exercise-note" name="note" maxlength="300" value="${esc(e?.note)}">${e ? `<button type="button" id="remove-exercise" class="text-button danger">${templateId ? 'Remove exercise from routine' : 'Remove from this workout'}</button>` : ''}`,
     (form) => {
       const count = Number(form.get('count')),
         warm = Number(form.get('warm'));
@@ -1514,6 +1526,7 @@ function exerciseEditor(index, templateId = null) {
         id: e?.id ?? uid(),
         name: form.get('name').trim(),
         note: form.get('note'),
+        ...(form.has('oneArm') ? { oneArm: true } : {}),
         sets: Array.from({ length: count }, (_, j) => ({
           ...e?.sets[j],
           kind: j < warm ? 'warmup' : 'working',
@@ -1561,6 +1574,14 @@ function captureSetInputs() {
     }
     const [i, j, key] = input.dataset.set.split(',');
     activeSession().exercises[i].sets[j][key] = Number(input.value);
+  });
+  document.querySelectorAll('[data-side]').forEach((input) => {
+    if (!input.checkValidity() || input.value === '') {
+      invalid ??= input;
+      return;
+    }
+    const [i, j, side] = input.dataset.side.split(',');
+    setSideReps(activeSession().exercises[i].sets[j], side, Number(input.value));
   });
   return invalid;
 }
@@ -1899,6 +1920,19 @@ function bind() {
       }
       const [i, j, key] = input.dataset.set.split(',');
       state.sessions[activeKey()].exercises[i].sets[j][key] = Number(input.value);
+      await persist();
+    };
+  });
+  document.querySelectorAll('[data-side]').forEach((input) => {
+    const apply = () => {
+      if (!input.checkValidity() || input.value === '') return false;
+      const [i, j, side] = input.dataset.side.split(',');
+      setSideReps(activeSession().exercises[i].sets[j], side, Number(input.value));
+      return true;
+    };
+    input.oninput = apply;
+    input.onchange = async () => {
+      if (!apply()) return input.reportValidity();
       await persist();
     };
   });
