@@ -271,6 +271,28 @@ export function backupDue(state, today = dateKey()) {
   const days = Math.round((localDate(today) - localDate(since)) / 864e5);
   return days >= 14 ? { days, never: !state.lastBackup } : null;
 }
+// Reordering exercises during a workout, and keeping that order in the plan if asked.
+const exKey = (e) => e.name.trim().toLowerCase();
+export function planOrderDiffers(plan, session) {
+  const inSession = session.exercises
+    .map(exKey)
+    .filter((k) => plan.exercises.some((e) => exKey(e) === k));
+  const inPlan = plan.exercises.map(exKey).filter((k) => inSession.includes(k));
+  return inSession.join('|') !== inPlan.join('|');
+}
+export function applyOrderToPlan(plan, session) {
+  const order = session.exercises.map(exKey);
+  const rank = (e) => {
+    const i = order.indexOf(exKey(e));
+    return i < 0 ? Infinity : i;
+  };
+  // Exercises not in today's workout keep their place relative to the ones around them.
+  const known = plan.exercises
+    .filter((e) => rank(e) !== Infinity)
+    .sort((a, b) => rank(a) - rank(b));
+  let k = 0;
+  plan.exercises = plan.exercises.map((e) => (rank(e) === Infinity ? e : known[k++]));
+}
 export const toMinutes = (time) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')
     ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3))

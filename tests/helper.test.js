@@ -909,3 +909,22 @@ test('backup reminder: after 14 days, snooze for a week, nothing for an empty ap
   assert.equal(backupDue(s, '2026-12-04'), null);
   assert.deepEqual(backupDue(s, '2026-12-11'), { days: 21, never: false });
 });
+
+test('workout reorder: detect a new order and keep it in the plan', async () => {
+  const { planOrderDiffers, applyOrderToPlan } = await import('../helper-model.js');
+  const ex = (name) => ({ name, sets: [] });
+  const plan = { exercises: [ex('Bench'), ex('Row'), ex('Curl'), ex('Dips')] };
+  const session = { exercises: [ex('Row'), ex('bench'), ex('Curl')] }; // Dips skipped today
+  assert.equal(planOrderDiffers(plan, session), true);
+  applyOrderToPlan(plan, session);
+  assert.deepEqual(
+    plan.exercises.map((e) => e.name),
+    ['Row', 'Bench', 'Curl', 'Dips'],
+  );
+  assert.equal(planOrderDiffers(plan, session), false);
+  // A swapped-in exercise that isn't in the plan doesn't count as a new order.
+  assert.equal(
+    planOrderDiffers(plan, { exercises: [ex('Row'), ex('Pull-up'), ex('Bench')] }),
+    false,
+  );
+});
