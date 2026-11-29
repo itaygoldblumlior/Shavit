@@ -2,36 +2,49 @@
 import { test, expect } from '@playwright/test';
 import { freezeTime, onboard, createPlan, goTo } from './helpers.js';
 
-test('checking a set starts a 90 s rest; +15s, done buzz, change the default', async ({ page }) => {
+test('rest timer: 2:00 default, +15s, pause holds, resume, done, change the default', async ({
+  page,
+}) => {
   await freezeTime(page); // the clock is controlled by the test
   await onboard(page);
   await createPlan(page, 'Upper', 'Bench press 40x8 60x6 60x6');
   await goTo(page, 'today');
   await page.getByRole('button', { name: 'Open Upper →' }).click();
-  const bar = page.locator('#rest-bar');
+  const bar = page.locator('#rest-bar'),
+    time = page.locator('#rest-time');
   await page.locator('input[data-done]').first().check(); // warm-up
-  await expect(bar).toBeVisible();
   await expect(bar).toContainText('Next: Bench press · set 1');
-  await expect(page.locator('#rest-time')).toHaveText('1:30');
+  await expect(time).toHaveText('2:00');
   await page.locator('#rest-plus').click();
-  await expect(page.locator('#rest-time')).toHaveText('1:45');
-  await page.clock.fastForward(106_000);
+  await expect(time).toHaveText('2:15');
+
+  // Pause really holds the time; resume carries on from there.
+  await page.getByRole('button', { name: 'Pause rest' }).click();
+  await expect(bar).toContainText('PAUSED');
+  await page.clock.fastForward(30_000);
+  await expect(time).toHaveText('2:15');
+  await page.getByRole('button', { name: 'Resume rest' }).click();
+  await page.clock.fastForward(10_000);
+  await expect(time).toHaveText('2:05');
+  await page.clock.fastForward(126_000);
   await expect(bar).toContainText('REST DONE');
 
-  // Pick 2:00 as the new default; the next set starts a 2:00 rest.
+  // Change the default to 1:30: it restarts at 1:30 and the next set uses it too.
   await page.locator('input[data-done]').nth(1).check();
-  await page.locator('#rest-time').click();
-  await page.getByRole('button', { name: '2:00' }).click();
-  await expect(page.locator('#rest-time')).toHaveText('2:00');
+  await page.locator('#rest-default').click();
+  await page.getByRole('button', { name: '1:30' }).click();
+  await expect(time).toHaveText('1:30');
+  await page.clock.fastForward(5_000);
+  await expect(time).toHaveText('1:25'); // still counting after the change
   await page.locator('#rest-skip').click();
   await expect(bar).toBeHidden();
   await page.locator('input[data-done]').nth(2).check(); // the last set: no rest
   await expect(bar).toBeHidden();
-  // Leaving the workout stops any rest.
   await page.locator('input[data-done]').nth(2).uncheck();
   await page.locator('input[data-done]').nth(1).uncheck();
   await page.locator('input[data-done]').nth(1).check();
-  await expect(page.locator('#rest-time')).toHaveText('2:00');
+  await expect(time).toHaveText('1:30');
+  // Leaving the workout stops any rest.
   await page.locator('#back-workout').click();
   await expect(bar).toBeHidden();
 });
