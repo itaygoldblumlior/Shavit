@@ -878,3 +878,34 @@ test('logRun fills the open planned run, otherwise adds an extra run outside the
     /distance/,
   );
 });
+
+test('rest timer: label of the next set to do', async () => {
+  const { nextSetLabel } = await import('../helper-model.js');
+  const set = (kind, done = false) => ({ kind, kg: 40, reps: 8, done });
+  const s = {
+    exercises: [
+      { name: 'Bench press', sets: [set('warmup', true), set('working', true), set('working')] },
+      { name: 'Row', sets: [set('warmup'), set('working')] },
+    ],
+  };
+  assert.equal(nextSetLabel(s), 'Bench press · set 2');
+  s.exercises[0].sets[2].done = true;
+  assert.equal(nextSetLabel(s), 'Row · warm-up');
+  s.exercises[1].sets.forEach((x) => (x.done = true));
+  assert.equal(nextSetLabel(s), null);
+});
+
+test('backup reminder: after 14 days, snooze for a week, nothing for an empty app', async () => {
+  const { backupDue, emptyState } = await import('../helper-model.js');
+  const s = emptyState();
+  s.start = '2026-11-01';
+  assert.equal(backupDue(s, '2026-11-29'), null); // nothing to back up yet
+  s.templates = [{ id: 't', name: 'Upper', exercises: [] }];
+  assert.deepEqual(backupDue(s, '2026-11-29'), { days: 28, never: true });
+  s.lastBackup = '2026-11-20T10:00:00';
+  assert.equal(backupDue(s, '2026-11-29'), null); // 9 days
+  assert.deepEqual(backupDue(s, '2026-12-04'), { days: 14, never: false });
+  s.backupSnoozeUntil = '2026-12-11';
+  assert.equal(backupDue(s, '2026-12-04'), null);
+  assert.deepEqual(backupDue(s, '2026-12-11'), { days: 21, never: false });
+});

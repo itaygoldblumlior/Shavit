@@ -1,6 +1,7 @@
 import { showTutorial } from './tutorial.js';
 import { Device, isIPhone, reconcileCalendar } from './device-connections.js';
 import { parseStravaText } from './strava.js';
+import { startRest, stopRest } from './rest-timer.js';
 import {
   exerciseProgress,
   progressExerciseNames,
@@ -29,6 +30,8 @@ import {
   logRun,
   recentRuns,
   weekSummary,
+  nextSetLabel,
+  backupDue,
   lastDone,
   taskKind,
   eventDuration,
@@ -374,6 +377,8 @@ function render() {
       )
       .join('')}</nav>`;
   bind();
+  const lifting = sessionMode && view === 'today' && activeSession()?.type === 'lift';
+  if (!lifting || activeSession()?.completed) stopRest();
   scheduleDeviceRefresh();
   if (!isNative && !state.tutorialVersion) queueMicrotask(startTutorial);
 }
@@ -412,7 +417,12 @@ function todayView(stats) {
     ).length;
     return `<div class="slot slot-workout ${session?.completed ? 'is-done' : ''} ${i.end - i.start < 60 ? 'short' : ''}" style="${style}"><button class="slot-open" data-open-activity="${esc(i.id)}" aria-label="${session?.completed ? 'View' : 'Open'} ${esc(i.name)} →"><strong>${esc(i.name)}${session?.completed ? ' ✓' : ''}</strong><small>${esc(i.time)} – ${fromMinutes(i.end % 1440)} · ${i.type === 'run' ? 'Run' : count + ' exercises'}</small></button><button class="text-button" data-time-activity="${esc(i.id)}" aria-label="Time for ${esc(i.name)}">⋯</button></div>`;
   };
+  const backup = day === dateKey() ? backupDue(state) : null;
   return `${stepsView()}${
+    backup
+      ? `<div class="backup-card" role="note"><span class="grow"><strong>Time for a little backup?</strong><small>${backup.never ? 'You haven’t saved one yet.' : `Last one was ${backup.days} days ago.`} It stays on your device.</small></span><button class="backup-save" id="backup-save">Save</button><button class="icon backup-later" id="backup-later" aria-label="Remind me in a week">×</button></div>`
+      : ''
+  }${
     untimed.length
       ? `<button class="needs-time" id="place-times"><span>${untimed.length} ${untimed.length === 1 ? 'item needs' : 'items need'} a time</span><span class="accent">Place ${untimed.length === 1 ? 'it' : 'them'} →</span></button>`
       : ''
@@ -1869,6 +1879,15 @@ function bind() {
           return;
         }
         set.done = input.checked;
+        if (input.checked) {
+          const next = nextSetLabel(activeSession());
+          if (next)
+            startRest(state.restSeconds ?? 90, next, async (seconds) => {
+              state.restSeconds = seconds;
+              await persist();
+            });
+          else stopRest(); // that was the last set
+        }
         await persist();
         const scroll = window.scrollY;
         render();
@@ -2119,6 +2138,12 @@ function bind() {
     window.scrollTo(0, 0);
   });
   on('export', exportBackup);
+  on('backup-save', exportBackup);
+  on('backup-later', async () => {
+    state.backupSnoozeUntil = shiftDate(dateKey(), 7);
+    await persist();
+    render();
+  });
   document.querySelectorAll('[data-space]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -2202,7 +2227,7 @@ async function exportBackup() {
     }
     state.lastBackup = new Date().toISOString(); // shown as "Last exported" in Your space
     await persist();
-    if (view === 'settings') render();
+    if (view === 'settings' || view === 'today') render(); // update the Backup row / remove the card
   } catch (e) {
     toast('Could not export. Please try again.');
   }

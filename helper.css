@@ -4030,3 +4030,111 @@ html.app .slot:active {
   text-align: center;
   font-size: 13px;
 }
+/* Rest timer bar (above the tab bar) */
+.rest-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 18px;
+  background: var(--blue);
+  color: var(--bg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+}
+.rest-bar[hidden] {
+  display: none;
+}
+.rest-info {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+.rest-info small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rest-time {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.rest-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 15%);
+  color: inherit;
+  font-weight: 700;
+}
+.rest-choices {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+.rest-choices[hidden] {
+  display: none;
+}
+.rest-choices .rest-btn {
+  flex: 1;
+}
+/* Backup reminder on Today */
+.backup-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 8px 6px 8px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.backup-card .grow {
+  display: grid;
+  flex: 1;
+}
+.backup-card small {
+  color: var(--muted);
+}
+.backup-save {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--blue);
+  color: var(--bg);
+  font-weight: 700;
+}
+.backup-later {
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+}
+body:has(#rest-bar:not([hidden])) main {
+  padding-bottom: 130px;
+}
+.rest-next {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
