@@ -941,12 +941,13 @@ function suggestedTime() {
 function addChooser() {
   openEditor(
     'What are you adding?',
-    `<div class="add-choice"><button type="button" class="secondary" id="add-kind-task"><strong>Task</strong><small>A to-do at a time. Read 10 pages, groceries.</small></button><button type="button" class="secondary" id="add-kind-event"><strong>Event</strong><small>Something with a start and an end. Meeting friends, a class.</small></button></div>`,
+    `<div class="add-choice"><button type="button" class="secondary" id="add-kind-task"><strong>Task</strong><small>A to-do at a time. Read 10 pages, groceries.</small></button><button type="button" class="secondary" id="add-kind-event"><strong>Event</strong><small>Something with a start and an end. Meeting friends, a class.</small></button><button type="button" class="secondary" id="add-kind-workout"><strong>Workout</strong><small>A lift or a run, like a second session today.</small></button></div>`,
     () => {},
     null,
   );
   $('add-kind-task').onclick = () => taskEditor(null, 'task');
   $('add-kind-event').onclick = () => taskEditor(null, 'event');
+  $('add-kind-workout').onclick = () => addDayWorkout();
 }
 function calendarEventView(t) {
   const length = eventDuration(t),
@@ -1316,24 +1317,50 @@ function moveWorkoutEditor(id) {
   choices();
 }
 function addDayWorkout() {
+  const plans = state.templates.map((t) => t.name),
+    dayName = weekdays[localDate(day).getDay()];
   openEditor(
     'Add a workout',
-    `<p class="muted">Add to ${weekdays[localDate(day).getDay()]} · ${fmt(day)}. Your workout stays saved after you close the app.</p><label for="new-workout-type">Activity</label><select id="new-workout-type" name="type"><option value="lift">Lift</option><option value="run">Run</option></select><div id="new-workout-name-field"><label for="new-workout-name">Workout name</label><input id="new-workout-name" name="name" list="existing-workout-plans" required maxlength="80" placeholder="Upper, Lower, Full body…"><datalist id="existing-workout-plans">${state.templates.map((t) => `<option value="${esc(t.name)}">`).join('')}</datalist></div><label class="repeat-workout"><input type="checkbox" name="repeat" checked> Repeat every ${weekdays[localDate(day).getDay()]}</label><p class="muted">Leave checked to keep it in your weekly schedule. Uncheck for just this date.</p>`,
+    `<p class="muted">${dayName} · ${fmt(day)}</p><label for="new-workout-type">Activity</label><select id="new-workout-type" name="type"><option value="lift">Lift</option><option value="run">Run</option></select><div id="new-workout-name-field">${
+      plans.length
+        ? `<label for="new-workout-plan">Plan</label><select id="new-workout-plan" name="plan">${plans.map((n) => `<option>${esc(n)}</option>`).join('')}<option value="">＋ New plan…</option></select>`
+        : ''
+    }<div id="new-plan-field" ${plans.length ? 'hidden' : ''}><label for="new-workout-name">New plan name</label><input id="new-workout-name" name="name" maxlength="80" placeholder="Upper, Lower, Full body…" ${plans.length ? '' : 'required'}></div></div><div class="fieldgrid"><div><label for="new-workout-time">Start time</label><input id="new-workout-time" name="time" type="time" required value="${defaultTime('lift')}"></div><div><label for="new-workout-duration">Minutes</label><input id="new-workout-duration" name="duration" type="number" min="5" max="600" required value="60"></div></div><label class="repeat-workout"><input type="checkbox" name="repeat"> Repeat every ${dayName}</label>${
+      canReadScreenshots()
+        ? '<p class="muted" id="ran-already" hidden>Already ran? <button type="button" class="text-button" id="workout-from-strava">Log it from a Strava screenshot</button></p>'
+        : ''
+    }`,
     (form) => {
       const type = form.get('type'),
-        activity = { id: uid(), name: type === 'run' ? 'Run' : form.get('name').trim(), type };
+        name = type === 'run' ? 'Run' : (form.get('plan') || form.get('name') || '').trim();
+      if (!name) throw new Error('Pick a plan or name a new one.');
+      const activity = {
+        id: uid(),
+        name,
+        type,
+        time: form.get('time'),
+        duration: Number(form.get('duration')),
+      };
       addWorkoutToDay(state, day, activity, form.has('repeat'));
-      activeId = activity.id;
-      state.sessions[activeKey()] = createSession(state, day, activity);
-      sessionMode = true;
+      setTimeout(() => toast(`${name} added to ${fmt(day)}.`), 0);
     },
     'Add workout',
   );
-  $('new-workout-type').onchange = () => {
-    const run = $('new-workout-type').value === 'run';
+  const sync = (typeChanged) => {
+    const run = $('new-workout-type').value === 'run',
+      fresh = !$('new-workout-plan') || $('new-workout-plan').value === '';
     $('new-workout-name-field').hidden = run;
-    $('new-workout-name').required = !run;
+    $('new-plan-field').hidden = run || !fresh;
+    $('new-workout-name').required = !run && fresh;
+    if ($('ran-already')) $('ran-already').hidden = !run;
+    if (typeChanged === true) {
+      $('new-workout-time').value = defaultTime(run ? 'run' : 'lift');
+      $('new-workout-duration').value = run ? 45 : 60;
+    }
   };
+  $('new-workout-type').onchange = () => sync(true);
+  if ($('new-workout-plan')) $('new-workout-plan').onchange = () => sync(false);
+  if ($('workout-from-strava')) $('workout-from-strava').onclick = () => logRunEditor();
 }
 function syncNewPlan(session) {
   if (!session.syncPlan) return;
