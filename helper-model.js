@@ -250,6 +250,27 @@ export const recentRuns = (state) =>
   Object.values(state.sessions)
     .filter((s) => s.type === 'run' && s.completed)
     .sort((a, b) => b.date.localeCompare(a.date));
+// The set to do after a rest: the first one not done yet, as "Bench press · set 2".
+export function nextSetLabel(session) {
+  for (const e of session.exercises) {
+    let working = 0;
+    for (const set of e.sets) {
+      if (set.kind === 'working') working++;
+      if (!set.done) return `${e.name} · ${set.kind === 'working' ? 'set ' + working : 'warm-up'}`;
+    }
+  }
+  return null; // everything is done
+}
+// A small "time for a backup" card after 14 days (or 14 days of use with none yet),
+// unless it was put off with × (for a week).
+export function backupDue(state, today = dateKey()) {
+  if (!state.templates.length && !Object.keys(state.sessions).length && !state.tasks.length)
+    return null;
+  if (state.backupSnoozeUntil && today < state.backupSnoozeUntil) return null;
+  const since = state.lastBackup ? dateKey(new Date(state.lastBackup)) : state.start;
+  const days = Math.round((localDate(today) - localDate(since)) / 864e5);
+  return days >= 14 ? { days, never: !state.lastBackup } : null;
+}
 export const toMinutes = (time) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(time ?? '')
     ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
