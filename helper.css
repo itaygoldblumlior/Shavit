@@ -4138,3 +4138,22 @@ body:has(#rest-bar:not([hidden])) main {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.rest-pause {
+  min-width: 48px;
+  font-size: 16px;
+}
+.rest-default {
+  width: 100%;
+  margin-top: -2px;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  opacity: 0.8;
+}
+.rest-choices .rest-btn[aria-pressed='true'] {
+  background: rgb(0 0 0 / 30%);
+}

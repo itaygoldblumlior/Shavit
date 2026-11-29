@@ -1882,7 +1882,7 @@ function bind() {
         if (input.checked) {
           const next = nextSetLabel(activeSession());
           if (next)
-            startRest(state.restSeconds ?? 90, next, async (seconds) => {
+            startRest(state.restSeconds ?? 120, next, async (seconds) => {
               state.restSeconds = seconds;
               await persist();
             });
