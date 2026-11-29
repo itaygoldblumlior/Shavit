@@ -1,5 +1,6 @@
 import { showTutorial } from './tutorial.js';
 import { Device, isIPhone, reconcileCalendar } from './device-connections.js';
+import { parseStravaText } from './strava.js';
 import {
   exerciseProgress,
   progressExerciseNames,
@@ -610,7 +611,7 @@ function runView(s) {
   return `<button class="back" id="back-workout">← Your day</button><section class="card run-card"><p class="eyebrow">${s.extra ? 'EXTRA RUN' : 'RUN'} · ${fmt(day)}</p><h2>${esc(s.plan)}</h2><div class="run-inputs"><label>Distance (km)<input id="run-km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required value="${s.km || ''}" ${locked ? 'disabled' : ''}></label><div class="run-time-field"><span id="run-time-label">Time</span><div class="run-time" role="group" aria-labelledby="run-time-label"><input id="run-minutes" type="number" inputmode="numeric" min="0" max="9999" step="1" aria-label="Minutes" placeholder="min" value="${seconds ? Math.floor(seconds / 60) : ''}" ${locked ? 'disabled' : ''}><span aria-hidden="true">:</span><input id="run-seconds" type="number" inputmode="numeric" min="0" max="59" step="1" aria-label="Seconds" placeholder="sec" value="${seconds ? String(seconds % 60).padStart(2, '0') : ''}" ${locked ? 'disabled' : ''}></div></div></div><p class="form-error" id="run-error" role="alert"></p><div id="run-summary">${runSummary(s)}</div>${
     locked
       ? `<p class="run-saved">Run saved ✓</p><button id="reopen-workout" class="secondary">Edit run</button>`
-      : `<button class="primary" id="finish-run" ${runReady(s) ? '' : 'disabled'}>Save run ✓</button><p class="muted">${day > dateKey() ? 'Future runs can’t be saved yet.' : 'Enter the distance and time to save it.'}</p>`
+      : `<button class="primary" id="finish-run" ${runReady(s) ? '' : 'disabled'}>Save run ✓</button>${canReadScreenshots() && !s.extra ? '<button class="secondary" id="run-from-strava">From a Strava screenshot</button>' : ''}<p class="muted">${day > dateKey() ? 'Future runs can’t be saved yet.' : 'Enter the distance and time to save it.'}</p>`
   }${s.extra ? '<button class="text-button danger" id="remove-extra-run">Remove this run</button>' : ''}</section>`;
 }
 const runReady = (s) => s.km > 0 && runSeconds(s) > 0 && day <= dateKey();
@@ -634,10 +635,50 @@ function runsSection() {
       : '<p class="muted">No runs logged yet.</p>'
   }${runningGoalsView()}`;
 }
+// Text recognition runs on the iPhone (Vision, in the ShavitDevice plugin). Browser tests can
+// provide window.__shavitTestOcr instead; nothing else sets it.
+const readImageText = (base64) =>
+  globalThis.__shavitTestOcr
+    ? globalThis.__shavitTestOcr(base64)
+    : Device.recognizeText({ image: base64 }).then((r) => r.lines ?? []);
+const canReadScreenshots = () => isNative || !!globalThis.__shavitTestOcr;
+function bindStravaImport() {
+  const pick = $('strava-file');
+  if (!pick) return;
+  $('strava-pick').onclick = () => pick.click();
+  pick.onchange = async () => {
+    const file = pick.files[0];
+    pick.value = '';
+    if (!file) return;
+    $('editor-error').textContent = '';
+    $('strava-note').textContent = 'Reading your screenshot…';
+    try {
+      if (file.size > 15e6) throw new Error('Choose a screenshot under 15 MB.');
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+        reader.onerror = () => reject(new Error('Couldn’t open this image.'));
+        reader.readAsDataURL(file);
+      });
+      const run = parseStravaText(await readImageText(base64), dateKey());
+      if (run.date) $('log-date').value = run.date > dateKey() ? dateKey() : run.date;
+      $('log-km').value = run.km;
+      $('log-time').value = formatRunTime(run.seconds);
+      $('strava-note').textContent = [
+        'Read from your screenshot. Check it, then save.',
+        ...run.warnings,
+      ].join(' ');
+      selectFeel();
+    } catch (error) {
+      $('strava-note').textContent = '';
+      $('editor-error').textContent = error.message || 'Couldn’t read this screenshot.';
+    }
+  };
+}
 function logRunEditor() {
   openEditor(
     'Log a run',
-    `<label for="log-date">Date</label><input id="log-date" name="date" type="date" required max="${dateKey()}" value="${day <= dateKey() ? day : dateKey()}"><label for="log-km">Distance (km)</label><input id="log-km" name="km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required placeholder="5.00"><label for="log-time">Time (minutes:seconds)</label><input id="log-time" name="time" required inputmode="text" placeholder="24:08" autocomplete="off"><p class="muted">If that day has a planned run that isn’t done yet, this fills it in. Otherwise it’s saved as an extra run: it counts for your runs and goals, not your plan or streak.</p>`,
+    `${canReadScreenshots() ? '<button type="button" class="secondary" id="strava-pick">From a Strava screenshot</button><input id="strava-file" type="file" accept="image/*" hidden><p class="muted" id="strava-note" role="status"></p>' : ''}<label for="log-date">Date</label><input id="log-date" name="date" type="date" required max="${dateKey()}" value="${day <= dateKey() ? day : dateKey()}"><label for="log-km">Distance (km)</label><input id="log-km" name="km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required placeholder="5.00"><label for="log-time">Time (minutes:seconds)</label><input id="log-time" name="time" required inputmode="text" placeholder="24:08" autocomplete="off"><p class="muted">If that day has a planned run that isn’t done yet, this fills it in. Otherwise it’s saved as an extra run: it counts for your runs and goals, not your plan or streak.</p>`,
     (form) => {
       const r = logRun(state, {
         date: form.get('date'),
@@ -648,6 +689,7 @@ function logRunEditor() {
     },
     'Save run',
   );
+  bindStravaImport();
 }
 function plansView() {
   const openPlan = workoutTab === 'plans' && state.templates.find((t) => t.id === openPlanId);
@@ -1850,6 +1892,7 @@ function bind() {
     });
   });
   on('log-run', () => logRunEditor());
+  on('run-from-strava', () => logRunEditor());
   on('finish-workout', async () => {
     successFeel();
     const invalid = captureSetInputs();
