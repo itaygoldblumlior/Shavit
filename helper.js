@@ -31,6 +31,8 @@ import {
   recentRuns,
   weekSummary,
   nextSetLabel,
+  planOrderDiffers,
+  applyOrderToPlan,
   backupDue,
   lastDone,
   taskKind,
@@ -522,7 +524,7 @@ function workoutView() {
   if (s.type === 'run') return runView(s);
   const checked = s.exercises.flatMap((e) => e.sets).filter((s) => s.done).length,
     total = s.exercises.reduce((n, e) => n + e.sets.length, 0);
-  return `<button class="back" id="back-workout">← Your day</button><div class="section-head"><h2>${esc(s.plan)} · ${fmt(day)}</h2><span class="pill">${checked}/${total} SETS</span></div><p class="save-note" data-save-status>${saveStatus}</p><progress max="${total || 1}" value="${checked}"></progress>${s.exercises
+  return `<button class="back" id="back-workout">← Your day</button><div class="section-head"><h2>${esc(s.plan)} · ${fmt(day)}</h2><span class="pill">${checked}/${total} SETS</span></div><p class="save-note" data-save-status>${saveStatus}</p><progress max="${total || 1}" value="${checked}"></progress>${!s.completed && s.exercises.length > 1 ? '<button class="text-button reorder-link" id="reorder-exercises">↕ Change the order</button>' : ''}${s.exercises
     .map((e, i) => {
       const prev = previousExercise(state, e.name, day);
       return `<section class="card exercise"><div class="section-head" style="margin:0"><h3>${esc(e.name)}</h3><div class="exercise-actions"><button class="text-button" data-exercise-swap="${i}" ${s.completed ? 'disabled' : ''}>Swap</button><button class="text-button" data-exercise-edit="${i}" ${s.completed ? 'disabled' : ''}>Edit</button></div></div>${!s.completed ? `<button class="text-button danger" data-exercise-remove="${i}" aria-label="Remove ${esc(e.name)} from this workout">Remove from this workout</button>` : ''}<p class="previous">${prev ? `Last time · ${fmt(prev.date)} · shown beside each set` : 'Your first logged session. Every rep starts somewhere.'}</p>${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}<div class="set-head"><span>SET TYPE</span><span>KG</span><span>REPS</span><span>LAST TIME</span><span>DONE</span></div>${e.sets
@@ -1372,6 +1374,69 @@ function addDayWorkout() {
   if ($('new-workout-plan')) $('new-workout-plan').onchange = () => sync(false);
   if ($('workout-from-strava')) $('workout-from-strava').onclick = () => logRunEditor();
 }
+// Change the order of today's exercises: drag ≡ or use ↑ ↓. Applied on Done.
+function reorderEditor() {
+  captureSetInputs();
+  const session = activeSession(),
+    order = session.exercises.map((_, i) => i);
+  const list = () =>
+    order
+      .map((i, pos) => {
+        const e = session.exercises[i];
+        return `<li class="reorder-item" data-pos="${pos}"><button type="button" class="drag" data-reorder-drag="${pos}" aria-hidden="true" tabindex="-1">≡</button><span class="grow">${esc(e.name)}<small>${e.sets.filter((x) => x.done).length}/${e.sets.length} sets</small></span><button type="button" class="icon" data-up="${pos}" aria-label="Move ${esc(e.name)} up" ${pos === 0 ? 'disabled' : ''}>↑</button><button type="button" class="icon" data-down="${pos}" aria-label="Move ${esc(e.name)} down" ${pos === order.length - 1 ? 'disabled' : ''}>↓</button></li>`;
+      })
+      .join('');
+  openEditor(
+    'Change the order',
+    `<p class="muted">Drag ≡ or use the arrows. This changes today’s workout; when you finish, Shavit asks if your plan should keep it.</p><ol class="reorder-list" id="reorder-list">${list()}</ol>`,
+    () => {
+      session.exercises = order.map((i) => session.exercises[i]);
+      setTimeout(() => window.scrollTo(0, 0), 0);
+    },
+    'Done',
+  );
+  const move = (from, to) => {
+    if (to < 0 || to >= order.length || from === to) return;
+    const [x] = order.splice(from, 1);
+    order.splice(to, 0, x);
+    selectFeel();
+    draw();
+  };
+  function draw() {
+    $('reorder-list').innerHTML = list();
+    document
+      .querySelectorAll('[data-up]')
+      .forEach((b) => (b.onclick = () => move(+b.dataset.up, +b.dataset.up - 1)));
+    document
+      .querySelectorAll('[data-down]')
+      .forEach((b) => (b.onclick = () => move(+b.dataset.down, +b.dataset.down + 1)));
+    document.querySelectorAll('[data-reorder-drag]').forEach((handle) => {
+      handle.onpointerdown = (e) => {
+        e.preventDefault();
+        const from = +handle.dataset.reorderDrag,
+          items = [...document.querySelectorAll('.reorder-item')],
+          item = items[from],
+          height = item.getBoundingClientRect().height,
+          startY = e.clientY;
+        let to = from;
+        handle.setPointerCapture(e.pointerId);
+        item.classList.add('dragging');
+        handle.onpointermove = (m) => {
+          const dy = m.clientY - startY;
+          to = Math.max(0, Math.min(items.length - 1, from + Math.round(dy / height)));
+          item.style.transform = `translateY(${dy}px)`;
+        };
+        handle.onpointerup = handle.onpointercancel = () => {
+          handle.onpointermove = handle.onpointerup = handle.onpointercancel = null;
+          item.classList.remove('dragging');
+          item.style.transform = '';
+          move(from, to);
+        };
+      };
+    });
+  }
+  draw();
+}
 function syncNewPlan(session) {
   if (!session.syncPlan) return;
   const plan = state.templates.find((t) => t.name === session.plan);
@@ -1994,12 +2059,29 @@ function bind() {
       toast('Add reps and check every set before finishing.');
       return;
     }
-    syncNewPlan(activeSession());
-    finishLiftingWorkout(state, activeSession());
-    await persist();
-    sessionMode = false;
-    render();
-    toast('Workout saved. A promise kept. ✦');
+    const session = activeSession(),
+      plan = state.templates.find((t) => t.name === session.plan);
+    const finish = async (keepOrder) => {
+      if (keepOrder) applyOrderToPlan(plan, session);
+      syncNewPlan(session);
+      finishLiftingWorkout(state, session);
+      await persist();
+      sessionMode = false;
+      render();
+      toast('Workout saved. A promise kept. ✦');
+    };
+    if (!plan || !planOrderDiffers(plan, session)) return finish(false);
+    // The order was changed today: ask once whether the plan should keep it.
+    openEditor(
+      `Keep this order in ${plan.name}?`,
+      `<p class="muted">You did your exercises in a different order today. Should your ${esc(plan.name)} plan use it next time?</p><button type="button" class="secondary" id="order-keep-no">No, just today</button>`,
+      () => setTimeout(() => finish(true), 0),
+      'Yes, keep this order',
+    );
+    $('order-keep-no').onclick = () => {
+      $('editor').close();
+      finish(false);
+    };
   });
   on('reopen-workout', async () => {
     if (activeSession().extra) {
@@ -2012,6 +2094,7 @@ function bind() {
     render();
   });
   on('add-day-workout', addDayWorkout);
+  on('reorder-exercises', reorderEditor);
   on('add-task', () => addChooser());
   document
     .querySelectorAll('[data-edit-task]')

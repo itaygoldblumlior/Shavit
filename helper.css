@@ -4157,3 +4157,42 @@ body:has(#rest-bar:not([hidden])) main {
 .rest-choices .rest-btn[aria-pressed='true'] {
   background: rgb(0 0 0 / 30%);
 }
+/* Reorder exercises during a workout */
+.reorder-link {
+  display: block;
+  margin: 8px 0 4px auto;
+}
+.reorder-list {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+}
+.reorder-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  transition: transform 0.15s ease;
+}
+.reorder-item.dragging {
+  transition: none;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+}
+.reorder-item .grow {
+  flex: 1;
+  display: grid;
+  font-weight: 600;
+}
+.reorder-item small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.reorder-item .icon {
+  min-width: 44px;
+  min-height: 44px;
+}
