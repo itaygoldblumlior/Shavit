@@ -42,6 +42,8 @@ test('a completed task stays completed after a reload', async ({ page }) => {
   await addTask(page, 'Call grandma');
   await page.getByLabel('Complete Call grandma').check();
   await expect(page.getByLabel('Complete Call grandma')).toBeChecked();
+  // The row turns "done" only after the save finished; reloading earlier was a race (flaky test).
+  await expect(page.locator('.slot-task.is-done', { hasText: 'Call grandma' })).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel('Complete Call grandma')).toBeChecked();

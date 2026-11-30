@@ -4214,3 +4214,11 @@ body:has(#rest-bar:not([hidden])) main {
   font-weight: 500;
   letter-spacing: 0.3px;
 }
+button.rest-info {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}

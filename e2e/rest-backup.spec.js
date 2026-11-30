@@ -44,8 +44,19 @@ test('rest timer: 2:00 default, +15s, pause holds, resume, done, change the defa
   await page.locator('input[data-done]').nth(1).uncheck();
   await page.locator('input[data-done]').nth(1).check();
   await expect(time).toHaveText('1:30');
-  // Leaving the workout stops any rest.
+  // Leaving the workout keeps the rest on every screen; tapping it goes back.
   await page.locator('#back-workout').click();
+  await expect(bar).toBeVisible();
+  await goTo(page, 'plans');
+  await expect(bar).toBeVisible();
+  await goTo(page, 'settings');
+  await expect(time).toHaveText(/1:\d\d/);
+  await page.locator('#rest-open').click();
+  await expect(page.locator('#finish-workout')).toBeVisible();
+  // Checking the last set ends the rest; then the workout can be finished.
+  for (const box of await page.locator('input[data-done]:not(:checked)').all()) await box.check();
+  await expect(bar).toBeHidden();
+  await page.locator('#finish-workout').click();
   await expect(bar).toBeHidden();
 });
 

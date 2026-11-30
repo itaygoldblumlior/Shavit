@@ -1,7 +1,7 @@
 import { showTutorial } from './tutorial.js';
 import { Device, isIPhone, reconcileCalendar } from './device-connections.js';
 import { parseStravaText } from './strava.js';
-import { startRest, stopRest } from './rest-timer.js';
+import { startRest, stopRest, restActive } from './rest-timer.js';
 import {
   exerciseProgress,
   progressExerciseNames,
@@ -105,6 +105,7 @@ let workoutTab = 'plans',
   recapOpen = false,
   editingRun = false,
   spaceScreen = null,
+  restOwner = null, // the workout a running rest belongs to
   disposeGraph = () => {};
 let state,
   day = dateKey(),
@@ -380,8 +381,9 @@ function render() {
       )
       .join('')}</nav>`;
   bind();
-  const lifting = sessionMode && view === 'today' && activeSession()?.type === 'lift';
-  if (!lifting || activeSession()?.completed) stopRest();
+  // The rest keeps going on every screen; it ends on Skip, time up, or when its workout is finished.
+  if (restActive() && (!restOwner || state.sessions[restOwner.key]?.completed !== false))
+    stopRest();
   scheduleDeviceRefresh();
   if (!isNative && !state.tutorialVersion) queueMicrotask(startTutorial);
 }
@@ -1980,12 +1982,27 @@ function bind() {
         set.done = input.checked;
         if (input.checked) {
           const next = nextSetLabel(activeSession());
-          if (next)
-            startRest(state.restSeconds ?? 120, next, async (seconds) => {
-              state.restSeconds = seconds;
-              await persist();
-            });
-          else stopRest(); // that was the last set
+          if (next) {
+            restOwner = { key: activeKey(), day, activityId: activeId };
+            const owner = restOwner;
+            startRest(
+              state.restSeconds ?? 120,
+              next,
+              async (seconds) => {
+                state.restSeconds = seconds;
+                await persist();
+              },
+              () => {
+                // Tap the bar anywhere: back to that workout.
+                day = owner.day;
+                activeId = owner.activityId;
+                view = 'today';
+                sessionMode = true;
+                render();
+                window.scrollTo(0, 0);
+              },
+            );
+          } else stopRest(); // that was the last set
         }
         await persist();
         const scroll = window.scrollY;
