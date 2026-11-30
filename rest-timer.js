@@ -14,7 +14,8 @@ let endsAt = 0,
   label = '',
   defaultSeconds = 120,
   noted = false,
-  onDefault = () => {};
+  onDefault = () => {},
+  onOpen = null; // back to the workout the rest belongs to
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const secondsLeft = () => Math.max(0, Math.ceil((pausedLeft ?? endsAt - Date.now()) / 1000));
@@ -69,7 +70,8 @@ function bar() {
 function build() {
   const el = bar(),
     paused = pausedLeft !== null;
-  el.innerHTML = `<div class="rest-info"><small id="rest-state">${paused ? 'PAUSED' : 'REST'}</small><span class="rest-time" id="rest-time" role="timer">${fmt(secondsLeft())}</span>${label ? `<span class="rest-next">Next: ${label}</span>` : ''}</div><button class="rest-btn rest-pause" id="rest-pause" aria-label="${paused ? 'Resume rest' : 'Pause rest'}">${paused ? '▶' : '❚❚'}</button><button class="rest-btn" id="rest-plus" aria-label="Add 15 seconds">+15s</button><button class="rest-btn" id="rest-skip">Skip</button><button class="rest-default" id="rest-default" aria-expanded="false">Default ${fmt(defaultSeconds)} ▾</button><div class="rest-choices" id="rest-choices" hidden role="group" aria-label="Default rest length">${CHOICES.map((s) => `<button class="rest-btn" data-rest="${s}" aria-pressed="${s === defaultSeconds}">${fmt(s)}</button>`).join('')}</div>`;
+  el.innerHTML = `<button type="button" class="rest-info" id="rest-open" aria-label="Back to the workout. ${paused ? 'Paused' : 'Rest'}"><small id="rest-state">${paused ? 'PAUSED' : 'REST'}</small><span class="rest-time" id="rest-time" role="timer">${fmt(secondsLeft())}</span>${label ? `<span class="rest-next">Next: ${label}</span>` : ''}</button><button class="rest-btn rest-pause" id="rest-pause" aria-label="${paused ? 'Resume rest' : 'Pause rest'}">${paused ? '▶' : '❚❚'}</button><button class="rest-btn" id="rest-plus" aria-label="Add 15 seconds">+15s</button><button class="rest-btn" id="rest-skip">Skip</button><button class="rest-default" id="rest-default" aria-expanded="false">Default ${fmt(defaultSeconds)} ▾</button><div class="rest-choices" id="rest-choices" hidden role="group" aria-label="Default rest length">${CHOICES.map((s) => `<button class="rest-btn" data-rest="${s}" aria-pressed="${s === defaultSeconds}">${fmt(s)}</button>`).join('')}</div>`;
+  el.querySelector('#rest-open').onclick = () => onOpen?.();
   el.querySelector('#rest-pause').onclick = () => (pausedLeft === null ? pause() : resume());
   el.querySelector('#rest-plus').onclick = () => {
     if (pausedLeft !== null) pausedLeft += 15000;
@@ -136,8 +138,9 @@ function finish() {
     if (!tick && pausedLeft === null && !endsAt) stopRest();
   }, 4000);
 }
-export function startRest(seconds, nextLabel = '', setDefault) {
+export function startRest(seconds, nextLabel = '', setDefault, open) {
   if (setDefault) onDefault = setDefault;
+  if (open) onOpen = open;
   defaultSeconds = seconds;
   label = nextLabel;
   pausedLeft = null;
