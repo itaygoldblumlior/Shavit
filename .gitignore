@@ -19,3 +19,6 @@ dist-native/
 # Playwright
 test-results/
 playwright-report/
+
+# Social images (demo data only), made by npm run social:shots
+social-out/
