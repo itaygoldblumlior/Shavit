@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
     "themes": "node scripts/build-themes.mjs",
-    "dev:app": "vite --mode native"
+    "dev:app": "vite --mode native",
+    "social:shots": "playwright test --config playwright.social.config.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
