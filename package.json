@@ -1,0 +1,8 @@
+{
+  "name": "shavit-social-media",
+  "private": true,
+  "description": "Media for Shavit's social posts. Cloudflare Pages runs `npm run build` on every branch; here it only copies the files.",
+  "scripts": {
+    "build": "rm -rf dist && mkdir -p dist && cp -r index.html robots.txt media dist/"
+  }
+}
