@@ -1,0 +1,2 @@
+// The streak fire icon, shared by the app and the website demo.
+export const flame = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame-outer" d="M12 2.5c.6 3.2 3.4 4.9 4.9 7.6 1.9 3.4.6 8.4-3.6 9.6-4.3 1.3-8.6-1.4-8.6-5.9 0-2.6 1.4-4.2 2.6-5.4.2 1.9 1 3 2.2 3.4-.6-3.6.5-6.7 2.5-9.3Z"/><path class="flame-inner" d="M12.2 12.2c1.6 1.6 2.6 3 2.2 4.8-.4 1.6-1.7 2.4-3 2.2-1.5-.2-2.4-1.4-2.2-2.9.1-1.1.8-1.8 1.5-2.4.1.8.5 1.3 1 1.5-.1-1.2 0-2.3.5-3.2Z"/></svg>`;

@@ -4222,3 +4222,93 @@ button.rest-info {
   text-align: left;
   font: inherit;
 }
+/* Website: small guided demo in the example card */
+.site-demo .example-heading .fire {
+  min-height: 0;
+  padding: 0;
+  font-size: 15px;
+}
+.site-demo button.example-item {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--c-26364b);
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-height: 0;
+}
+.site-demo button.example-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.site-demo .example-item.demo-hint .example-check {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 0 var(--blue);
+  animation: demo-hint 1.6s ease-out infinite;
+}
+@keyframes demo-hint {
+  0% {
+    box-shadow: 0 0 0 0 var(--blue);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+.welcome-motion .site-demo .example-check.checked {
+  animation: none;
+}
+.welcome-motion .site-demo .example-check.checked.pop {
+  animation: shavit-check 0.4s both;
+}
+.site-demo .example-track i {
+  transition: width 0.35s ease;
+}
+.demo-guide {
+  min-height: 58px;
+}
+.demo-guide > div {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--c-90a9c7);
+}
+.demo-guide b {
+  color: var(--c-bad3ee);
+  font-weight: 500;
+}
+.demo-step {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--c-85a7cc);
+}
+.demo-looks {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.demo-looks button,
+.demo-restart {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+}
+.demo-restart {
+  display: block;
+  margin-top: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-demo .example-item.demo-hint .example-check,
+  .welcome-motion .site-demo .example-check.checked.pop {
+    animation: none;
+  }
+}

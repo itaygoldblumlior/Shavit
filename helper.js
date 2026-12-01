@@ -21,6 +21,7 @@ import {
 // The themed launch screen in index.html is already painted: drop the native one.
 hideSplash();
 import { heroView } from './hero-view.js';
+import { flame } from './flame.js';
 import {
   planDays,
   lastResult,
@@ -118,7 +119,6 @@ let state,
   saveStatus = 'Saved on this device',
   recapAnchor = dateKey();
 const face = `<svg class="face" aria-label="Shavit’s smiling face" role="img" viewBox="0 0 100 100"><path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" stroke="currentColor" stroke-width="4" fill="none"/><path d="m37 41 1 5m24-6 1 5M35 59q16 16 30-1" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
-const flame = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="flame-outer" d="M12 2.5c.6 3.2 3.4 4.9 4.9 7.6 1.9 3.4.6 8.4-3.6 9.6-4.3 1.3-8.6-1.4-8.6-5.9 0-2.6 1.4-4.2 2.6-5.4.2 1.9 1 3 2.2 3.4-.6-3.6.5-6.7 2.5-9.3Z"/><path class="flame-inner" d="M12.2 12.2c1.6 1.6 2.6 3 2.2 4.8-.4 1.6-1.7 2.4-3 2.2-1.5-.2-2.4-1.4-2.2-2.9.1-1.1.8-1.8 1.5-2.4.1.8.5 1.3 1 1.5-.1-1.2 0-2.3.5-3.2Z"/></svg>`;
 function fireBadge() {
   const { streak, lit } = fireState(state, dateKey());
   return `<button class="fire ${lit ? 'lit' : ''}" id="streak-fire" aria-label="${streak}-day streak${lit ? ', today is logged' : ', log today’s workout to light it'}. Open progress.">${flame}<span>${streak}</span></button>`;

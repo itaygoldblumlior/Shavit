@@ -1,8 +1,10 @@
-// shavit.pages.dev: a hero page about Shavit and a "how it works" page. Nothing to use here;
-// the app itself is the iPhone app. A switcher lets visitors try Shavit's three looks.
+// shavit.pages.dev: a hero page about Shavit and a "how it works" page. The app itself is the
+// iPhone app; here visitors get a small guided demo (an example day, nothing saved) and can
+// try Shavit's three looks.
 import { heroView } from './hero-view.js';
 import { howView } from './how-view.js';
 import { THEMES } from './helper-model.js';
+import { mountSiteDemo } from './site-demo.js';
 
 const face = `<svg class="face" aria-label="Shavit’s smiling face" role="img" viewBox="0 0 100 100"><path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" stroke="currentColor" stroke-width="4" fill="none"/><path d="m37 41 1 5m24-6 1 5M35 59q16 16 30-1" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 const howPage = /how-it-works(?:\.html)?\/?$/.test(location.pathname);
@@ -50,6 +52,7 @@ if (!howPage) {
   document.querySelectorAll('[data-site-theme]').forEach((b) => {
     b.onclick = () => applyTheme(b.dataset.siteTheme);
   });
+  mountSiteDemo(document.querySelector('.welcome-example'), face, applyTheme);
 }
 applyTheme(current());
 // Visitors from the old web app may still have its offline copy installed: remove it.
