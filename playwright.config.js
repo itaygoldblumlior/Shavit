@@ -16,6 +16,9 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     serviceWorkers: 'block', // test the app itself, not a cached copy
     trace: 'retain-on-failure', // a step-by-step replay when a test fails
+    // Animations (celebrate.js, screen slides) are switched off like iOS Reduce Motion, so tests
+    // never wait on them; e2e/animations.spec.js turns them back on to test them.
+    reducedMotion: 'reduce',
   },
   // App tests run the real iPhone-app build (dist-native) in a browser; site tests run the website build.
   webServer: [

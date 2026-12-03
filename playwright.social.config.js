@@ -9,5 +9,7 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   reporter: 'list',
+  // Videos need the animations, so no Reduce Motion here.
+  use: { ...base.use, reducedMotion: 'no-preference' },
   projects: [{ name: 'social', use: { browserName: 'chromium' } }],
 });

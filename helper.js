@@ -22,6 +22,7 @@ import {
 hideSplash();
 import { heroView } from './hero-view.js';
 import { flame } from './flame.js';
+import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
 import {
   planDays,
   lastResult,
@@ -118,6 +119,12 @@ let state,
   historyFilter = 'all',
   saveStatus = 'Saved on this device',
   recapAnchor = dateKey();
+// What the last render showed, so the next one can celebrate a change (fire lit, day done) or
+// slide a new screen in. null = nothing shown yet: the first render never celebrates.
+let shownLit = null,
+  shownDayDone = null,
+  shownScreen = null;
+watchTicks();
 const face = `<svg class="face" aria-label="Shavit’s smiling face" role="img" viewBox="0 0 100 100"><path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" stroke="currentColor" stroke-width="4" fill="none"/><path d="m37 41 1 5m24-6 1 5M35 59q16 16 30-1" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 function fireBadge() {
   const { streak, lit } = fireState(state, dateKey());
@@ -381,11 +388,27 @@ function render() {
       )
       .join('')}</nav>`;
   bind();
+  afterRender();
   // The rest keeps going on every screen; it ends on Skip, time up, or when its workout is finished.
   if (restActive() && (!restOwner || state.sessions[restOwner.key]?.completed !== false))
     stopRest();
   scheduleDeviceRefresh();
   if (!isNative && !state.tutorialVersion) queueMicrotask(startTutorial);
+}
+function afterRender() {
+  popTicked();
+  const today = dateKey();
+  const { streak, lit } = fireState(state, today);
+  const done = dayComplete(state, today);
+  if (shownLit === false && lit) celebrateFire(streak);
+  if (shownDayDone === false && done) celebrateDay();
+  shownLit = lit;
+  shownDayDone = done;
+  // A different screen (tab, workout, plan, a Your space page) slides in; re-renders of the same one don't.
+  const screen = [view, sessionMode, openPlanId, spaceScreen].join('|');
+  if (shownScreen !== null && screen !== shownScreen)
+    document.querySelector('#app > main')?.classList.add('enter');
+  shownScreen = screen;
 }
 function startTutorial() {
   showTutorial(async () => {
@@ -2260,7 +2283,7 @@ function bind() {
         selectFeel();
         state.theme = b.dataset.themePick;
         await persist();
-        render();
+        fadeTheme(render);
       }),
   );
   on('meet-helper', () => {

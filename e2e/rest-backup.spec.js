@@ -54,7 +54,14 @@ test('rest timer: 2:00 default, +15s, pause holds, resume, done, change the defa
   await page.locator('#rest-open').click();
   await expect(page.locator('#finish-workout')).toBeVisible();
   // Checking the last set ends the rest; then the workout can be finished.
-  for (const box of await page.locator('input[data-done]:not(:checked)').all()) await box.check();
+  // One at a time: the list of unticked sets shrinks with each tick, so never reuse its positions.
+  const open = page.locator('input[data-done]:not(:checked)');
+  for (let left = await open.count(); left > 0; left--) {
+    await page
+      .locator(`input[data-done="${await open.first().getAttribute('data-done')}"]`)
+      .check();
+    await expect(open).toHaveCount(left - 1);
+  }
   await expect(bar).toBeHidden();
   await page.locator('#finish-workout').click();
   await expect(bar).toBeHidden();
