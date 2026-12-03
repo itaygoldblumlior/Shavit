@@ -8,11 +8,27 @@ export const SITE = `http://127.0.0.1:${sitePort}/`;
 export const SIZES = { tall: { width: 360, height: 640 }, feed: { width: 360, height: 450 } };
 export const LOOKS = ['midnight', 'paper', 'coach'];
 
-export async function openSite(browser, size, look) {
-  const ctx = await browser.newContext({ viewport: SIZES[size], deviceScaleFactor: 3 });
+// Screenshots: a 360×640 viewport at deviceScaleFactor 3 gives sharp 1080×1920 images.
+// Videos: the CDP screencast ignores deviceScaleFactor and would record only 360×640, so for video
+// the viewport is the full 1080×1920 and the page is zoomed 3× (it still lays out like a phone).
+// Positions read from a zoomed page (getBoundingClientRect, boundingBox) are in real pixels:
+// divide by VIDEO_ZOOM before using them for elements inside the page.
+export const VIDEO_ZOOM = 3;
+
+export async function openSite(browser, size, look, { video = false } = {}) {
+  const { width, height } = SIZES[size];
+  const ctx = await browser.newContext(
+    video
+      ? {
+          viewport: { width: width * VIDEO_ZOOM, height: height * VIDEO_ZOOM },
+          deviceScaleFactor: 1,
+        }
+      : { viewport: SIZES[size], deviceScaleFactor: 3 },
+  );
   const page = await ctx.newPage();
   await page.addInitScript((l) => localStorage.setItem('shavit-theme', l), look);
   await page.goto(SITE);
+  if (video) await page.evaluate((z) => (document.body.style.zoom = String(z)), VIDEO_ZOOM);
   return { ctx, page };
 }
 

@@ -3,14 +3,26 @@
 import { test } from '@playwright/test';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { openSite, stage } from './stage.js';
+import { openSite, stage, VIDEO_ZOOM } from './stage.js';
 
 const OUT = 'social-out';
 const FRAMES = `${OUT}/frames`;
 
+// Width and height of a JPEG, read from its SOF marker.
+function imageSize(buf) {
+  for (let i = 2; i < buf.length;) {
+    const marker = buf[i + 1];
+    const len = buf.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xc3)
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    i += 2 + len;
+  }
+  return { width: 0, height: 0 };
+}
+
 test('demo video · tall', async ({ browser }) => {
   test.setTimeout(120_000);
-  const { ctx, page } = await openSite(browser, 'tall', 'midnight');
+  const { ctx, page } = await openSite(browser, 'tall', 'midnight', { video: true });
   await stage(page, {
     kicker: 'MEET SHAVIT',
     title: 'Your day,<br>a little more <em>together.</em>',
@@ -67,7 +79,7 @@ test('demo video · tall', async ({ browser }) => {
         document.body.append(d);
         setTimeout(() => d.remove(), 600);
       },
-      { x: b.x + b.width / 2, y: b.y + b.height / 2 },
+      { x: (b.x + b.width / 2) / VIDEO_ZOOM, y: (b.y + b.height / 2) / VIDEO_ZOOM },
     );
     await wait(150);
     await item.click();
@@ -105,6 +117,11 @@ test('demo video · tall', async ({ browser }) => {
   await wait(2600);
   await cdp.send('Page.stopScreencast');
   await ctx.close();
+
+  // Guard: the screencast must deliver full 1080×1920 frames, not a blown-up 360×640.
+  const { width, height } = imageSize(Buffer.from(frames[0].data, 'base64'));
+  if (width !== 1080 || height !== 1920)
+    throw new Error(`Recorded at ${width}×${height}, expected 1080×1920`);
 
   // Frames only arrive when the screen changes: each one lasts until the next.
   rmSync(FRAMES, { recursive: true, force: true });
