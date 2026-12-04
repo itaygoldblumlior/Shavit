@@ -4663,3 +4663,163 @@ dialog.fits-week {
 .fits-tile:disabled {
   opacity: 0.45;
 }
+/* Website: Fit check section, how-it-works example and demo step (site-fits.js) */
+.site-fits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 40px 0 44px;
+}
+.site-fits h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -1px;
+  line-height: 1.2;
+  margin: 16px 0 14px;
+}
+.site-fits h2 em {
+  color: var(--blue);
+}
+.site-fits p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  max-width: 340px;
+  margin: 0;
+}
+.site-fits p.site-fits-note {
+  margin-top: 14px;
+  font-size: 12px;
+}
+.fits-preview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  max-width: 400px;
+  width: 100%;
+  justify-self: center;
+}
+.how-fits .fits-preview {
+  margin-top: 18px;
+}
+.fp-day {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  font-size: 10px;
+  color: var(--muted);
+}
+.fp-tile {
+  width: 100%;
+  aspect-ratio: 1 / 2;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+  background: color-mix(in srgb, var(--blue) 16%, var(--bg));
+}
+.fp-tile.empty {
+  place-items: center;
+  background: transparent;
+  border: 1px dashed var(--line);
+  color: var(--blue);
+}
+.fp-tile.empty b {
+  font-weight: 400;
+  font-size: 20px;
+}
+.fp-foot {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+}
+.fp-foot small {
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.fit-art {
+  width: 82%;
+  height: auto;
+  margin-bottom: 8%;
+}
+.fit-art .fa-top {
+  fill: var(--blue);
+}
+.fit-art .fa-bottom {
+  fill: color-mix(in srgb, var(--text) 70%, var(--bg));
+}
+.fit-art .fa-shoe {
+  fill: var(--muted);
+}
+.fit-art-1 .fa-top {
+  fill: var(--text);
+}
+.fit-art-1 .fa-bottom {
+  fill: var(--blue);
+}
+.fit-art-2 .fa-top {
+  fill: color-mix(in srgb, var(--blue) 55%, var(--text));
+}
+.demo-fits {
+  display: flex;
+  gap: 5px;
+  margin: 7px 0 6px;
+}
+.demo-fit {
+  width: 30px;
+  height: 52px;
+  border-radius: 8px;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  font-size: 9px;
+  background: color-mix(in srgb, var(--blue) 16%, var(--bg));
+}
+.demo-fit .fit-art {
+  width: 90%;
+  margin-bottom: 4px;
+}
+button.demo-fit.empty {
+  min-height: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px dashed var(--blue);
+  background: transparent;
+  color: var(--blue);
+  font-size: 16px;
+  cursor: pointer;
+  animation: demo-hint 1.6s ease-out infinite;
+}
+.demo-fit.later {
+  place-items: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  opacity: 0.6;
+}
+.welcome-motion .demo-fit.pop {
+  animation: shavit-check 0.4s both;
+}
+@media (max-width: 700px) {
+  .site-fits {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.demo-fit.empty,
+  .welcome-motion .demo-fit.pop {
+    animation: none;
+  }
+}

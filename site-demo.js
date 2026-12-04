@@ -1,7 +1,9 @@
-// The website's small guided demo: tick off an example day, light the streak fire, try a look.
+// The website's small guided demo: tick off an example day, light the streak fire, try a look,
+// add today's fit.
 // Everything lives in memory: nothing is saved, and a reload starts over.
 import { flame } from './flame.js';
 import { THEMES } from './helper-model.js';
+import { outfit } from './site-fits.js';
 
 const ITEMS = [
   { id: 'work', name: 'School or work', note: 'The everyday stuff', time: '08:30' },
@@ -15,6 +17,7 @@ const STREAK = 3;
 export function mountSiteDemo(card, face, applyTheme) {
   let done = { ...START };
   let lookTried = false;
+  let fitAdded = false;
 
   card.classList.add('site-demo');
   card.setAttribute('aria-label', 'Try Shavit: a guided example day');
@@ -25,8 +28,21 @@ export function mountSiteDemo(card, face, applyTheme) {
     const all = ITEMS.every((it) => done[it.id]);
     if (!done.workout) return 1;
     if (!all) return 2;
-    return lookTried ? 4 : 3;
+    if (!lookTried) return 3;
+    return fitAdded ? 5 : 4;
   };
+
+  // Sunday is filled in; Monday (today) is the one to add; the rest of the week is still ahead.
+  const fitStrip = () =>
+    `<span class="demo-fits">${['S', 'M', 'T', 'W', 'T', 'F', 'S']
+      .map((d, i) =>
+        i === 0 || (i === 1 && fitAdded)
+          ? `<span class="demo-fit${i === 1 ? ' pop' : ''}" title="${d}">${outfit(i)}</span>`
+          : i === 1
+            ? `<button type="button" class="demo-fit empty" data-demo-fit aria-label="Add today’s fit">+</button>`
+            : `<span class="demo-fit later" aria-hidden="true">${d}</span>`,
+      )
+      .join('')}</span>`;
 
   function update(changed) {
     const count = ITEMS.filter((it) => done[it.id]).length;
@@ -59,13 +75,15 @@ export function mountSiteDemo(card, face, applyTheme) {
 
     const guide = $('#demo-guide');
     if (s === 1)
-      guide.innerHTML = `<span class="demo-step">Step 1 of 3</span>Tap <b>Upper body</b> to log today’s workout.`;
+      guide.innerHTML = `<span class="demo-step">Step 1 of 4</span>Tap <b>Upper body</b> to log today’s workout.`;
     else if (s === 2)
-      guide.innerHTML = `<span class="demo-step">Step 2 of 3</span>Your streak is burning. <b>Tick off the rest of your day.</b>`;
+      guide.innerHTML = `<span class="demo-step">Step 2 of 4</span>Your streak is burning. <b>Tick off the rest of your day.</b>`;
     else if (s === 3)
-      guide.innerHTML = `<span class="demo-step">Step 3 of 3</span>Day done! Now <b>pick a look:</b><span class="demo-looks">${THEMES.map((t) => `<button type="button" data-demo-look="${t.id}">${t.name.split(' ')[0]}</button>`).join('')}</span>`;
+      guide.innerHTML = `<span class="demo-step">Step 3 of 4</span>Day done! Now <b>pick a look:</b><span class="demo-looks">${THEMES.map((t) => `<button type="button" data-demo-look="${t.id}">${t.name.split(' ')[0]}</button>`).join('')}</span>`;
+    else if (s === 4)
+      guide.innerHTML = `<span class="demo-step">Step 4 of 4</span>Nice look. One more: <b>add today’s fit.</b>${fitStrip()}`;
     else
-      guide.innerHTML = `That’s Shavit. <b>Coming soon to iPhone.</b><button type="button" class="demo-restart" id="demo-restart">Start over</button>`;
+      guide.innerHTML = `${fitStrip()}Your week in fits is growing. That’s Shavit. <b>Coming soon to iPhone.</b><button type="button" class="demo-restart" id="demo-restart">Start over</button>`;
   }
 
   card.addEventListener('click', (e) => {
@@ -81,12 +99,19 @@ export function mountSiteDemo(card, face, applyTheme) {
       applyTheme(look.dataset.demoLook);
       lookTried = true;
       update();
+      $('[data-demo-fit]')?.focus();
+      return;
+    }
+    if (e.target.closest('[data-demo-fit]')) {
+      fitAdded = true;
+      update();
       $('#demo-restart')?.focus();
       return;
     }
     if (e.target.closest('#demo-restart')) {
       done = { ...START };
       lookTried = false;
+      fitAdded = false;
       update();
       card.querySelector('[data-demo-item="workout"]').focus();
     }
