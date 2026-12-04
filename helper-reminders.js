@@ -26,6 +26,31 @@ export async function setReminder(enabled) {
     });
 }
 
+// Fit check: a gentle daily nudge at 8:30 to snap today's outfit.
+export async function setFitReminder(enabled) {
+  if (!isNative && enabled)
+    throw new Error('Reminders work in the installed iPhone app. Turn it on there.');
+  if (!isNative) return;
+  if (enabled) {
+    const permission = await LocalNotifications.requestPermissions();
+    if (permission.display !== 'granted')
+      throw new Error('Notifications are off. Allow them in iPhone Settings, then try again.');
+  }
+  await LocalNotifications.cancel({ notifications: [{ id: 9002 }] });
+  if (enabled)
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: 9002,
+          title: 'Fit check 📸',
+          body: 'What are you wearing today? Snap it for your week in fits.',
+          schedule: { on: { hour: 8, minute: 30 }, repeats: true },
+          sound: 'default',
+        },
+      ],
+    });
+}
+
 let reminderQueue = Promise.resolve(),
   lastSignature = '';
 export function syncActivityReminders(state) {

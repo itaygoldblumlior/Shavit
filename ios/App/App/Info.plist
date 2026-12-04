@@ -76,5 +76,9 @@
 	<string>Show today’s steps from Apple Health, including steps recorded by your Apple Watch, against your personal daily goal.</string>
 	<key>ShavitHealthKitEnabled</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Shavit uses the camera only when you take a photo of your outfit for Fit check. The photo stays on your phone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Shavit saves images you choose to share, like your week in fits or a workout, to your photos.</string>
 </dict>
 </plist>

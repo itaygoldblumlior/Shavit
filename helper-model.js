@@ -501,6 +501,26 @@ export function validateBackup(value) {
       value.runGoals.some((g) => !validRunGoal(g)))
   )
     throw new Error('Invalid running goals.');
+  // Fit check: state.fits is the day index; a backup may also carry the photos (fitPhotos).
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const plainObject = (o) => o && typeof o === 'object' && !Array.isArray(o);
+  if (
+    value.fits !== undefined &&
+    (!plainObject(value.fits) || Object.keys(value.fits).some((k) => !DAY.test(k)))
+  )
+    throw new Error('Invalid fit check data.');
+  if (
+    value.fitPhotos !== undefined &&
+    (!plainObject(value.fitPhotos) ||
+      Object.entries(value.fitPhotos).some(
+        ([k, v]) =>
+          !DAY.test(k) ||
+          typeof v !== 'string' ||
+          v.length > 15e6 ||
+          !/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v),
+      ))
+  )
+    throw new Error('Invalid fit photos.');
   return migrateState(structuredClone(value));
 }
 
