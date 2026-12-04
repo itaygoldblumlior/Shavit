@@ -23,6 +23,7 @@ hideSplash();
 import { heroView } from './hero-view.js';
 import { flame } from './flame.js';
 import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
+import { putFit, getFit, removeFit, shrinkPhoto, weekOf, weekCollage } from './fits.js';
 import {
   planDays,
   lastResult,
@@ -80,7 +81,12 @@ import {
   taskInvitation,
 } from './helper-model.js';
 import { loadState, saveState, isNative } from './helper-store.js';
-import { setReminder, syncActivityReminders, enableActivityReminders } from './helper-reminders.js';
+import {
+  setReminder,
+  setFitReminder,
+  syncActivityReminders,
+  enableActivityReminders,
+} from './helper-reminders.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -397,6 +403,7 @@ function render() {
 }
 function afterRender() {
   popTicked();
+  bindFitCard();
   const today = dateKey();
   const { streak, lit } = fireState(state, today);
   const done = dayComplete(state, today);
@@ -450,7 +457,7 @@ function todayView(stats) {
     backup
       ? `<div class="backup-card" role="note"><span class="grow"><strong>Time for a little backup?</strong><small>${backup.never ? 'You haven’t saved one yet.' : `Last one was ${backup.days} days ago.`} It stays on your device.</small></span><button class="backup-save" id="backup-save">Save</button><button class="icon backup-later" id="backup-later" aria-label="Remind me in a week">×</button></div>`
       : ''
-  }${
+  }${fitCard()}${
     untimed.length
       ? `<button class="needs-time" id="place-times"><span>${untimed.length} ${untimed.length === 1 ? 'item needs' : 'items need'} a time</span><span class="accent">Place ${untimed.length === 1 ? 'it' : 'them'} →</span></button>`
       : ''
@@ -468,6 +475,156 @@ function todayView(stats) {
       ? ''
       : '<p class="empty">A well-earned rest. Recovery belongs in your plan.</p>'
   }`;
+}
+// ── Fit check: one outfit photo a day, and the week's fits on Sunday ──
+const fitCache = new Map(),
+  fitLoading = new Set();
+// The photo for a day: a data URL, null if none, or undefined while it loads (then render again).
+function fitSrc(date, rerender = render) {
+  if (!state.fits?.[date]) return null;
+  if (fitCache.has(date)) return fitCache.get(date);
+  if (!fitLoading.has(date)) {
+    fitLoading.add(date);
+    getFit(date).then((src) => {
+      fitCache.set(date, src);
+      fitLoading.delete(date);
+      rerender();
+    });
+  }
+  return undefined;
+}
+const camera =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+function fitCard() {
+  if (day > dateKey()) return '';
+  const isToday = day === dateKey(),
+    title = isToday ? 'Today’s fit' : `Fit · ${fmt(day)}`,
+    has = !!state.fits?.[day],
+    src = fitSrc(day),
+    sunday = isToday && localDate(day).getDay() === 0,
+    weekLabel = sunday ? 'Last week’s fits →' : 'Your week in fits →';
+  // One compact row, so the day's timeline keeps its room on small screens.
+  return `<section class="fit-card ${has ? 'has' : ''}" aria-label="${esc(title)}"><input type="file" id="fit-file" accept="image/*" hidden>${
+    has
+      ? `<button class="fit-thumb" data-fit-view aria-label="See ${esc(title)}">${src ? `<img src="${src}" alt="">` : ''}</button>`
+      : `<button class="fit-add" data-fit-add aria-label="Add your fit">${camera}</button>`
+  }<div class="grow"><h3>${esc(title)}${has ? ' ✓' : ''}</h3><p class="muted">${has ? 'Saved for your week in fits.' : isToday ? 'What are you wearing? Snap it.' : 'Add the photo from that day.'}</p></div>${
+    has ? '<button class="text-button fit-change" data-fit-add>Change</button>' : ''
+  }<button class="fit-week" data-fits-week aria-label="${weekLabel}">${sunday ? 'Last week' : 'Week'} →</button></section>`;
+}
+// Pick or take a photo for a date (the iPhone offers camera or library).
+function pickFit(date, after = render) {
+  const input =
+    $('fit-file') ??
+    Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+  input.value = '';
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      const photo = await shrinkPhoto(file);
+      await putFit(date, photo);
+      fitCache.set(date, photo);
+      state.fits = { ...(state.fits ?? {}), [date]: { at: new Date().toISOString() } };
+      await persist();
+      selectFeel();
+      toast(date === dateKey() ? 'Fit saved. Looking good.' : 'Fit saved.');
+      render();
+      after();
+    } catch (error) {
+      toast(error.message || 'Couldn’t save this photo.');
+    }
+  };
+  input.click();
+}
+function bindFitCard() {
+  document.querySelectorAll('[data-fit-add]').forEach((b) => (b.onclick = () => pickFit(day)));
+  document.querySelectorAll('[data-fits-week]').forEach((b) => {
+    b.onclick = () => {
+      const sunday = day === dateKey() && localDate(day).getDay() === 0;
+      openFitsWeek(sunday ? shiftDate(day, -7) : day);
+    };
+  });
+  const view = document.querySelector('[data-fit-view]');
+  if (view) view.onclick = () => openFitsWeek(day);
+}
+// The week's fits: Sun–Wed on top, Thu–Sat below, like a little calendar of outfits.
+function openFitsWeek(anyDay) {
+  let dates = weekOf(anyDay);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'fits-week';
+  document.body.append(dialog);
+  const range = () => `${fmt(dates[0])} – ${fmt(dates[6])}`;
+  const draw = () => {
+    if (!dialog.isConnected) return;
+    const tiles = dates
+      .map((d) => {
+        const src = fitSrc(d, draw),
+          future = d > dateKey(),
+          name = weekdays[localDate(d).getDay()].slice(0, 3);
+        return `<div class="fits-day"><span>${name}</span>${
+          state.fits?.[d]
+            ? `<button class="fits-tile" data-fit-day="${d}" aria-label="${name} ${fmt(d)}: change fit">${src ? `<img src="${src}" alt="${name}'s fit">` : ''}</button>`
+            : `<button class="fits-tile empty" data-fit-day="${d}" ${future ? 'disabled' : ''} aria-label="${name} ${fmt(d)}: ${future ? 'not yet' : 'add a fit'}"><b>${localDate(d).getDate()}</b>${future ? '' : '<small>＋</small>'}</button>`
+        }</div>`;
+      })
+      .join('');
+    const count = dates.filter((d) => state.fits?.[d]).length;
+    dialog.innerHTML = `<div class="fits-head"><button class="icon" data-fits-prev aria-label="Previous week">‹</button><h2>${range()}</h2><button class="icon" data-fits-next aria-label="Next week" ${dates[6] >= dateKey() ? 'disabled' : ''}>›</button><button class="icon" data-fits-close aria-label="Close">×</button></div><p class="muted">${count ? `${count} of 7 fits this week.` : 'No fits this week yet.'}</p><div class="fits-grid">${tiles}</div><button class="primary" data-fits-share ${count ? '' : 'disabled'}>${isNative ? 'Share your week ↗' : 'Download your week ↗'}</button>`;
+    dialog.querySelector('[data-fits-close]').onclick = () => dialog.close();
+    dialog.querySelector('[data-fits-prev]').onclick = () => {
+      dates = weekOf(shiftDate(dates[0], -7));
+      draw();
+    };
+    dialog.querySelector('[data-fits-next]').onclick = () => {
+      dates = weekOf(shiftDate(dates[0], 7));
+      draw();
+    };
+    dialog
+      .querySelectorAll('[data-fit-day]')
+      .forEach((b) => (b.onclick = () => pickFit(b.dataset.fitDay, draw)));
+    dialog.querySelector('[data-fits-share]').onclick = () => shareFitsWeek(dates, range());
+  };
+  dialog.addEventListener('close', () => dialog.remove());
+  draw();
+  dialog.showModal();
+}
+async function shareFitsWeek(dates, title) {
+  try {
+    const css = getComputedStyle(document.documentElement),
+      v = (name) => css.getPropertyValue(name).trim();
+    const days = await Promise.all(
+      dates.map(async (d) => ({
+        date: d,
+        label: weekdays[localDate(d).getDay()].slice(0, 3),
+        photo: state.fits?.[d] ? await getFit(d) : null,
+      })),
+    );
+    const png = await weekCollage(days, title, {
+      bg: v('--c-0c1526'),
+      text: v('--c-edf2fc'),
+      accent: v('--c-86b9ff'),
+      muted: v('--c-91a2bd'),
+      panel: v('--c-0f1c30'),
+    });
+    const name = `shavit-fits-${dates[0]}.png`;
+    if (isNative) {
+      const file = await Filesystem.writeFile({
+        path: name,
+        data: png.split(',')[1],
+        directory: Directory.Cache,
+      });
+      await Share.share({ title: 'My week in fits', files: [file.uri] });
+    } else {
+      const a = document.createElement('a');
+      a.href = png;
+      a.download = name;
+      a.click();
+    }
+  } catch (error) {
+    if (!/cancel/i.test(String(error?.message)))
+      toast('Couldn’t make the image. Please try again.');
+  }
 }
 function placeTimesEditor() {
   const { untimed } = timelineFor(state, day);
@@ -950,7 +1107,11 @@ const spaceRow = (id, label, side) =>
 function settingsView() {
   if (spaceScreen) return spaceDetailView(spaceScreen);
   const days = weekdays.filter((_, i) => state.schedule[i].length).map((d) => d.slice(0, 3));
-  const reminders = [state.activityReminders !== false, !!state.reminder].filter(Boolean).length;
+  const reminders = [
+    state.activityReminders !== false,
+    !!state.reminder,
+    !!state.fitReminder,
+  ].filter(Boolean).length;
   return `<p class="list-label">LOOK</p><div class="theme-swatches" role="group" aria-label="Theme">${THEMES.map(
     (t) =>
       `<button class="theme-pick theme-chip" data-theme-pick="${t.id}" aria-pressed="${themeOf(state) === t.id}" aria-label="${t.name}"><span class="theme-swatch theme-swatch-${t.id}" aria-hidden="true"></span><span aria-hidden="true">${t.name.split(' ')[0]}</span></button>`,
@@ -980,7 +1141,7 @@ function spaceDetailView(screen) {
   const back = '<button class="back" id="back-space">← Your space</button>';
   if (screen === 'calendar') return back + connectionsView();
   if (screen === 'reminders')
-    return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p></section>`;
+    return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p><button class="secondary" id="fit-reminder">${state.fitReminder ? 'Turn off' : 'Enable'} 8:30 fit check reminder</button><p class="muted">A gentle morning nudge to snap what you’re wearing. Skip any day you like.</p></section>`;
   if (screen === 'backup')
     return `${back}<section class="card"><h2>Backup</h2><p class="muted">Shavit has no account and no cloud, so a backup file is how you keep your plans and workouts safe, for example before changing phones.${state.lastBackup ? ` Last exported ${ago(state.lastBackup)}.` : ''}</p><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup / workout file</button></section>`;
   return `${back}<section class="card"><h2>Help & tour</h2><button id="tutorial" class="secondary">Show me the basics</button><details class="patch-notes"><summary>What’s new · 29 November</summary><ul><li>Log a run from a Strava screenshot: your iPhone reads it, you check and save.</li><li>Run results: distance, time and pace, extra runs and run goals.</li><li>Workouts: This week card, a plan screen with drag and swipe, and an exercise progress list.</li><li>Calendar sync is one-way: Shavit only reads your calendar.</li><li>A streak fire next to Shavit’s face.</li><li>A calmer Your space.</li></ul></details><p><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></p></section>`;
@@ -2276,6 +2437,19 @@ function bind() {
       toast(e.message);
     }
   });
+  on('fit-reminder', async () => {
+    try {
+      await setFitReminder(!state.fitReminder);
+      state.fitReminder = !state.fitReminder;
+      await persist();
+      render();
+      toast(
+        state.fitReminder ? 'Fit check reminder set for 8:30.' : 'Fit check reminder turned off.',
+      );
+    } catch (e) {
+      toast(e.message);
+    }
+  });
   if ($('place-times')) $('place-times').onclick = placeTimesEditor;
   document
     .querySelectorAll('[data-time-activity]')
@@ -2367,7 +2541,17 @@ async function exportWorkoutPhoto() {
   }
 }
 async function exportBackup() {
-  const data = JSON.stringify(state, null, 2),
+  // Fit photos live outside state; a backup carries them so nothing is lost on a new phone.
+  const fitPhotos = {};
+  for (const date of Object.keys(state.fits ?? {})) {
+    const photo = await getFit(date);
+    if (photo) fitPhotos[date] = photo;
+  }
+  const data = JSON.stringify(
+      Object.keys(fitPhotos).length ? { ...state, fitPhotos } : state,
+      null,
+      2,
+    ),
     name = `shavit-helper-${dateKey()}.json`;
   try {
     if (isNative) {
@@ -2409,12 +2593,14 @@ $('import-backup').onchange = async (e) => {
   try {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 5e6) throw new Error('Choose a backup under 5 MB.');
+    if (file.size > 250e6) throw new Error('Choose a backup under 250 MB.');
     const imported = validateBackup(JSON.parse(await file.text()));
+    const fitPhotos = imported.fitPhotos ?? {};
+    delete imported.fitPhotos; // photos are stored on their own, never inside the saved state
     openEditor(
       'Review your import',
-      `<p>${imported.templates.length} workout plans · ${Object.values(imported.sessions).filter((s) => s.completed).length} completed sessions · ${imported.tasks.length} tasks</p><p class="muted">${imported.templates.map((t) => esc(t.name) + ' · ' + t.exercises.length + ' exercises').join('<br>')}</p><p class="muted">Merge adds new plans and history, keeping existing dates and tasks. Replace restores the complete file.</p><label for="import-mode">Import mode</label><select id="import-mode" name="mode"><option value="merge">Merge with this device</option><option value="replace">Replace helper data</option></select>`,
-      (form) => {
+      `<p>${imported.templates.length} workout plans · ${Object.values(imported.sessions).filter((s) => s.completed).length} completed sessions · ${imported.tasks.length} tasks${Object.keys(fitPhotos).length ? ` · ${Object.keys(fitPhotos).length} fit photos` : ''}</p><p class="muted">${imported.templates.map((t) => esc(t.name) + ' · ' + t.exercises.length + ' exercises').join('<br>')}</p><p class="muted">Merge adds new plans and history, keeping existing dates and tasks. Replace restores the complete file.</p><label for="import-mode">Import mode</label><select id="import-mode" name="mode"><option value="merge">Merge with this device</option><option value="replace">Replace helper data</option></select>`,
+      async (form) => {
         if (form.get('mode') === 'replace') {
           const reminder = state.reminder;
           state = imported;
@@ -2437,6 +2623,15 @@ $('import-backup').onchange = async (e) => {
           for (const g of imported.runGoals ?? [])
             if (!state.runGoals.some((x) => x.id === g.id)) state.runGoals.push(g);
         }
+        // Fit photos: replace takes the file's; merge only fills days this phone doesn't have.
+        const keep = form.get('mode') === 'replace' ? {} : { ...(state.fits ?? {}) };
+        for (const [date, photo] of Object.entries(fitPhotos)) {
+          if (keep[date]) continue;
+          await putFit(date, photo);
+          fitCache.set(date, photo);
+          keep[date] = imported.fits?.[date] ?? { at: new Date().toISOString() };
+        }
+        state.fits = keep;
         state.onboarded = true;
       },
       'Import to this device',

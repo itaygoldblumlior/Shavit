@@ -4531,3 +4531,135 @@ button.rest-info {
     display: none;
   }
 }
+/* Fit check: today's outfit card (one compact row) and the week in fits */
+.fit-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--c-0f1c30);
+}
+.fit-card h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.fit-card .muted {
+  margin: 1px 0 0;
+  font-size: 12.5px;
+}
+.fit-add,
+.fit-thumb {
+  flex: none;
+  width: 44px;
+  height: 58px;
+  min-height: 0;
+  border-radius: 11px;
+  border: 1.5px dashed var(--blue);
+  background: transparent;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+.fit-add svg {
+  width: 22px;
+  height: 22px;
+}
+.fit-thumb {
+  border: 0;
+  background: var(--line);
+}
+.fit-thumb img,
+.fits-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.fit-change {
+  font-size: 13px;
+}
+.fit-week {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
+}
+dialog.fits-week {
+  width: min(96vw, 520px);
+  max-height: 92vh;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 18px;
+}
+.fits-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fits-head h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 22px;
+}
+.fits-week > .muted {
+  text-align: center;
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+.fits-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.fits-day {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.fits-tile {
+  width: 100%;
+  aspect-ratio: 5 / 8;
+  border-radius: 14px;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--line);
+}
+.fits-tile.empty {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  color: var(--muted);
+  background: var(--c-0f1c30);
+  border: 1px solid var(--line);
+}
+.fits-tile.empty b {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 22px;
+}
+.fits-tile.empty small {
+  color: var(--blue);
+  font-size: 16px;
+}
+.fits-tile:disabled {
+  opacity: 0.45;
+}

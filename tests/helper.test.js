@@ -966,3 +966,23 @@ test('one-arm sets: reps is the weaker side; L/R carry to next time and the plan
   state.sessions = { '2026-11-29|a': state.sessions['2026-11-29|a'] };
   assert.doesNotThrow(() => validateBackup(JSON.parse(JSON.stringify(state))));
 });
+test('backups may carry fit check days and photos, and reject bad ones', () => {
+  const s = multi();
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==';
+  const ok = validateBackup({
+    ...s,
+    fits: { '2026-12-05': {} },
+    fitPhotos: { '2026-12-05': photo },
+  });
+  assert.equal(ok.fitPhotos['2026-12-05'], photo);
+  assert.throws(() => validateBackup({ ...s, fits: { 'Dec 5': {} } }), /fit check/);
+  assert.throws(() => validateBackup({ ...s, fits: [] }), /fit check/);
+  assert.throws(
+    () => validateBackup({ ...s, fitPhotos: { '2026-12-05': 'javascript:alert(1)' } }),
+    /fit photos/,
+  );
+  assert.throws(
+    () => validateBackup({ ...s, fitPhotos: { '2026-12-05': 'data:text/html;base64,PGI+' } }),
+    /fit photos/,
+  );
+});

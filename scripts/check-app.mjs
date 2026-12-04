@@ -16,8 +16,12 @@ for (const path of [
 const privacy = fs.readFileSync('ios/App/App/PrivacyInfo.xcprivacy', 'utf8');
 assert(privacy.includes('CA92.1') && privacy.includes('C617.1'));
 const plist = fs.readFileSync('ios/App/App/Info.plist', 'utf8');
+// Fit check may use the camera (taking an outfit photo) and may save shared images to Photos,
+// but Shavit never reads the whole photo library (picking a photo doesn't need it).
+assert(!plist.includes('NSPhotoLibraryUsageDescription'), 'Shavit must not read the photo library');
 assert(
-  !plist.includes('NSCameraUsageDescription') && !plist.includes('NSPhotoLibraryUsageDescription'),
+  /NSCameraUsageDescription<\/key>\s*<string>[^<]*stays on your phone/.test(plist),
+  'The camera permission must say photos stay on the phone',
 );
 assert(fs.readFileSync('helper-reminders.js', 'utf8').match(/hour:\s*9,\s*minute:\s*0/));
 assert(
