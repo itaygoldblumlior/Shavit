@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
 test('add today’s fit; it stays after a reload', async ({ page }) => {
   const card = page.locator('.fit-card');
   await expect(card).toContainText('Today’s fit');
-  await expect(card).toContainText('What are you wearing?');
+  await expect(card).toContainText('What are you wearing? Snap it.');
   await addFit(page);
   await expect(card.locator('.fit-thumb img')).toBeVisible();
   await page.reload();

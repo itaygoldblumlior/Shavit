@@ -4531,43 +4531,32 @@ button.rest-info {
     display: none;
   }
 }
-/* Fit check: today's outfit card and the week in fits */
+/* Fit check: today's outfit card (one compact row) and the week in fits */
 .fit-card {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   align-items: center;
-  margin: 0 0 14px;
-  padding: 14px;
-  border-radius: 18px;
+  margin: 0 0 10px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--c-0f1c30);
 }
 .fit-card h3 {
-  margin: 0 0 2px;
-  font-size: 16px;
+  margin: 0;
+  font-size: 15px;
 }
 .fit-card .muted {
-  margin: 0 0 10px;
-  font-size: 13px;
-}
-.fit-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.fit-actions .secondary {
-  min-height: 38px;
-  padding: 6px 12px;
-  font-size: 13px;
-  width: auto;
+  margin: 1px 0 0;
+  font-size: 12.5px;
 }
 .fit-add,
 .fit-thumb {
   flex: none;
-  width: 72px;
-  height: 100px;
-  border-radius: 14px;
+  width: 44px;
+  height: 58px;
+  min-height: 0;
+  border-radius: 11px;
   border: 1.5px dashed var(--blue);
   background: transparent;
   color: var(--blue);
@@ -4577,8 +4566,8 @@ button.rest-info {
   overflow: hidden;
 }
 .fit-add svg {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
 }
 .fit-thumb {
   border: 0;
@@ -4590,6 +4579,20 @@ button.rest-info {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.fit-change {
+  font-size: 13px;
+}
+.fit-week {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 600;
 }
 dialog.fits-week {
   width: min(96vw, 520px);

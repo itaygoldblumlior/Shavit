@@ -499,13 +499,18 @@ function fitCard() {
   if (day > dateKey()) return '';
   const isToday = day === dateKey(),
     title = isToday ? 'Today’s fit' : `Fit · ${fmt(day)}`,
+    has = !!state.fits?.[day],
     src = fitSrc(day),
     sunday = isToday && localDate(day).getDay() === 0,
     weekLabel = sunday ? 'Last week’s fits →' : 'Your week in fits →';
-  const input = `<input type="file" id="fit-file" accept="image/*" hidden>`;
-  if (state.fits?.[day])
-    return `<section class="fit-card has" aria-label="${esc(title)}">${input}<button class="fit-thumb" data-fit-view aria-label="See ${esc(title)}">${src ? `<img src="${src}" alt="">` : ''}</button><div class="grow"><h3>${esc(title)}</h3><p class="muted">Saved for your week in fits.</p><div class="fit-actions"><button class="secondary" data-fits-week>${weekLabel}</button><button class="text-button" data-fit-add>Change</button></div></div></section>`;
-  return `<section class="fit-card" aria-label="${esc(title)}">${input}<button class="fit-add" data-fit-add aria-label="Add ${esc(title)}">${camera}</button><div class="grow"><h3>${esc(title)}</h3><p class="muted">${isToday ? 'What are you wearing? Snap it for your week in fits.' : 'Add the photo from that day.'}</p><div class="fit-actions"><button class="secondary" data-fit-add>Add your fit</button><button class="text-button" data-fits-week>${weekLabel}</button></div></div></section>`;
+  // One compact row, so the day's timeline keeps its room on small screens.
+  return `<section class="fit-card ${has ? 'has' : ''}" aria-label="${esc(title)}"><input type="file" id="fit-file" accept="image/*" hidden>${
+    has
+      ? `<button class="fit-thumb" data-fit-view aria-label="See ${esc(title)}">${src ? `<img src="${src}" alt="">` : ''}</button>`
+      : `<button class="fit-add" data-fit-add aria-label="Add your fit">${camera}</button>`
+  }<div class="grow"><h3>${esc(title)}${has ? ' ✓' : ''}</h3><p class="muted">${has ? 'Saved for your week in fits.' : isToday ? 'What are you wearing? Snap it.' : 'Add the photo from that day.'}</p></div>${
+    has ? '<button class="text-button fit-change" data-fit-add>Change</button>' : ''
+  }<button class="fit-week" data-fits-week aria-label="${weekLabel}">${sunday ? 'Last week' : 'Week'} →</button></section>`;
 }
 // Pick or take a photo for a date (the iPhone offers camera or library).
 function pickFit(date, after = render) {
