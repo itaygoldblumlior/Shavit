@@ -476,7 +476,7 @@ function placeTimesEditor() {
     `<p class="muted">Every task and workout lives at a time on your day. Workouts keep their time every week unless you change it.</p>${untimed
       .map(
         (i) =>
-          `<div class="fieldgrid"><div><label for="place-${esc(i.id)}">${esc(i.name)}</label><input id="place-${esc(i.id)}" type="time" required name="${i.kind}:${esc(i.id)}" value="${i.kind === 'task' ? '09:00' : defaultTime(i.type)}"></div>${i.kind === 'activity' ? `<div><label for="dur-${esc(i.id)}">Minutes</label><input id="dur-${esc(i.id)}" type="number" min="5" max="600" required name="duration:${esc(i.id)}" value="${i.type === 'run' ? 45 : 60}"></div>` : ''}</div>`,
+          `<div class="fieldgrid"><div><label for="place-${esc(i.id)}">${esc(i.name)}</label><input id="place-${esc(i.id)}" type="time" required name="${i.kind}:${esc(i.id)}" value="${i.kind === 'task' ? '09:00' : defaultTime(i.type)}"></div>${i.kind === 'activity' ? `<div><label for="dur-${esc(i.id)}">Minutes</label><input id="dur-${esc(i.id)}" type="number" min="5" max="600" required name="duration:${esc(i.id)}" value="${i.type === 'run' ? 45 : 60}"></div>` : ''}</div>${i.kind === 'activity' ? `<button type="button" class="secondary place-move" data-move-act="${esc(i.id)}">Move ${esc(i.name)} to another day</button>` : ''}`,
       )
       .join('')}`,
     (form) => {
@@ -487,6 +487,10 @@ function placeTimesEditor() {
       }
     },
   );
+  // Not today after all? Move it (only these dates, like everywhere else) instead of giving it a time.
+  document.querySelectorAll('[data-move-act]').forEach((b) => {
+    b.onclick = () => moveWorkoutEditor(b.dataset.moveAct);
+  });
 }
 function setActivityTime(id, time, duration, onlyToday) {
   if (onlyToday && !state.dayPlans[day])
