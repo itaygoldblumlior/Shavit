@@ -21,6 +21,7 @@ export const ALIASES = {
   'chest press': 'Leverage_Chest_Press',
   'push-ups': 'Pushups',
   'push ups': 'Pushups',
+  'close-grip push-up': 'Close-Grip_Push-Up_off_of_a_Dumbbell',
   pushups: 'Pushups',
   'back squat': 'Barbell_Squat',
   squat: 'Barbell_Squat',

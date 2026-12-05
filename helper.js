@@ -23,6 +23,16 @@ import {
 hideSplash();
 import { heroView } from './hero-view.js';
 import { STARTER_PLANS, starterSchedule, addStarterTemplates } from './starter-plans.js';
+import {
+  buildProgram,
+  saveProgram,
+  GOALS,
+  EXPERIENCE,
+  EQUIPMENT,
+  AVOID,
+  MINUTES,
+  EQUIPMENT_HINT,
+} from './program-builder.js';
 import { flame } from './flame.js';
 import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
 import { putFit, getFit, removeFit, shrinkPhoto, weekOf, weekCollage } from './fits.js';
@@ -306,7 +316,43 @@ function readSchedule() {
 // "Start with a plan": a beginner plan for 2–5 gym days fills the week editor below it.
 let starterDays = null;
 function starterPicker(own) {
-  return `<section class="starter" aria-labelledby="starter-title"><h3 id="starter-title">New to the gym? Start with a plan</h3><p class="muted">Pick how many days a week you can train. You can move days, rename workouts and swap exercises any time.</p><div class="starter-choices" role="group" aria-label="Starter plans">${STARTER_PLANS.map((p) => `<button type="button" class="starter-choice" data-starter="${p.days}" aria-pressed="false" aria-label="${p.days} days a week: ${esc(p.title)}"><b>${p.days}</b><span>days<small>${esc(p.title)}</small></span></button>`).join('')}${own ? '<button type="button" class="starter-choice starter-own" data-starter="own" aria-pressed="false"><span>I’ll build my own</span></button>' : ''}</div><p class="muted starter-note" id="starter-note" aria-live="polite"></p></section>`;
+  return `<section class="starter" aria-labelledby="starter-title"><h3 id="starter-title">New to the gym? Start with a plan</h3><p class="muted">Pick how many days a week you can train. You can move days, rename workouts and swap exercises any time.</p><div class="starter-choices" role="group" aria-label="Starter plans">${STARTER_PLANS.map((p) => `<button type="button" class="starter-choice" data-starter="${p.days}" aria-pressed="false" aria-label="${p.days} days a week: ${esc(p.title)}"><b>${p.days}</b><span>days<small>${esc(p.title)}</small></span></button>`).join('')}${own ? '<button type="button" class="starter-choice starter-own" data-starter="own" aria-pressed="false"><span>I’ll build my own</span></button>' : ''}</div><p class="muted starter-note" id="starter-note" aria-live="polite"></p>${tailorFields()}</section>`;
+}
+// "Make it fit me": optional answers that shape the plan's exercises (program-builder.js).
+const selectField = (id, label, options, value) =>
+  `<div><label for="${id}">${label}</label><select id="${id}">${Object.entries(options)
+    .map(([v, t]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${esc(t)}</option>`)
+    .join('')}</select></div>`;
+const tailorFields = () =>
+  `<details class="starter-tailor" id="starter-tailor"><summary>Make it fit me <small>optional · 5 questions</small></summary><p class="muted">Shavit picks the exercises and sets for you from its exercise library.</p><div class="fieldgrid">${selectField('fit-goal', 'Goal', GOALS, 'muscle')}${selectField('fit-experience', 'Experience', EXPERIENCE, 'new')}</div><div class="fieldgrid">${selectField('fit-minutes', 'Workout length', Object.fromEntries(MINUTES.map((m) => [String(m), `${m} min`])), '60')}${selectField('fit-equipment', 'Equipment', EQUIPMENT, 'gym')}</div><p class="muted fit-note">${EQUIPMENT_HINT}</p><fieldset class="fit-avoid"><legend>Go easy on</legend>${Object.entries(
+    AVOID,
+  )
+    .map(
+      ([v, t]) => `<label><input type="checkbox" name="fit-avoid" value="${v}"> ${esc(t)}</label>`,
+    )
+    .join(
+      '',
+    )}</fieldset><p class="muted fit-note">Something hurts? Shavit only picks easier exercises. It isn’t medical advice; check with a doctor or physio about pain.</p></details>`;
+function readTailor() {
+  if (!$('starter-tailor')?.open) return null;
+  return {
+    goal: $('fit-goal').value,
+    experience: $('fit-experience').value,
+    minutes: Number($('fit-minutes').value),
+    equipment: $('fit-equipment').value,
+    avoid: [...document.querySelectorAll('[name="fit-avoid"]:checked')].map((b) => b.value),
+  };
+}
+// Adds the chosen plan's workouts: tailored when "Make it fit me" is open, else the starter plan.
+function addChosenPlan(names) {
+  const answers = readTailor();
+  if (!answers) return addStarterTemplates(state, starterDays, names);
+  const program = buildProgram({ ...answers, days: starterDays });
+  const saved = saveProgram(state, program, names);
+  // Workouts last as long as the person said.
+  for (const day of state.schedule)
+    for (const a of day) if (saved.includes(a.name)) a.duration = answers.minutes;
+  return saved;
 }
 function bindStarter(original) {
   starterDays = null;
@@ -345,12 +391,7 @@ function setup() {
       state.schedule = readSchedule();
       if (state.schedule.flat().some((a) => !a.name))
         throw new Error('Name each activity or remove its row.');
-      if (starterDays)
-        addStarterTemplates(
-          state,
-          starterDays,
-          state.schedule.flat().map((a) => a.name),
-        );
+      if (starterDays) addChosenPlan(state.schedule.flat().map((a) => a.name));
       state.start = dateKey();
       state.onboarded = true;
     },
@@ -364,21 +405,18 @@ function starterFromWorkouts() {
     'Start with a plan',
     starterPicker(false) +
       scheduleFields() +
-      '<p class="muted">This replaces the lifting in your weekly schedule from today; your runs stay. Past days and your history stay as they are. A saved plan with the same name keeps its own exercises.</p>',
+      '<p class="muted">This replaces the lifting in your weekly schedule from today; your runs stay. Past days and your history stay as they are. A saved plan with the same name keeps its own exercises, unless you use “Make it fit me”: then it gets the new ones.</p>',
     () => {
       if (!starterDays) throw new Error('Pick 2, 3, 4 or 5 days first.');
       const next = readSchedule();
       if (next.flat().some((a) => !a.name))
         throw new Error('Name each activity or remove its row.');
       changeWeeklySchedule(state, next);
-      const added = addStarterTemplates(
-        state,
-        starterDays,
-        next.flat().map((a) => a.name),
-      );
+      const tailored = Boolean(readTailor());
+      const added = addChosenPlan(next.flat().map((a) => a.name));
       toast(
         added.length
-          ? `Added ${added.length} ${added.length === 1 ? 'plan' : 'plans'}: ${added.join(', ')}.`
+          ? `${tailored ? 'Built' : 'Added'} ${added.length} ${added.length === 1 ? 'plan' : 'plans'}: ${added.join(', ')}.`
           : 'Your week is set. Your saved plans kept their exercises.',
       );
     },

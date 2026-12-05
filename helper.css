@@ -5190,3 +5190,81 @@ dialog.howto::backdrop {
   line-height: 1.55;
   color: var(--muted);
 }
+/* Make it fit me (inside Start with a plan) */
+.starter-tailor {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.starter-tailor summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+}
+.starter-tailor summary small {
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.starter-tailor > .muted {
+  font-size: 12px;
+  margin: 8px 0;
+}
+.fit-avoid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.fit-avoid legend {
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fit-avoid label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.fit-avoid input {
+  accent-color: var(--blue);
+}
+.starter-tailor .fit-note {
+  font-size: 11px;
+  margin: 10px 0 0;
+}
+.starter-tailor .fieldgrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.starter-tailor select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.fit-avoid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fit-avoid label {
+  min-height: 40px;
+  margin: 0;
+}
+@media (max-width: 380px) {
+  .fit-avoid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.fit-avoid input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+@media (max-width: 360px) {
+  .starter-tailor .fieldgrid {
+    grid-template-columns: 1fr;
+  }
+}
