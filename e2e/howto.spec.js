@@ -22,7 +22,7 @@ test('How to in a workout: photos, muscles, steps, watch-outs and a starting wei
   const photo = sheet.getByRole('img', { name: /start position/ });
   await expect(photo).toBeVisible();
   // The photo really loaded from the app's own files.
-  expect(await photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect(sheet).toContainText('Works');
   await expect(sheet.getByRole('heading', { name: 'How to do it' })).toBeVisible();
   await expect(sheet.getByRole('heading', { name: 'Watch out for' })).toBeVisible();
