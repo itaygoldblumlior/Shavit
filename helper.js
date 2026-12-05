@@ -80,6 +80,7 @@ import {
   finishLiftingWorkout,
   moveWorkout,
   taskInvitation,
+  CARDIO_MACHINES,
 } from './helper-model.js';
 import { loadState, saveState, isNative } from './helper-store.js';
 import {
@@ -524,7 +525,7 @@ function todayView(stats) {
       state.templates.find((t) => t.name === i.name)?.exercises ??
       []
     ).length;
-    return `<div class="slot slot-workout ${session?.completed ? 'is-done' : ''} ${i.end - i.start < 60 ? 'short' : ''}" style="${style}"><button class="slot-open" data-open-activity="${esc(i.id)}" aria-label="${session?.completed ? 'View' : 'Open'} ${esc(i.name)} →"><strong>${esc(i.name)}${session?.completed ? ' ✓' : ''}</strong><small>${esc(i.time)} – ${fromMinutes(i.end % 1440)} · ${i.type === 'run' ? 'Run' : count + ' exercises'}</small></button><button class="text-button" data-time-activity="${esc(i.id)}" aria-label="Time for ${esc(i.name)}">⋯</button></div>`;
+    return `<div class="slot slot-workout ${session?.completed ? 'is-done' : ''} ${i.end - i.start < 60 ? 'short' : ''}" style="${style}"><button class="slot-open" data-open-activity="${esc(i.id)}" aria-label="${session?.completed ? 'View' : 'Open'} ${esc(i.name)} →"><strong>${esc(i.name)}${session?.completed ? ' ✓' : ''}</strong><small>${esc(i.time)} – ${fromMinutes(i.end % 1440)} · ${i.type === 'run' ? 'Run' : i.type === 'cardio' ? 'Cardio' : count + ' exercises'}</small></button><button class="text-button" data-time-activity="${esc(i.id)}" aria-label="Time for ${esc(i.name)}">⋯</button></div>`;
   };
   const backup = day === dateKey() ? backupDue(state) : null;
   return `${stepsView()}${
@@ -783,6 +784,7 @@ function workoutView() {
   const s = activeSession();
   if (!s) return '';
   if (s.type === 'run') return runView(s);
+  if (s.type === 'cardio') return cardioView(s);
   const checked = s.exercises.flatMap((e) => e.sets).filter((s) => s.done).length,
     total = s.exercises.reduce((n, e) => n + e.sets.length, 0);
   return `<button class="back" id="back-workout">← Your day</button><div class="section-head"><h2>${esc(s.plan)} · ${fmt(day)}</h2><span class="pill">${checked}/${total} SETS</span></div><p class="save-note" data-save-status>${saveStatus}</p><progress max="${total || 1}" value="${checked}"></progress>${s.exercises.length ? '' : '<p class="empty">No exercises yet. Add your first one below, and Shavit remembers it for next time.</p>'}${!s.completed && s.exercises.length > 1 ? '<button class="text-button reorder-link" id="reorder-exercises">↕ Change the order</button>' : ''}${s.exercises
@@ -902,6 +904,17 @@ function runView(s) {
   }${s.extra ? '<button class="text-button danger" id="remove-extra-run">Remove this run</button>' : ''}</section>`;
 }
 const runReady = (s) => s.km > 0 && runSeconds(s) > 0 && day <= dateKey();
+// Cardio on a gym machine: log the minutes and save.
+let editingCardio = false;
+function cardioView(s) {
+  const locked = s.completed && !editingCardio,
+    planned = activitiesOn(state, day).find((a) => a.id === s.activityId)?.duration ?? 30;
+  return `<button class="back" id="back-workout">← Your day</button><section class="card run-card cardio-card"><p class="eyebrow">CARDIO · ${fmt(day)}</p><h2>${esc(s.plan)}</h2><div class="run-inputs"><label>Minutes<input id="cardio-minutes" type="number" inputmode="numeric" min="1" max="600" step="1" required value="${s.minutes || planned}" ${locked ? 'disabled' : ''}></label></div><p class="error" id="cardio-error" role="alert"></p>${
+    locked
+      ? `<p class="run-saved">Cardio saved ✓</p><button id="edit-cardio" class="secondary">Edit cardio</button>`
+      : `<button class="primary" id="finish-cardio" ${day > dateKey() ? 'disabled' : ''}>Save cardio ✓</button><p class="muted">${day > dateKey() ? 'Future cardio can’t be saved yet.' : 'How long were you on it?'}</p>`
+  }</section>`;
+}
 function refreshRun() {
   const s = activeSession();
   if (!s || !$('run-summary')) return;
@@ -1097,6 +1110,7 @@ function historyView() {
     ['all', 'All'],
     ['lift', 'Lifting'],
     ['run', 'Runs'],
+    ['cardio', 'Cardio'],
   ]
     .map(
       ([key, label]) =>
@@ -1110,10 +1124,10 @@ function historyView() {
       ? `<div class="list">${sessions
           .map(
             (s) =>
-              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
+              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'cardio' ? `${Math.round(s.minutes)} min cardio` : s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
           )
           .join('')}</div>`
-      : `<p class="empty">No ${historyFilter === 'all' ? 'workouts' : historyFilter === 'run' ? 'runs' : 'lifting sessions'} logged yet.</p>`;
+      : `<p class="empty">No ${historyFilter === 'all' ? 'workouts' : historyFilter === 'run' ? 'runs' : historyFilter === 'cardio' ? 'cardio sessions' : 'lifting sessions'} logged yet.</p>`;
   })()}`;
 }
 function sparkline(values) {
@@ -1611,7 +1625,7 @@ function addDayWorkout() {
     dayName = weekdays[localDate(day).getDay()];
   openEditor(
     'Add a workout',
-    `<p class="muted">${dayName} · ${fmt(day)}</p><label for="new-workout-type">Activity</label><select id="new-workout-type" name="type"><option value="lift">Lift</option><option value="run">Run</option></select><div id="new-workout-name-field">${
+    `<p class="muted">${dayName} · ${fmt(day)}</p><label for="new-workout-type">Activity</label><select id="new-workout-type" name="type"><option value="lift">Lift</option><option value="run">Run</option><option value="cardio">Cardio</option></select><div id="cardio-field" hidden><label for="new-workout-machine">Machine</label><select id="new-workout-machine" name="machine">${CARDIO_MACHINES.map((m) => `<option>${m}</option>`).join('')}</select></div><div id="new-workout-name-field">${
       plans.length
         ? `<label for="new-workout-plan">Plan</label><select id="new-workout-plan" name="plan">${plans.map((n) => `<option>${esc(n)}</option>`).join('')}<option value="">＋ New plan…</option></select>`
         : ''
@@ -1622,7 +1636,12 @@ function addDayWorkout() {
     }`,
     (form) => {
       const type = form.get('type'),
-        name = type === 'run' ? 'Run' : (form.get('plan') || form.get('name') || '').trim();
+        name =
+          type === 'run'
+            ? 'Run'
+            : type === 'cardio'
+              ? form.get('machine')
+              : (form.get('plan') || form.get('name') || '').trim();
       if (!name) throw new Error('Pick a plan or name a new one.');
       const activity = {
         id: uid(),
@@ -1637,15 +1656,18 @@ function addDayWorkout() {
     'Add workout',
   );
   const sync = (typeChanged) => {
-    const run = $('new-workout-type').value === 'run',
+    const type = $('new-workout-type').value,
+      run = type === 'run',
+      cardio = type === 'cardio',
       fresh = !$('new-workout-plan') || $('new-workout-plan').value === '';
-    $('new-workout-name-field').hidden = run;
-    $('new-plan-field').hidden = run || !fresh;
-    $('new-workout-name').required = !run && fresh;
+    $('new-workout-name-field').hidden = run || cardio;
+    $('cardio-field').hidden = !cardio;
+    $('new-plan-field').hidden = run || cardio || !fresh;
+    $('new-workout-name').required = !run && !cardio && fresh;
     if ($('ran-already')) $('ran-already').hidden = !run;
     if (typeChanged === true) {
       $('new-workout-time').value = defaultTime(run ? 'run' : 'lift');
-      $('new-workout-duration').value = run ? 45 : 60;
+      $('new-workout-duration').value = run ? 45 : cardio ? 30 : 60;
     }
   };
   $('new-workout-type').onchange = () => sync(true);
@@ -2364,6 +2386,25 @@ function bind() {
       await persist();
       render();
     });
+  });
+  on('finish-cardio', async () => {
+    const input = $('cardio-minutes'),
+      minutes = Number(input.value);
+    if (!input.checkValidity() || !(minutes >= 1)) {
+      $('cardio-error').textContent = 'Enter the minutes, from 1 to 600.';
+      return;
+    }
+    Object.assign(activeSession(), { minutes, completed: true });
+    editingCardio = false;
+    successFeel();
+    await persist();
+    sessionMode = false;
+    render();
+    toast('Cardio saved. Heart says thanks.');
+  });
+  on('edit-cardio', () => {
+    editingCardio = true;
+    render();
   });
   on('log-run', () => logRunEditor());
   on('run-from-strava', () => logRunEditor());

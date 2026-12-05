@@ -5009,3 +5009,14 @@ button.demo-fit.empty {
     grid-template-columns: 1fr;
   }
 }
+/* History filters: four even chips that always fit. */
+.history-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.history-filters button {
+  padding: 8px 4px;
+  min-width: 0;
+  margin: 0;
+}

@@ -47,3 +47,35 @@ test('add a run with "Repeat every Sunday", or a new plan by name', async ({ pag
   await page.locator('#editor-save').click();
   await expect(page.getByRole('button', { name: 'Open Arms →' })).toBeVisible();
 });
+
+test('add cardio: pick StairMaster, log the minutes, see it in history', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add a task or event' }).click();
+  await page.locator('#add-kind-workout').click();
+  await expect(page.locator('#cardio-field')).toBeHidden();
+  await page.locator('#new-workout-type').selectOption('cardio');
+  await expect(page.locator('#new-workout-name-field')).toBeHidden();
+  await expect(page.locator('#new-workout-machine')).toHaveValue('Treadmill');
+  await page.locator('#new-workout-machine').selectOption('StairMaster');
+  await expect(page.locator('#new-workout-duration')).toHaveValue('30');
+  await page.locator('#new-workout-time').fill('19:00');
+  await page.locator('#editor-save').click();
+  await expect(toast(page)).toContainText('StairMaster added to');
+  await expect(page.locator('.slot-workout', { hasText: 'StairMaster' })).toContainText('Cardio');
+
+  await page.getByRole('button', { name: 'Open StairMaster →' }).click();
+  await expect(page.getByText('CARDIO ·')).toBeVisible();
+  await page.locator('#cardio-minutes').fill('0');
+  await page.locator('#finish-cardio').click();
+  await expect(page.locator('#cardio-error')).toHaveText('Enter the minutes, from 1 to 600.');
+  await page.locator('#cardio-minutes').fill('25');
+  await page.locator('#finish-cardio').click();
+  await expect(toast(page)).toContainText('Cardio saved');
+  await expect(page.getByRole('button', { name: 'View StairMaster →' })).toBeVisible();
+
+  await goTo(page, 'plans');
+  await page.locator('[data-workout-tab="history"]').click();
+  await page.locator('[data-history-filter="cardio"]').click();
+  await expect(page.locator('.list-row', { hasText: 'StairMaster' })).toContainText(
+    '25 min cardio',
+  );
+});

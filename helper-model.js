@@ -1,3 +1,6 @@
+// Lifting, a run, or a cardio session on a gym machine (treadmill, StairMaster).
+export const WORKOUT_TYPES = ['lift', 'run', 'cardio'];
+export const CARDIO_MACHINES = ['Treadmill', 'StairMaster'];
 export const weekdays = [
   'Sunday',
   'Monday',
@@ -197,7 +200,7 @@ export function startPlanToday(state, template, today = dateKey()) {
 // On a day with no workouts it burns while the streak is alive.
 export function fireState(state, today = dateKey()) {
   const streak = streakStats(state, today).current,
-    workouts = activitiesOn(state, today).filter((a) => a.type === 'lift' || a.type === 'run'),
+    workouts = activitiesOn(state, today).filter((a) => WORKOUT_TYPES.includes(a.type)),
     lit = workouts.length
       ? workouts.every((a) => state.sessions[sessionKey(today, a.id)]?.completed)
       : streak > 0;
@@ -209,7 +212,7 @@ export function weekSummary(state, today = dateKey()) {
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = shiftDate(first, i),
       workouts = activitiesOn(state, date)
-        .filter((a) => a.type === 'lift' || a.type === 'run')
+        .filter((a) => WORKOUT_TYPES.includes(a.type))
         .map((a) => ({
           id: a.id,
           name: a.name,
@@ -386,7 +389,7 @@ export function validateBackup(value) {
         typeof a.name === 'string' &&
         a.name.trim() &&
         a.name.length <= 80 &&
-        ['lift', 'run'].includes(a.type) &&
+        WORKOUT_TYPES.includes(a.type) &&
         (a.time === undefined || toMinutes(a.time) !== null) &&
         (a.duration === undefined ||
           (Number.isInteger(a.duration) && a.duration >= 5 && a.duration <= 600)),
@@ -427,11 +430,13 @@ export function validateBackup(value) {
         !validKey(s.date) ||
         (value.version === 1
           ? s.date !== key
-          : !['lift', 'run'].includes(s.type) ||
+          : !WORKOUT_TYPES.includes(s.type) ||
             typeof s.activityId !== 'string' ||
             key !== sessionKey(s.date, s.activityId)) ||
         typeof s.plan !== 'string' ||
         !checkExercises(s.exercises) ||
+        (s.type === 'cardio' &&
+          (!Number.isFinite(s.minutes ?? 0) || s.minutes < 0 || s.minutes > 10000)) ||
         (s.type === 'run' &&
           (!Number.isFinite(s.km ?? 0) ||
             s.km < 0 ||
@@ -670,7 +675,7 @@ export function weeklyRecap(state, anchor, today = dateKey()) {
   const sessions = Object.values(state.sessions).filter(
     (s) => s.completed && s.date >= start && s.date <= until,
   );
-  const lifts = sessions.filter((s) => s.type !== 'run').length,
+  const lifts = sessions.filter((s) => s.type === 'lift').length,
     runs = sessions.filter((s) => s.type === 'run');
   let tasksDone = 0,
     tasksTotal = 0,
@@ -698,7 +703,7 @@ export function weeklyRecap(state, anchor, today = dateKey()) {
       complete: !future && !beforeStart && dayComplete(state, date),
     };
   });
-  const wins = lifts + runs.length + tasksDone;
+  const wins = lifts + runs.length + sessions.filter((s) => s.type === 'cardio').length + tasksDone;
   const message =
     wins === 0
       ? 'A fresh page. One small thing is a good place to start.'
