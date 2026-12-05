@@ -63,3 +63,26 @@ test('Workouts tab: start with a beginner plan', async ({ page }) => {
   for (const name of ['Upper A', 'Lower A', 'Upper B', 'Lower B'])
     await expect(page.getByRole('button', { name: `Open ${name} plan` })).toBeVisible();
 });
+
+test('Make it fit me: answers shape the exercises', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Build my day/ }).click();
+  await page.getByRole('button', { name: /3 days a week/ }).click();
+  await page.getByText('Make it fit me').click();
+  await page.getByLabel('Workout length').selectOption('45');
+  await page.getByLabel('Equipment').selectOption('dumbbells');
+  await page.getByLabel('Knees').check();
+  await page.getByRole('button', { name: 'Let’s go' }).click();
+  await page.locator('#shavit-tutorial').getByRole('button', { name: 'Skip tour' }).click();
+
+  await goTo(page, 'plans');
+  const a = page.getByRole('button', { name: 'Open Full body A plan' });
+  await expect(a).toContainText('5 exercises');
+  await a.click();
+  const list = page.locator('.ex-item');
+  await expect(list).toHaveCount(5);
+  const names = await list.locator('strong').allTextContents();
+  // Dumbbells only, easy on knees: no goblet squat, split squats, machines or cables.
+  for (const n of names) expect(n).not.toMatch(/Goblet|split squat|Machine|Cable|Lat pulldown/i);
+  expect(names[0]).toBe('Glute bridge');
+});
