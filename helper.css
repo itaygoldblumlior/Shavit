@@ -4942,3 +4942,70 @@ button.demo-fit.empty {
   grid-row: 1;
   width: 100%;
 }
+/* Set type: the whole word fits, centred, on every phone width. */
+.set-row select {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  padding-left: 2px;
+  padding-right: 2px;
+  font-size: 11px;
+}
+.exercise .exercise-remove {
+  display: block;
+  margin: 10px 0 0 auto;
+  font-size: 13px;
+}
+.quick-add #starter-plan {
+  grid-column: 1 / -1;
+}
+/* Repeat days: an even 4 + 3 grid instead of a ragged wrap. */
+.days-pick {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.days-pick label {
+  justify-content: center;
+  margin: 0;
+}
+.days-pick input,
+.repeat-workout input {
+  accent-color: var(--blue);
+}
+.pill {
+  white-space: nowrap;
+}
+#today.away {
+  color: var(--blue);
+}
+/* Week bar: month and Today/+ always fit, even on a 320 px wide phone. */
+.planner-bar {
+  gap: 6px;
+}
+.planner-bar .pill {
+  min-width: 0;
+}
+.planner-bar .pill:first-child {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+.planner-bar #choose-date {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+@media (max-width: 360px) {
+  .planner-bar .pill button {
+    padding: 0 5px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 340px) {
+  .fieldgrid {
+    grid-template-columns: 1fr;
+  }
+}

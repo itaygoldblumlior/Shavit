@@ -448,7 +448,7 @@ function render() {
           : `<h1>Your space</h1><span class="subtle">Small steps. Kept promises.</span>`
     }</div><div class="head-right">${fireBadge()}${face}</div></header>${
       view === 'today'
-        ? `<div class="datebar planner-bar"><div class="pill"><button id="prev-week" aria-label="Previous week">‹</button><button id="choose-date" aria-label="Choose a date">${localDate(day).toLocaleDateString('en-GB', { month: 'long' })}</button><button id="next-week" aria-label="Next week">›</button></div><div class="pill"><button id="today">${today ? 'Today' : 'Back to today'}</button>${sessionMode ? '' : '<button id="add-task" aria-label="Add a task or event">＋</button>'}</div></div><div class="week">${weekdays
+        ? `<div class="datebar planner-bar"><div class="pill"><button id="prev-week" aria-label="Previous week">‹</button><button id="choose-date" aria-label="Choose a date">${localDate(day).toLocaleDateString('en-GB', { month: 'long' })}</button><button id="next-week" aria-label="Next week">›</button></div><div class="pill"><button id="today" ${today ? '' : 'class="away" aria-label="Back to today"'}>Today</button>${sessionMode ? '' : '<button id="add-task" aria-label="Add a task or event">＋</button>'}</div></div><div class="week">${weekdays
             .map((name, i) => {
               const key = shiftDate(start, i);
               return `<button class="day ${key === day ? 'selected' : ''} ${key === dateKey() ? 'today' : ''} ${dayComplete(state, key) ? 'done' : ''}" data-day="${key}" aria-label="${name} ${fmt(key)}, ${esc(plan(key))}"><small>${name.slice(0, 3)}</small><strong>${dayComplete(state, key) ? '✓' : localDate(key).getDate()}</strong><span class="dot">${plan(key) === 'Rest' ? 'Rest' : activitiesOn(state, key).length > 1 ? activitiesOn(state, key).length + ' plans' : 'Train'}</span></button>`;
@@ -766,7 +766,7 @@ function scrollTimeline() {
   // So size and scroll again after layout settles, until the person scrolls themselves.
   const settle = () => {
     fitTimeline();
-    if (box && !box.dataset.touched) box.scrollTop = Math.max(0, (target / 60 - 1) * HOUR);
+    if (box && !box.dataset.touched) box.scrollTop = Math.max(0, (target / 60 - 1) * HOUR - 16);
   };
   if (box) {
     const mark = () => (box.dataset.touched = '1');
@@ -785,10 +785,10 @@ function workoutView() {
   if (s.type === 'run') return runView(s);
   const checked = s.exercises.flatMap((e) => e.sets).filter((s) => s.done).length,
     total = s.exercises.reduce((n, e) => n + e.sets.length, 0);
-  return `<button class="back" id="back-workout">← Your day</button><div class="section-head"><h2>${esc(s.plan)} · ${fmt(day)}</h2><span class="pill">${checked}/${total} SETS</span></div><p class="save-note" data-save-status>${saveStatus}</p><progress max="${total || 1}" value="${checked}"></progress>${!s.completed && s.exercises.length > 1 ? '<button class="text-button reorder-link" id="reorder-exercises">↕ Change the order</button>' : ''}${s.exercises
+  return `<button class="back" id="back-workout">← Your day</button><div class="section-head"><h2>${esc(s.plan)} · ${fmt(day)}</h2><span class="pill">${checked}/${total} SETS</span></div><p class="save-note" data-save-status>${saveStatus}</p><progress max="${total || 1}" value="${checked}"></progress>${s.exercises.length ? '' : '<p class="empty">No exercises yet. Add your first one below, and Shavit remembers it for next time.</p>'}${!s.completed && s.exercises.length > 1 ? '<button class="text-button reorder-link" id="reorder-exercises">↕ Change the order</button>' : ''}${s.exercises
     .map((e, i) => {
       const prev = previousExercise(state, e.name, day);
-      return `<section class="card exercise"><div class="section-head" style="margin:0"><h3>${esc(e.name)}${e.oneArm ? ' <small class="one-arm-tag">one arm · L / R</small>' : ''}</h3><div class="exercise-actions"><button class="text-button" data-exercise-swap="${i}" ${s.completed ? 'disabled' : ''}>Swap</button><button class="text-button" data-exercise-edit="${i}" ${s.completed ? 'disabled' : ''}>Edit</button></div></div>${!s.completed ? `<button class="text-button danger" data-exercise-remove="${i}" aria-label="Remove ${esc(e.name)} from this workout">Remove from this workout</button>` : ''}<p class="previous">${prev ? `Last time · ${fmt(prev.date)} · shown beside each set` : 'Your first logged session. Every rep starts somewhere.'}</p>${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}<div class="set-head"><span>SET TYPE</span><span>KG</span><span>${e.oneArm ? 'REPS L · R' : 'REPS'}</span><span>LAST TIME</span><span>DONE</span></div>${e.sets
+      return `<section class="card exercise"><div class="section-head" style="margin:0"><h3>${esc(e.name)}${e.oneArm ? ' <small class="one-arm-tag">one arm · L / R</small>' : ''}</h3><div class="exercise-actions"><button class="text-button" data-exercise-swap="${i}" ${s.completed ? 'disabled' : ''}>Swap</button><button class="text-button" data-exercise-edit="${i}" ${s.completed ? 'disabled' : ''}>Edit</button></div></div>${prev ? `<p class="previous">Last time · ${fmt(prev.date)} · shown beside each set</p>` : i === 0 ? '<p class="previous">Your first logged session. Every rep starts somewhere.</p>' : ''}${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}<div class="set-head"><span>SET TYPE</span><span>KG</span><span>${e.oneArm ? 'REPS L · R' : 'REPS'}</span><span>LAST TIME</span><span>DONE</span></div>${e.sets
         .map(
           (set, j) =>
             `<div class="set-row"><select data-kind="${i},${j}" aria-label="${esc(e.name)} set ${j + 1} type" ${s.completed ? 'disabled' : ''}><option value="warmup" ${set.kind === 'warmup' ? 'selected' : ''}>Warm-up</option><option value="working" ${set.kind === 'working' ? 'selected' : ''}>Working</option></select><input data-set="${i},${j},kg" required type="number" inputmode="decimal" min="0" max="2000" step="any" value="${set.kg}" aria-label="${esc(e.name)} set ${j + 1} kg" ${s.completed ? 'disabled' : ''}>${
@@ -807,7 +807,9 @@ function workoutView() {
                 : '—';
             })()}</span><label class="check-hit"><input class="check" type="checkbox" data-done="${i},${j}" aria-label="Complete ${esc(e.name)} set ${j + 1}" ${set.done ? 'checked' : ''} ${s.completed ? 'disabled' : ''}></label></div>`,
         )
-        .join('')}</section>`;
+        .join(
+          '',
+        )}${!s.completed ? `<button class="text-button danger exercise-remove" data-exercise-remove="${i}" aria-label="Remove ${esc(e.name)} from this workout">Remove from this workout</button>` : ''}</section>`;
     })
     .join(
       '',
