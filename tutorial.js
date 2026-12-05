@@ -1,35 +1,46 @@
-export function showTutorial(onDone) {
+// The first-time tour. `native` picks the right words about where data lives; `hasPlan` is true
+// when the week already has workouts with exercises (a starter plan).
+export function showTutorial(onDone, { native = false, hasPlan = false } = {}) {
   if (document.getElementById('shavit-tutorial')) return;
   const steps = [
     [
       'A little plan. A little more together.',
-      'Today is your home. Pick any day in the week, add a task or workout, and tick things off as you go.',
-      'Today → Add task',
-      'Work, reading, errands—make room for your whole day.',
+      'Today is your home. Tap any day in the week, then ＋ to add a task, an event or a workout. Tick things off as you go.',
+      'Today → ＋',
+      'Work, reading, errands: make room for your whole day.',
     ],
     [
       'Your week, your way.',
-      'In More → Edit weekly schedule, add any lifting split and runs on the days you want. Leave rest days empty. You can add extra workouts or move a session from Today.',
-      'More → Edit weekly schedule',
-      'A run only needs a done button. Planned rest days protect your training streak.',
+      'Your weekly schedule holds your lifts, runs and cardio. Change it any time, or move one workout for just this week from its ⋯ button.',
+      'More → Weekly schedule',
+      'Rest days are part of the plan. They never break your streak.',
     ],
-    [
-      'Make your first workout.',
-      'Open Workouts → Create plan. Use the same name as your scheduled lift. Add exercises with total sets and warm-ups, or import a text note.',
-      'Workouts → Create plan',
-      'For example: schedule “Upper” and create a routine called “Upper”.',
-    ],
+    hasPlan
+      ? [
+          'Your plan is ready.',
+          'Your workouts already have exercises, sets and rep ranges. Open one to see it, or change anything you like.',
+          'Workouts → Plans',
+          'Not feeling an exercise? Tap Swap: the suggested swap is right at the top.',
+        ]
+      : [
+          'Make your first plan.',
+          'Build a plan, paste one from Notes, or start with a beginner plan for 2 to 5 days a week. Give it the same name as the lift in your week.',
+          'Workouts → Plans',
+          'For example: schedule “Upper” on Sundays and build a plan called “Upper”.',
+        ],
     [
       'Log it. Make it yours.',
-      'Open today’s workout, enter kg and reps, then check each set. Previous results appear beside your sets. Swap or remove an exercise just for this workout.',
+      'Open a workout, enter kg and reps, and tick each set. Last time’s numbers show beside every set. Runs take distance and time; cardio takes minutes.',
       'Today → Open workout',
-      'Check all your sets, then Finish workout. Your next session remembers your results.',
+      'Tick every set, then Finish workout. Next time remembers your numbers.',
     ],
     [
       'Little wins, safely kept.',
-      'Workouts → Progress shows your weekly recap, streak and weight and rep graphs. Workouts → History lists every finished workout.',
-      'More → Export backup',
-      'Everything saves in this browser. There is no account or automatic sync between devices. Export backups regularly; private browsing or clearing site data can lose your records.',
+      'Workouts → Progress shows your week, your streak and your graphs. Snap today’s fit each morning and get your week in fits on Sunday.',
+      'More → Backup',
+      native
+        ? 'Everything stays on this phone. No account, no sync. Export a backup now and then, so a lost phone never means lost records.'
+        : 'Everything stays in this browser. No account, no sync. Export backups regularly: private browsing or clearing site data can lose your records.',
     ],
   ];
   const dialog = document.createElement('dialog');
