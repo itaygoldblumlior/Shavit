@@ -79,3 +79,17 @@ test('add cardio: pick StairMaster, log the minutes, see it in history', async (
     '25 min cardio',
   );
 });
+
+test('a day with two workouts shows one "0/2" mark in This week, not two', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add a task or event' }).click();
+  await page.locator('#add-kind-workout').click();
+  await page.locator('#new-workout-plan').selectOption('Legs');
+  await page.locator('#editor-save').click();
+  await goTo(page, 'plans');
+  const sunday = page.locator('.week-card-day[data-week-day="2026-11-29"] b');
+  await expect(sunday).toHaveText('0/2');
+  await expect(page.locator('.week-card-day[data-week-day="2026-11-29"]')).toHaveAttribute(
+    'aria-label',
+    /Upper, planned; Legs, planned/,
+  );
+});

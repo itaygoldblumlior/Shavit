@@ -1206,6 +1206,13 @@ function lastDoneLabel(date) {
   const days = Math.round((localDate(dateKey()) - localDate(date)) / 864e5);
   return days === 0 ? 'last: today ✓' : days === 1 ? 'last: yesterday' : `last: ${days} days ago`;
 }
+// One mark per day, whatever the number of workouts: ✓ when all are done, otherwise "1/2".
+function dayMark(marks) {
+  if (!marks.length) return { text: '·' };
+  if (marks.length === 1) return { text: marks[0][0] };
+  const done = marks.filter((m) => m[1] === 'done').length;
+  return done === marks.length ? { text: '✓' } : { text: `${done}/${marks.length}`, count: true };
+}
 function weekCard() {
   const today = dateKey(),
     w = weekSummary(state, today),
@@ -1230,7 +1237,7 @@ function weekCard() {
         label = d.workouts.length
           ? d.workouts.map((x, i) => `${x.name}, ${marks[i][1]}`).join('; ')
           : 'rest';
-      return `<button class="week-card-day ${d.isToday ? 'is-today' : ''}" data-week-day="${d.date}" aria-label="${fmt(d.date)}: ${esc(label)}"><span>${weekdays[localDate(d.date).getDay()][0]}</span><b aria-hidden="true">${marks.length ? marks.map((m) => m[0]).join('') : '·'}</b></button>`;
+      return `<button class="week-card-day ${d.isToday ? 'is-today' : ''}" data-week-day="${d.date}" aria-label="${fmt(d.date)}: ${esc(label)}"><span>${weekdays[localDate(d.date).getDay()][0]}</span><b aria-hidden="true" ${dayMark(marks).count ? 'class="count"' : ''}>${dayMark(marks).text}</b></button>`;
     })
     .join('')}</div>${
     w.next
