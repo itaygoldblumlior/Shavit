@@ -5268,3 +5268,19 @@ dialog.howto::backdrop {
     grid-template-columns: 1fr;
   }
 }
+/* Press and hold a workout on the timeline to remove it: no text selection or system callout. */
+.slot-workout .slot-open {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.danger-outline {
+  width: 100%;
+  margin-top: 8px;
+  border-color: var(--c-eda6af);
+  color: var(--c-eda6af);
+}
+#remove-from-time {
+  display: block;
+  margin: 12px auto 0;
+}

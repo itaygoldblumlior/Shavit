@@ -938,3 +938,31 @@ export function taskInvitation(task, date) {
   });
   return `Want to do this together?\n${task.name}\n${label}${task.time ? ' at ' + task.time : ''}\nPlanned with Shavit ☺`;
 }
+// Removes a workout from one day. Completed workouts stay in your history, so they can't be removed.
+export function removeWorkoutFromDay(state, date, activityId) {
+  const activities = activitiesOn(state, date);
+  if (!activities.some((a) => a.id === activityId)) throw new Error('Workout not found.');
+  const key = sessionKey(date, activityId);
+  if (state.sessions[key]?.completed) throw new Error('Finished workouts stay in your history.');
+  state.dayPlans[date] = structuredClone(activities.filter((a) => a.id !== activityId));
+  delete state.sessions[key];
+}
+// Removes a weekly workout from this weekday: on `date`, and every week from `date` or today,
+// whichever is later. Days before keep it, so past history never changes.
+export function removeWorkoutEveryWeek(state, date, activityId, from = dateKey()) {
+  const weekday = localDate(date).getDay();
+  if (!state.schedule[weekday].some((a) => a.id === activityId))
+    throw new Error('This workout is only on this day.');
+  const start = date > from ? date : from;
+  // Days with their own plan that still carry it lose it too (unless it's already done there).
+  removeWorkoutFromDay(state, date, activityId);
+  const next = structuredClone(state.schedule);
+  next[weekday] = next[weekday].filter((a) => a.id !== activityId);
+  changeWeeklySchedule(state, next, start);
+  for (const [key, list] of Object.entries(state.dayPlans))
+    if (key >= start && list.some((a) => a.id === activityId)) {
+      if (state.sessions[sessionKey(key, activityId)]?.completed) continue;
+      state.dayPlans[key] = list.filter((a) => a.id !== activityId);
+      delete state.sessions[sessionKey(key, activityId)];
+    }
+}
