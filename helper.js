@@ -92,6 +92,8 @@ import {
   moveWorkout,
   taskInvitation,
   CARDIO_MACHINES,
+  removeWorkoutFromDay,
+  removeWorkoutEveryWeek,
 } from './helper-model.js';
 import { loadState, saveState, isNative } from './helper-store.js';
 import {
@@ -793,10 +795,109 @@ function activityTimeEditor(id) {
     weekly = !state.dayPlans[day];
   openEditor(
     `${esc(a.name)} · ${fmt(day)}`,
-    `<div class="fieldgrid"><div><label for="act-time">Start time</label><input id="act-time" name="time" type="time" required value="${esc(t.time)}"></div><div><label for="act-duration">Minutes</label><input id="act-duration" name="duration" type="number" min="5" max="600" required value="${t.duration}"></div></div>${weekly ? `<label class="repeat-workout"><input type="checkbox" name="only"> Only on ${fmt(day)} (otherwise every ${weekdays[localDate(day).getDay()]})</label>` : ''}<button type="button" class="secondary" id="move-from-time">Move to another day</button>`,
+    `<div class="fieldgrid"><div><label for="act-time">Start time</label><input id="act-time" name="time" type="time" required value="${esc(t.time)}"></div><div><label for="act-duration">Minutes</label><input id="act-duration" name="duration" type="number" min="5" max="600" required value="${t.duration}"></div></div>${weekly ? `<label class="repeat-workout"><input type="checkbox" name="only"> Only on ${fmt(day)} (otherwise every ${weekdays[localDate(day).getDay()]})</label>` : ''}<button type="button" class="secondary" id="move-from-time">Move to another day</button><button type="button" class="text-button danger" id="remove-from-time">Remove…</button>`,
     (form) => setActivityTime(id, form.get('time'), Number(form.get('duration')), form.has('only')),
   );
   $('move-from-time').onclick = () => moveWorkoutEditor(id);
+  $('remove-from-time').onclick = () => removeWorkoutEditor(id);
+}
+// Press and hold a workout on the timeline (about half a second, without moving) to remove it.
+// Listens on the document, so a re-render in the middle of the press doesn't lose it.
+// The click that ends a press-and-hold is skipped; the next press clears the flag.
+let longPressFired = false;
+{
+  let timer = null,
+    x = 0,
+    y = 0;
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = null;
+  };
+  const fire = (id) => {
+    longPressFired = true;
+    tapFeel();
+    removeWorkoutEditor(id);
+  };
+  document.addEventListener('pointerdown', (e) => {
+    const button = e.target.closest?.('[data-open-activity]');
+    longPressFired = false;
+    if (!button || e.button !== 0) return;
+    const id = button.dataset.openActivity;
+    x = e.clientX;
+    y = e.clientY;
+    cancel();
+    timer = setTimeout(() => {
+      timer = null;
+      fire(id);
+    }, 500);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 8) cancel();
+  });
+  document.addEventListener('pointerup', cancel);
+  document.addEventListener('pointercancel', cancel);
+  // Right-click on a computer, and the system's own long-press menu, open the same sheet.
+  document.addEventListener('contextmenu', (e) => {
+    const button = e.target.closest?.('[data-open-activity]');
+    if (!button) return;
+    e.preventDefault();
+    if (longPressFired) return;
+    cancel();
+    fire(button.dataset.openActivity);
+  });
+}
+function removeWorkoutEditor(id) {
+  const a = activitiesOn(state, day).find((x) => x.id === id);
+  if (!a) return;
+  const done = state.sessions[sessionKey(day, id)]?.completed,
+    weekly = state.schedule[localDate(day).getDay()].some((x) => x.id === id),
+    weekdayName = weekdays[localDate(day).getDay()];
+  if (done) {
+    openEditor(
+      `Remove ${a.name}?`,
+      '<p class="muted">You finished this workout, so it stays in your history and on this day.</p>',
+      () => {},
+      'OK',
+    );
+    return;
+  }
+  openEditor(
+    `Remove ${a.name}?`,
+    `<p class="muted">${weekly ? `It’s on your schedule every ${weekdayName}.` : `It’s only on ${fmt(day)}.`} Your history stays as it is.</p>${weekly ? `<button type="button" class="secondary danger-outline" id="remove-every-week">Every ${weekdayName} from now on</button>` : ''}`,
+    () => removeWorkout(id, false),
+    weekly ? `Just ${fmt(day)}` : 'Remove',
+  );
+  if (weekly)
+    $('remove-every-week').onclick = async () => {
+      try {
+        await removeWorkout(id, true);
+        $('editor').close();
+      } catch (e) {
+        $('editor-error').textContent = e.message;
+      }
+    };
+}
+async function removeWorkout(id, everyWeek) {
+  const before = {
+    schedule: structuredClone(state.schedule),
+    dayPlans: structuredClone(state.dayPlans),
+    sessions: structuredClone(state.sessions),
+  };
+  const name = activitiesOn(state, day).find((x) => x.id === id)?.name ?? 'Workout';
+  if (everyWeek) removeWorkoutEveryWeek(state, day, id);
+  else removeWorkoutFromDay(state, day, id);
+  await persist();
+  render();
+  toast(
+    everyWeek
+      ? `${name} removed from every ${weekdays[localDate(day).getDay()]}.`
+      : `${name} removed from ${fmt(day)}.`,
+    async () => {
+      Object.assign(state, before);
+      await persist();
+      render();
+    },
+  );
 }
 // The timeline fills the screen from where it starts down to the tab bar.
 function fitTimeline() {
@@ -2204,20 +2305,24 @@ function bind() {
     sessionMode = false;
     render();
   });
-  document.querySelectorAll('[data-open-activity]').forEach(
-    (button) =>
-      (button.onclick = async () => {
-        activeId = button.dataset.openActivity;
-        const activity = activitiesOn(state, day).find((a) => a.id === activeId);
-        if (!activity) return;
-        if (!activeSession()) {
-          state.sessions[activeKey()] = createSession(state, day, activity);
-          await persist();
-        }
-        sessionMode = true;
-        render();
-      }),
-  );
+  document.querySelectorAll('[data-open-activity]').forEach((button) => {
+    button.onclick = async () => {
+      // The tap that ends a press-and-hold doesn't open the workout.
+      if (longPressFired) {
+        longPressFired = false;
+        return;
+      }
+      activeId = button.dataset.openActivity;
+      const activity = activitiesOn(state, day).find((a) => a.id === activeId);
+      if (!activity) return;
+      if (!activeSession()) {
+        state.sessions[activeKey()] = createSession(state, day, activity);
+        await persist();
+      }
+      sessionMode = true;
+      render();
+    };
+  });
   on('save-session-plan', async () => {
     const s = state.sessions[activeKey()];
     if (!s.exercises.length) {
