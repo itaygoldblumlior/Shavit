@@ -1,0 +1,65 @@
+// Start with a plan: beginner plans for 2–5 gym days, in first-time setup and the Workouts tab.
+import { test, expect } from '@playwright/test';
+import { freezeTime, onboard, goTo, toast, MONDAY } from './helpers.js';
+
+test.beforeEach(async ({ page }) => freezeTime(page));
+
+test('first-time setup: pick 3 days, get the week and the plans, swap to the suggestion', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Build my day/ }).click();
+  await page.getByRole('button', { name: /3 days a week/ }).click();
+  await expect(page.getByLabel('Monday activity name')).toHaveValue('Full body A');
+  await expect(page.getByLabel('Wednesday activity name')).toHaveValue('Full body B');
+  await expect(page.getByLabel('Friday activity name')).toHaveValue('Full body C');
+  await expect(page.getByLabel('Sunday activity name')).toHaveCount(0);
+
+  // "I'll build my own" puts the week back the way it was.
+  await page.getByRole('button', { name: 'I’ll build my own' }).click();
+  await expect(page.getByLabel('Monday activity name')).toHaveCount(0);
+  await page.getByRole('button', { name: /3 days a week/ }).click();
+
+  await page.getByRole('button', { name: 'Let’s go' }).click();
+  await page.locator('#shavit-tutorial').getByRole('button', { name: 'Skip tour' }).click();
+
+  await goTo(page, 'plans');
+  await expect(page.getByRole('button', { name: 'Open Full body A plan' })).toContainText(
+    '6 exercises',
+  );
+  await expect(page.getByRole('button', { name: 'Open Full body C plan' })).toBeVisible();
+
+  await goTo(page, 'today');
+  await page.locator(`[data-day="${MONDAY}"]`).click();
+  await page.getByRole('button', { name: 'Open Full body A →' }).click();
+  await expect(page.getByRole('heading', { name: 'Goblet squat' })).toBeVisible();
+  await page.locator('[data-exercise-swap="0"]').click();
+  await page
+    .getByRole('button', { name: /Leg press/ })
+    .first()
+    .click();
+  await expect(page.locator('#swap-name')).toHaveValue('Leg press');
+  await page.locator('#editor-save').click();
+  await expect(page.getByRole('heading', { name: 'Leg press' }).first()).toBeVisible();
+
+  // Swapping again suggests the original back.
+  await page.locator('[data-exercise-swap="0"]').click();
+  await expect(page.locator('.swap-suggested')).toContainText('Goblet squat');
+});
+
+test('Workouts tab: start with a beginner plan', async ({ page }) => {
+  await onboard(page);
+  await goTo(page, 'plans');
+  await page.getByRole('button', { name: 'Start with a beginner plan' }).click();
+  await expect(page.getByRole('button', { name: 'I’ll build my own' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Use this plan' }).click();
+  await expect(page.locator('#editor-error')).toHaveText('Pick 2, 3, 4 or 5 days first.');
+
+  await page.getByRole('button', { name: /4 days a week/ }).click();
+  await expect(page.getByLabel('Tuesday activity name')).toHaveValue('Lower A');
+  await page.getByRole('button', { name: 'Use this plan' }).click();
+  await expect(page.locator('#editor')).toBeHidden();
+  await expect(toast(page)).toContainText('Added 4 plans');
+  for (const name of ['Upper A', 'Lower A', 'Upper B', 'Lower B'])
+    await expect(page.getByRole('button', { name: `Open ${name} plan` })).toBeVisible();
+});

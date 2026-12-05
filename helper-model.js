@@ -406,6 +406,7 @@ export function validateBackup(value) {
       (e) =>
         typeof e.name === 'string' &&
         e.name.length <= 150 &&
+        (e.alt === undefined || (typeof e.alt === 'string' && e.alt.length <= 150)) &&
         Array.isArray(e.sets) &&
         e.sets.length <= 50 &&
         e.sets.every(
@@ -749,6 +750,8 @@ export function swapExercise(state, session, index, name, permanent = false) {
     replacement.sets = last.sets.map((s) => ({ ...s, done: false }));
   }
   delete replacement.routineOriginal;
+  // Swapping to the suggested exercise suggests the original back.
+  if (current.alt?.trim().toLowerCase() === title.toLowerCase()) replacement.alt = current.name;
   const routine = state.templates.find((t) => t.name === session.plan);
   if (permanent) {
     if (routine) {
