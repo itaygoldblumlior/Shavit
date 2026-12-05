@@ -63,3 +63,17 @@ test('backups accept the swap suggestion, and swapping suggests the original bac
   assert.equal(session.exercises[0].name, 'Leg press');
   assert.equal(session.exercises[0].alt, 'Goblet squat');
 });
+
+test('backups accept cardio sessions and reject bad cardio minutes', () => {
+  const state = emptyState();
+  state.onboarded = true;
+  state.schedule[0] = [{ id: 'c', name: 'Treadmill', type: 'cardio', time: '18:00', duration: 30 }];
+  const date = '2026-11-29';
+  const s = createSession(state, date, state.schedule[0][0]);
+  Object.assign(s, { minutes: 25, completed: true });
+  state.sessions[sessionKey(date, 'c')] = s;
+  assert.equal(validateBackup(structuredClone(state)).sessions[sessionKey(date, 'c')].minutes, 25);
+  const bad = structuredClone(state);
+  bad.sessions[sessionKey(date, 'c')].minutes = -1;
+  assert.throws(() => validateBackup(bad));
+});
