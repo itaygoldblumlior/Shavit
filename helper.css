@@ -5284,3 +5284,10 @@ dialog.howto::backdrop {
   display: block;
   margin: 12px auto 0;
 }
+/* A day with several workouts shows "1/2" in the same space as one mark. */
+.week-card-day b.count {
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
