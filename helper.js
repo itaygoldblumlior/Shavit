@@ -474,7 +474,8 @@ function render() {
   if (restActive() && (!restOwner || state.sessions[restOwner.key]?.completed !== false))
     stopRest();
   scheduleDeviceRefresh();
-  if (!isNative && !state.tutorialVersion) queueMicrotask(startTutorial);
+  // The tour shows once after setup, on the website and in the iPhone app.
+  if (state.onboarded && !state.tutorialVersion) queueMicrotask(startTutorial);
 }
 function afterRender() {
   popTicked();
@@ -493,10 +494,22 @@ function afterRender() {
   shownScreen = screen;
 }
 function startTutorial() {
-  showTutorial(async () => {
-    state.tutorialVersion = 1;
-    await saveState(state);
-  });
+  const scheduled = new Set(
+    state.schedule
+      .flat()
+      .filter((a) => a.type === 'lift')
+      .map((a) => a.name),
+  );
+  showTutorial(
+    async () => {
+      state.tutorialVersion = 1;
+      await saveState(state);
+    },
+    {
+      native: isNative,
+      hasPlan: state.templates.some((t) => scheduled.has(t.name) && t.exercises.length),
+    },
+  );
 }
 function stepsView() {
   if (!healthEnabled) return '';
@@ -540,16 +553,16 @@ function todayView(stats) {
     allDay.length
       ? `<div class="all-day" aria-label="All-day events">${allDay.map((i) => `<div class="all-day-item ${i.done ? 'is-done' : ''}"><label class="check-hit"><input class="check" type="checkbox" data-task="${esc(i.id)}" ${i.done ? 'checked' : ''} aria-label="${esc(i.name)} done"></label><button class="all-day-open" data-edit-task="${esc(i.id)}">${esc(i.name)}<small>All day</small></button></div>`).join('')}</div>`
       : ''
+  }${
+    timed.length || untimed.length
+      ? ''
+      : `<div class="rest-day" role="note"><span class="grow"><strong>${activitiesOn(state, day).length ? 'Nothing timed yet' : 'Rest day'}</strong><small>Recovery belongs in your plan. Add a task or a workout any time.</small></span><button class="secondary" id="rest-add">＋ Add</button></div>`
   }<section class="timeline" id="timeline" aria-label="Day timeline"><div class="timeline-grid" style="height:${24 * HOUR}px">${Array.from(
     { length: 24 },
     (_, h) => `<div class="hour" style="top:${h * HOUR}px"><span>${h}:00</span></div>`,
   ).join(
     '',
-  )}${nowMin === null ? '' : `<div class="now-line" style="top:${(nowMin / 60) * HOUR}px" aria-label="Now ${fromMinutes(nowMin)}"></div>`}${timed.map(block).join('')}</div></section>${
-    timed.length || untimed.length
-      ? ''
-      : '<p class="empty">A well-earned rest. Recovery belongs in your plan.</p>'
-  }`;
+  )}${nowMin === null ? '' : `<div class="now-line" style="top:${(nowMin / 60) * HOUR}px" aria-label="Now ${fromMinutes(nowMin)}"></div>`}${timed.map(block).join('')}</div></section>`;
 }
 // ── Fit check: one outfit photo a day, and the week's fits on Sunday ──
 const fitCache = new Map(),
@@ -2457,6 +2470,7 @@ function bind() {
   on('add-day-workout', addDayWorkout);
   on('reorder-exercises', reorderEditor);
   on('add-task', () => addChooser());
+  on('rest-add', () => addChooser());
   document
     .querySelectorAll('[data-edit-task]')
     .forEach((b) => (b.onclick = () => taskEditor(b.dataset.editTask)));
