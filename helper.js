@@ -21,6 +21,7 @@ import {
 // The themed launch screen in index.html is already painted: drop the native one.
 hideSplash();
 import { heroView } from './hero-view.js';
+import { STARTER_PLANS, starterSchedule, addStarterTemplates } from './starter-plans.js';
 import { flame } from './flame.js';
 import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
 import { putFit, getFit, removeFit, shrinkPhoto, weekOf, weekCollage } from './fits.js';
@@ -213,6 +214,9 @@ function openEditor(title, html, action, save = 'Save') {
   $('editor-save').disabled = false;
   editorAction = action;
   if (!$('editor').open) $('editor').showModal();
+  // A new sheet always starts at the top, never where the last one was scrolled to.
+  $('editor').scrollTop = 0;
+  $('editor-content').scrollTop = 0;
 }
 $('close-editor').onclick = () => $('editor').close();
 $('editor').addEventListener('close', () => scheduleDeviceRefresh());
@@ -241,7 +245,7 @@ function scheduleRow(activity, index) {
   const duration = esc(String(activity.duration ?? (activity.type === 'run' ? 45 : 60)));
   if (activity.type === 'run')
     return `<div class="schedule-activity run-activity" data-row data-id="${esc(activity.id)}" data-duration="${duration}"><input type="hidden" data-type value="run"><input type="hidden" data-name value="Run"><span class="run-label">Run</span>${timeField(activity, index)}<button type="button" data-remove-activity aria-label="Remove Run">×</button></div>`;
-  return `<div class="schedule-activity" data-row data-id="${esc(activity.id)}" data-duration="${duration}"><label class="sr-only">Activity type</label><select data-type aria-label="${weekdays[index]} activity type">${option('lift', activity.type)}${option('run', activity.type)}</select><input data-name aria-label="${weekdays[index]} activity name" list="plan-names" required maxlength="80" placeholder="Upper, Lower, Full body…" value="${esc(activity.name)}">${timeField(activity, index)}<button type="button" data-remove-activity aria-label="Remove ${esc(activity.name || 'activity')}">×</button></div>`;
+  return `<div class="schedule-activity" data-row data-id="${esc(activity.id)}" data-duration="${duration}"><label class="sr-only">Activity type</label><select data-type aria-label="${weekdays[index]} activity type"><option value="lift" ${activity.type !== 'run' ? 'selected' : ''}>Lift</option><option value="run">Run</option></select><input data-name aria-label="${weekdays[index]} activity name" list="plan-names" required maxlength="80" placeholder="Upper, Lower, Full body…" value="${esc(activity.name)}">${timeField(activity, index)}<button type="button" data-remove-activity aria-label="Remove ${esc(activity.name || 'activity')}">×</button></div>`;
 }
 function scheduleFields() {
   return `<p class="muted">Your split, your way. Name any workout and add as many activities as you need. Lift and run on the same day. Leave a day empty for rest.</p><datalist id="plan-names">${[...new Set([...state.templates.map((t) => t.name), 'Upper', 'Lower', 'Full body', 'Push', 'Pull', 'Legs', 'Easy run', 'Long run'])].map((n) => `<option value="${esc(n)}">`).join('')}</datalist>${weekdays.map((name, i) => `<section class="schedule-day"><h3>${name}</h3><div data-day-activities="${i}">${state.schedule[i].map((a) => scheduleRow(a, i)).join('')}</div><p class="muted rest-label" ${state.schedule[i].length ? 'hidden' : ''}>Rest day</p><button type="button" class="text-button" data-add-activity="${i}">＋ Add lift</button><button type="button" class="text-button" data-add-run="${i}">＋ Add run</button></section>`).join('')}`;
@@ -297,21 +301,91 @@ function readSchedule() {
     })),
   );
 }
+// "Start with a plan": a beginner plan for 2–5 gym days fills the week editor below it.
+let starterDays = null;
+function starterPicker(own) {
+  return `<section class="starter" aria-labelledby="starter-title"><h3 id="starter-title">New to the gym? Start with a plan</h3><p class="muted">Pick how many days a week you can train. You can move days, rename workouts and swap exercises any time.</p><div class="starter-choices" role="group" aria-label="Starter plans">${STARTER_PLANS.map((p) => `<button type="button" class="starter-choice" data-starter="${p.days}" aria-pressed="false" aria-label="${p.days} days a week: ${esc(p.title)}"><b>${p.days}</b><span>days<small>${esc(p.title)}</small></span></button>`).join('')}${own ? '<button type="button" class="starter-choice starter-own" data-starter="own" aria-pressed="false"><span>I’ll build my own</span></button>' : ''}</div><p class="muted starter-note" id="starter-note" aria-live="polite"></p></section>`;
+}
+function bindStarter(original) {
+  starterDays = null;
+  const section = $('editor-content').querySelector('.starter');
+  section.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-starter]');
+    if (!choice) return;
+    const own = choice.dataset.starter === 'own';
+    starterDays = own ? null : Number(choice.dataset.starter);
+    // Runs already in the week stay; the plan replaces only the lifting days.
+    const week = own
+      ? original
+      : starterSchedule(starterDays).map((day, i) => [
+          ...day,
+          ...original[i].filter((a) => a.type === 'run'),
+        ]);
+    week.forEach((activities, i) => {
+      const list = $('editor-content').querySelector(`[data-day-activities="${i}"]`);
+      list.innerHTML = activities.map((a) => scheduleRow(a, i)).join('');
+      list.parentElement.querySelector('.rest-label').hidden = activities.length > 0;
+    });
+    section
+      .querySelectorAll('[data-starter]')
+      .forEach((b) => b.setAttribute('aria-pressed', String(b === choice)));
+    const plan = STARTER_PLANS.find((p) => p.days === starterDays);
+    $('starter-note').textContent = plan
+      ? `${plan.note} Your week is filled in below. Change any day you like.`
+      : 'Your week is yours to build below.';
+  });
+}
 function setup() {
   openEditor(
     'Your week, your way',
-    scheduleFields(),
+    starterPicker(true) + scheduleFields(),
     () => {
       state.schedule = readSchedule();
       if (state.schedule.flat().some((a) => !a.name))
         throw new Error('Name each activity or remove its row.');
+      if (starterDays)
+        addStarterTemplates(
+          state,
+          starterDays,
+          state.schedule.flat().map((a) => a.name),
+        );
       state.start = dateKey();
       state.onboarded = true;
     },
     'Let’s go',
   );
   bindSchedule();
+  bindStarter(structuredClone(state.schedule));
 }
+function starterFromWorkouts() {
+  openEditor(
+    'Start with a plan',
+    starterPicker(false) +
+      scheduleFields() +
+      '<p class="muted">This replaces the lifting in your weekly schedule from today; your runs stay. Past days and your history stay as they are. A saved plan with the same name keeps its own exercises.</p>',
+    () => {
+      if (!starterDays) throw new Error('Pick 2, 3, 4 or 5 days first.');
+      const next = readSchedule();
+      if (next.flat().some((a) => !a.name))
+        throw new Error('Name each activity or remove its row.');
+      changeWeeklySchedule(state, next);
+      const added = addStarterTemplates(
+        state,
+        starterDays,
+        next.flat().map((a) => a.name),
+      );
+      toast(
+        added.length
+          ? `Added ${added.length} ${added.length === 1 ? 'plan' : 'plans'}: ${added.join(', ')}.`
+          : 'Your week is set. Your saved plans kept their exercises.',
+      );
+    },
+    'Use this plan',
+  );
+  bindSchedule();
+  bindStarter(structuredClone(state.schedule));
+}
+
 function navIcon(id) {
   const paths = {
     today: 'M5 4h14v16H5z M8 2v4 M16 2v4 M5 9h14 M8 13h3 M8 16h6',
@@ -1014,7 +1088,7 @@ function routinesView() {
             '',
           )}</div><p id="no-plans-found" class="empty" hidden>No matching plans. Try another name.</p>`
       : '<p class="empty">No plans yet. Build one, or paste a workout from Notes.</p>'
-  }<p class="list-label">ADD A PLAN</p><div class="quick-add"><button class="secondary" id="add-plan">＋ Build a plan</button><button class="secondary" id="notes-plan">Import a note file</button></div>`;
+  }<p class="list-label">ADD A PLAN</p><div class="quick-add"><button class="secondary" id="starter-plan">Start with a beginner plan</button><button class="secondary" id="add-plan">＋ Build a plan</button><button class="secondary" id="notes-plan">Import a note file</button></div>`;
 }
 function historyView() {
   return `<div class="history-filters" role="group" aria-label="Filter history">${[
@@ -1658,11 +1732,16 @@ function swapEditor(index) {
       ...Object.values(state.sessions).flatMap((s) => (s.exercises ?? []).map((e) => e.name)),
     ]),
   ]
-    .filter((n) => n.trim().toLowerCase() !== exercise.name.trim().toLowerCase())
+    .filter(
+      (n) =>
+        ![exercise.name, exercise.alt ?? '']
+          .map((x) => x.trim().toLowerCase())
+          .includes(n.trim().toLowerCase()),
+    )
     .sort((a, b) => a.localeCompare(b));
   openEditor(
     'Swap exercise',
-    `<p class="muted">Instead of ${esc(exercise.name)} · ${fmt(day)}</p><label for="swap-search">Find a saved exercise</label><input id="swap-search" type="search" placeholder="Search exercises…" autocomplete="off"><div class="swap-choices" aria-label="Your saved exercises">${names.map((n) => `<button type="button" class="secondary" data-swap-choice="${esc(n)}">${esc(n)}</button>`).join('')}</div><label for="swap-name">Or type another exercise</label><input id="swap-name" name="name" list="swap-exercises" required maxlength="150" placeholder="Dumbbell shoulder press" autocomplete="off"><datalist id="swap-exercises">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><p class="muted">Previous results fill in automatically. New exercises start fresh.</p>${exercise.sets.some((s) => s.done) ? '<p class="muted">This replaces the sets already checked for this exercise.</p>' : ''}<label class="repeat-workout"><input type="checkbox" name="permanent"> Also replace it in my saved routine</label><p class="muted">Leave unchecked for this day only. Other workouts and past results stay as they are.</p>`,
+    `<p class="muted">Instead of ${esc(exercise.name)} · ${fmt(day)}</p>${exercise.alt ? `<p class="list-label swap-suggested-label">SUGGESTED SWAP</p><button type="button" class="swap-suggested" data-swap-choice="${esc(exercise.alt)}" aria-pressed="false"><b>${esc(exercise.alt)}</b><small>Works the same muscles</small></button>` : ''}<label for="swap-search">Find a saved exercise</label><input id="swap-search" type="search" placeholder="Search exercises…" autocomplete="off"><div class="swap-choices" aria-label="Your saved exercises">${names.map((n) => `<button type="button" class="secondary" data-swap-choice="${esc(n)}">${esc(n)}</button>`).join('')}</div><label for="swap-name">Or type another exercise</label><input id="swap-name" name="name" list="swap-exercises" required maxlength="150" placeholder="Dumbbell shoulder press" autocomplete="off"><datalist id="swap-exercises">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><p class="muted">Previous results fill in automatically. New exercises start fresh.</p>${exercise.sets.some((s) => s.done) ? '<p class="muted">This replaces the sets already checked for this exercise.</p>' : ''}<label class="repeat-workout"><input type="checkbox" name="permanent"> Also replace it in my saved routine</label><p class="muted">Leave unchecked for this day only. Other workouts and past results stay as they are.</p>`,
     (form) => {
       swapExercise(state, session, index, form.get('name'), form.has('permanent'));
       syncNewPlan(session);
@@ -1672,7 +1751,7 @@ function swapEditor(index) {
   $('swap-search').oninput = () => {
     const q = $('swap-search').value.trim().toLowerCase();
     document
-      .querySelectorAll('[data-swap-choice]')
+      .querySelectorAll('.swap-choices [data-swap-choice]')
       .forEach((b) => (b.hidden = !b.dataset.swapChoice.toLowerCase().includes(q)));
   };
   document.querySelectorAll('[data-swap-choice]').forEach(
@@ -2412,6 +2491,7 @@ function bind() {
         window.scrollTo(0, 0);
       }),
   );
+  on('starter-plan', starterFromWorkouts);
   on('edit-schedule', () => {
     openEditor(
       'Your weekly schedule',
