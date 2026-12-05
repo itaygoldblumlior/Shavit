@@ -5047,3 +5047,146 @@ button.demo-fit.empty {
   margin: 0;
   padding: 0 14px;
 }
+/* How to (howto.js): an exercise's steps, photos, muscles and a starting-weight guide. */
+dialog.howto {
+  width: min(96vw, 520px);
+  max-height: 92vh;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 0;
+  overflow: hidden;
+}
+dialog.howto::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.howto-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 8px 20px;
+}
+.howto-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.howto-body {
+  max-height: calc(92vh - 70px);
+  overflow-y: auto;
+  padding: 4px 20px 22px;
+}
+.howto-body h3 {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+.howto-match {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.howto-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.howto-photos figure {
+  margin: 0;
+}
+.howto-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.howto-photos figcaption {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+.howto-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 6px;
+}
+.howto-tags span {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.howto-muscles {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.howto-steps,
+.howto-guide ol,
+.howto-watch ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.howto-steps li,
+.howto-guide li,
+.howto-watch li {
+  margin-bottom: 6px;
+}
+.howto-watch,
+.howto-guide {
+  margin-top: 16px;
+  padding: 2px 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.howto-guide {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+}
+.howto-credit {
+  margin: 16px 0 0;
+  font-size: 11px;
+}
+.howto-results {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.howto-results .list-row {
+  display: grid;
+  text-align: left;
+}
+.howto-results small {
+  color: var(--muted);
+}
+.ex-row .howto-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 14px;
+}
+.gym-basics details {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.gym-basics summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.gym-basics details p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}

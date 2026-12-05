@@ -7,3 +7,4 @@ release-artifacts/
 package-lock.json
 app-store/
 public/themes.css
+public/exercises/
