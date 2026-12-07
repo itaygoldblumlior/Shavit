@@ -3020,6 +3020,31 @@ textarea:focus-visible {
   border-radius: 50%;
   background: var(--now);
 }
+.slot.lifted {
+  z-index: 6;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--bg) 60%, transparent);
+  scale: 1.02;
+  cursor: grabbing;
+}
+.slot.lifted.to-day {
+  opacity: 0.8;
+  scale: 0.96;
+  outline: 2px dashed var(--blue);
+  outline-offset: 2px;
+}
+[data-day].drop-target {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+}
+body.dragging-workout {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body.dragging-workout .timeline {
+  touch-action: none;
+}
 .slot {
   position: absolute;
   margin-top: 2px;

@@ -101,6 +101,8 @@ import {
   CARDIO_MACHINES,
   removeWorkoutFromDay,
   removeWorkoutEveryWeek,
+  retimeWorkoutEveryWeek,
+  moveWorkoutEveryWeek,
 } from './helper-model.js';
 import { loadState, saveState, isNative } from './helper-store.js';
 import {
@@ -881,50 +883,227 @@ function activityTimeEditor(id) {
   $('move-from-time').onclick = () => moveWorkoutEditor(id);
   $('remove-from-time').onclick = () => removeWorkoutEditor(id);
 }
-// Press and hold a workout on the timeline (about half a second, without moving) to remove it.
+// Press and hold a workout on the timeline (about half a second, without moving): it lifts up.
+// Drag it up or down to a new time, or onto a day in the week strip to move it there.
+// Let go without dragging and the Remove sheet opens, as before.
 // Listens on the document, so a re-render in the middle of the press doesn't lose it.
 // The click that ends a press-and-hold is skipped; the next press clears the flag.
 let longPressFired = false;
 {
+  const SNAP = 15;
   let timer = null,
-    x = 0,
-    y = 0;
+    press = null, // { id, x, y, type }
+    drag = null; // { id, slot, box, start, length, y0, scroll0, minutes, target, moved, raf }
   const cancel = () => {
     clearTimeout(timer);
     timer = null;
   };
-  const fire = (id) => {
+  const movable = (id) => day >= dateKey() && !state.sessions[sessionKey(day, id)]?.completed;
+  const lift = (id) => {
     longPressFired = true;
     tapFeel();
-    removeWorkoutEditor(id);
+    const button = document.querySelector(`[data-open-activity="${CSS.escape(id)}"]`),
+      slot = button?.closest('.slot'),
+      item = timelineFor(state, day).timed.find((t) => t.kind === 'activity' && t.id === id);
+    if (!slot || !item || !movable(id)) {
+      press = null;
+      return removeWorkoutEditor(id);
+    }
+    drag = {
+      id,
+      slot,
+      box: $('timeline'),
+      start: item.start,
+      length: item.end - item.start,
+      y0: press.y,
+      scroll0: $('timeline').scrollTop,
+      minutes: item.start,
+      target: null,
+      moved: false,
+      raf: 0,
+      lastY: press.y,
+    };
+    slot.classList.add('lifted');
+    document.body.classList.add('dragging-workout');
+  };
+  const label = () => {
+    const small = drag.slot.querySelector('small');
+    if (!small) return;
+    small.textContent = drag.target
+      ? `Move to ${weekdays[localDate(drag.target).getDay()].slice(0, 3)} ${fmt(drag.target)}`
+      : `${fromMinutes(drag.minutes)} – ${fromMinutes((drag.minutes + drag.length) % 1440)}`;
+  };
+  const follow = (clientX, clientY) => {
+    drag.lastY = clientY;
+    // Over a day in the week strip? That day is the target; the time stays.
+    const over = document.elementFromPoint(clientX, clientY)?.closest?.('[data-day]');
+    const target =
+      over && over.dataset.day !== day && over.dataset.day >= dateKey() ? over.dataset.day : null;
+    document
+      .querySelectorAll('[data-day].drop-target')
+      .forEach((d) => d.classList.remove('drop-target'));
+    if (target) over.classList.add('drop-target');
+    drag.target = target;
+    drag.slot.classList.toggle('to-day', !!target);
+    const dy = clientY - drag.y0 + (drag.box.scrollTop - drag.scroll0),
+      raw = drag.start + (dy / HOUR) * 60,
+      minutes = Math.min(
+        Math.max(Math.round(raw / SNAP) * SNAP, 0),
+        24 * 60 - Math.max(drag.length, SNAP),
+      );
+    // Over a day, the block waits where it was (the timeline would clip it), saying where it goes.
+    if (target) drag.slot.style.transform = '';
+    else {
+      drag.slot.style.transform = `translateY(${((minutes - drag.start) / 60) * HOUR}px)`;
+      if (minutes !== drag.minutes) tapFeel();
+      drag.minutes = minutes;
+    }
+    label();
+  };
+  // Near the top or bottom of the timeline, keep scrolling while the finger rests there.
+  const edgeScroll = () => {
+    if (!drag) return;
+    const r = drag.box.getBoundingClientRect(),
+      edge = 48;
+    let step = 0;
+    if (drag.lastY < r.top + edge && drag.lastY > r.top - 4) step = -8;
+    else if (drag.lastY > r.bottom - edge) step = 8;
+    if (step && !drag.target) {
+      drag.box.scrollTop += step;
+      follow(press.x, drag.lastY);
+    }
+    drag.raf = requestAnimationFrame(edgeScroll);
+  };
+  const drop = () => {
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    document.body.classList.remove('dragging-workout');
+    document
+      .querySelectorAll('[data-day].drop-target')
+      .forEach((x) => x.classList.remove('drop-target'));
+    if (!d.moved) {
+      d.slot.classList.remove('lifted');
+      d.slot.style.transform = '';
+      return removeWorkoutEditor(d.id);
+    }
+    if (d.target) return placeWorkout(d.id, { to: d.target });
+    if (d.minutes === d.start) {
+      d.slot.classList.remove('lifted');
+      d.slot.style.transform = '';
+      return;
+    }
+    placeWorkout(d.id, { time: fromMinutes(d.minutes) });
   };
   document.addEventListener('pointerdown', (e) => {
     const button = e.target.closest?.('[data-open-activity]');
     longPressFired = false;
     if (!button || e.button !== 0) return;
-    const id = button.dataset.openActivity;
-    x = e.clientX;
-    y = e.clientY;
+    press = { id: button.dataset.openActivity, x: e.clientX, y: e.clientY, type: e.pointerType };
     cancel();
     timer = setTimeout(() => {
       timer = null;
-      fire(id);
+      lift(press.id);
     }, 500);
   });
   document.addEventListener('pointermove', (e) => {
-    if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 8) cancel();
+    if (timer && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) cancel();
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - press.x, e.clientY - drag.y0) < 6) return;
+    press.x = e.clientX;
+    drag.moved = true;
+    if (!drag.raf) drag.raf = requestAnimationFrame(edgeScroll);
+    follow(e.clientX, e.clientY);
   });
-  document.addEventListener('pointerup', cancel);
-  document.addEventListener('pointercancel', cancel);
-  // Right-click on a computer, and the system's own long-press menu, open the same sheet.
+  // While a workout is lifted the page must not scroll under the finger (iPhone).
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (drag) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener('pointerup', () => {
+    cancel();
+    if (drag) drop();
+  });
+  document.addEventListener('pointercancel', () => {
+    cancel();
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    cancelAnimationFrame(d.raf);
+    document.body.classList.remove('dragging-workout');
+    render();
+  });
+  // Right-click on a computer opens the Remove sheet. On a phone the system's own long-press
+  // menu is blocked, since holding is how a workout is picked up.
   document.addEventListener('contextmenu', (e) => {
     const button = e.target.closest?.('[data-open-activity]');
     if (!button) return;
     e.preventDefault();
-    if (longPressFired) return;
+    if (longPressFired || drag || press?.type === 'touch') return;
     cancel();
-    fire(button.dataset.openActivity);
+    longPressFired = true;
+    removeWorkoutEditor(button.dataset.openActivity);
   });
+}
+// After a drag: a new time, or another day. A weekly workout asks: just this day, or every week?
+function placeWorkout(id, { time, to }) {
+  const a = activitiesOn(state, day).find((x) => x.id === id);
+  if (!a) return render();
+  const weekday = localDate(day).getDay(),
+    weekly = state.schedule[weekday].some((x) => x.id === id),
+    duration = activityTime(state, a)?.duration ?? 60,
+    toName = to && weekdays[localDate(to).getDay()],
+    sameWeekday = to && localDate(to).getDay() === weekday;
+  const apply = async (everyWeek) => {
+    const before = {
+      schedule: structuredClone(state.schedule),
+      dayPlans: structuredClone(state.dayPlans),
+      sessions: structuredClone(state.sessions),
+    };
+    if (to) {
+      if (everyWeek) moveWorkoutEveryWeek(state, day, id, to);
+      else moveWorkout(state, day, to, id);
+    } else if (everyWeek) retimeWorkoutEveryWeek(state, day, id, time);
+    else setActivityTime(id, time, duration, true);
+    await persist();
+    render();
+    toast(
+      to
+        ? `${a.name} moved to ${everyWeek ? `every ${toName}` : fmt(to)}.`
+        : `${a.name} at ${time}${everyWeek ? ` every ${weekdays[weekday]}` : ` on ${fmt(day)}`}.`,
+      async () => {
+        Object.assign(state, before);
+        await persist();
+        render();
+      },
+    );
+  };
+  if (!weekly || sameWeekday) {
+    apply(false).catch((e) => {
+      render();
+      toast(e.message);
+    });
+    return;
+  }
+  openEditor(
+    to ? `Move ${a.name} to ${toName}?` : `${a.name} at ${time}?`,
+    `<p class="muted">It’s on your schedule every ${weekdays[weekday]}. Your history stays as it is.</p><button type="button" class="secondary" id="place-every-week">${to ? `Every ${toName} from now on` : `Every ${weekdays[weekday]} from now on`}</button>`,
+    () => apply(false),
+    to ? 'Just this week' : `Just ${fmt(day)}`,
+  );
+  // Closing the sheet without choosing puts the workout back.
+  $('editor').addEventListener('close', () => render(), { once: true });
+  $('place-every-week').onclick = async () => {
+    try {
+      await apply(true);
+      $('editor').close();
+    } catch (e) {
+      $('editor-error').textContent = e.message;
+    }
+  };
 }
 function removeWorkoutEditor(id) {
   const a = activitiesOn(state, day).find((x) => x.id === id);
@@ -1474,7 +1653,7 @@ function spaceDetailView(screen) {
     return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p><button class="secondary" id="fit-reminder">${state.fitReminder ? 'Turn off' : 'Enable'} 8:30 fit check reminder</button><p class="muted">A gentle morning nudge to snap what you’re wearing. Skip any day you like.</p></section>`;
   if (screen === 'backup')
     return `${back}<section class="card"><h2>Backup</h2><p class="muted">Shavit has no account and no cloud, so a backup file is how you keep your plans and workouts safe, for example before changing phones.${state.lastBackup ? ` Last exported ${ago(state.lastBackup)}.` : ''}</p><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup / workout file</button></section>`;
-  return `${back}<section class="card"><h2>Help & tour</h2><button id="tutorial" class="secondary">Show me the basics</button><details class="patch-notes"><summary>What’s new · 7 December</summary><ul><li>Gym + running plans (2+2, 3+2, 3+3, 4+3) with easy runs, intervals and a long run, each with a treadmill or StairMaster swap.</li><li>Every starter plan fits the days you can train and the time you like. Hard days are kept apart, with rest in between.</li><li>Press and hold a workout on your day to remove it, just that day or every week.</li><li>This week counts two workouts on one day as one mark (like 1/2).</li></ul></details><details class="patch-notes"><summary>5 December</summary><ul><li>How to: tap How to on any exercise for steps, photos, the muscles it works and a starting-weight guide.</li><li>Gym basics, right below.</li><li>Start with a beginner plan for 2 to 5 days a week, with a suggested swap for every exercise.</li><li>Cardio on the treadmill or StairMaster.</li><li>Fit check: a photo of your outfit each day and your week in fits.</li></ul></details><details class="patch-notes"><summary>Earlier · 29 November</summary><ul><li>Log a run from a Strava screenshot: your iPhone reads it, you check and save.</li><li>Run results: distance, time and pace, extra runs and run goals.</li><li>Workouts: This week card, a plan screen with drag and swipe, and an exercise progress list.</li><li>Calendar sync is one-way: Shavit only reads your calendar.</li><li>A streak fire next to Shavit’s face.</li><li>A calmer Your space.</li></ul></details><p><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></p></section>${gymBasicsView()}<p class="muted space-foot">Exercise how-tos and photos come from free-exercise-db, a public-domain library that ships inside Shavit.</p>`;
+  return `${back}<section class="card"><h2>Help & tour</h2><button id="tutorial" class="secondary">Show me the basics</button><details class="patch-notes"><summary>What’s new · 7 December</summary><ul><li>Gym + running plans (2+2, 3+2, 3+3, 4+3) with easy runs, intervals and a long run, each with a treadmill or StairMaster swap.</li><li>Every starter plan fits the days you can train and the time you like. Hard days are kept apart, with rest in between.</li><li>Press and hold a workout on your day, then drag it to a new time or onto another day in the week strip. Let go without dragging to remove it. Each time: just that day, or every week.</li><li>This week counts two workouts on one day as one mark (like 1/2).</li></ul></details><details class="patch-notes"><summary>5 December</summary><ul><li>How to: tap How to on any exercise for steps, photos, the muscles it works and a starting-weight guide.</li><li>Gym basics, right below.</li><li>Start with a beginner plan for 2 to 5 days a week, with a suggested swap for every exercise.</li><li>Cardio on the treadmill or StairMaster.</li><li>Fit check: a photo of your outfit each day and your week in fits.</li></ul></details><details class="patch-notes"><summary>Earlier · 29 November</summary><ul><li>Log a run from a Strava screenshot: your iPhone reads it, you check and save.</li><li>Run results: distance, time and pace, extra runs and run goals.</li><li>Workouts: This week card, a plan screen with drag and swipe, and an exercise progress list.</li><li>Calendar sync is one-way: Shavit only reads your calendar.</li><li>A streak fire next to Shavit’s face.</li><li>A calmer Your space.</li></ul></details><p><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></p></section>${gymBasicsView()}<p class="muted space-foot">Exercise how-tos and photos come from free-exercise-db, a public-domain library that ships inside Shavit.</p>`;
 }
 function suggestedTime() {
   if (day !== dateKey()) return '09:00';

@@ -966,3 +966,57 @@ export function removeWorkoutEveryWeek(state, date, activityId, from = dateKey()
       delete state.sessions[sessionKey(key, activityId)];
     }
 }
+
+// Changes a weekly workout's time on its weekday, from `date` on (or today, if later).
+// `date` itself always gets the new time.
+export function retimeWorkoutEveryWeek(state, date, activityId, time, from = dateKey()) {
+  if (toMinutes(time) === null) throw new Error('Choose a time.');
+  const weekday = localDate(date).getDay();
+  if (!state.schedule[weekday].some((a) => a.id === activityId))
+    throw new Error('This workout is only on this day.');
+  const start = date > from ? date : from;
+  const next = structuredClone(state.schedule);
+  next[weekday].find((a) => a.id === activityId).time = time;
+  changeWeeklySchedule(state, next, start);
+  if (date < start) {
+    state.dayPlans[date] = structuredClone(activitiesOn(state, date));
+    const a = state.dayPlans[date].find((a) => a.id === activityId);
+    if (a) a.time = time;
+  }
+}
+
+// Moves a weekly workout to another weekday, every week from the earlier of the two dates on
+// (never before today). An unfinished session on `date` comes along to `to`.
+export function moveWorkoutEveryWeek(state, date, activityId, to, from = dateKey()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(to) || dateKey(localDate(to)) !== to || to < from)
+    throw new Error('Choose today or a future date.');
+  const fromDay = localDate(date).getDay(),
+    toDay = localDate(to).getDay();
+  if (fromDay === toDay) throw new Error('Choose a different day.');
+  const activity = state.schedule[fromDay].find((a) => a.id === activityId);
+  if (!activity) throw new Error('This workout is only on this day.');
+  const session = state.sessions[sessionKey(date, activityId)];
+  if (session?.completed) throw new Error('Completed workouts stay in your history.');
+  if (state.schedule[toDay].length >= 10) throw new Error('That day already has 10 activities.');
+  const earlier = date < to ? date : to,
+    start = earlier > from ? earlier : from;
+  // Finished copies on the old weekday stay where they are.
+  const kept = Object.entries(state.dayPlans).filter(
+    ([key, list]) =>
+      key >= start &&
+      list.some((a) => a.id === activityId) &&
+      state.sessions[sessionKey(key, activityId)]?.completed,
+  );
+  const next = structuredClone(state.schedule);
+  next[fromDay] = next[fromDay].filter((a) => a.id !== activityId);
+  const moving = structuredClone(activity);
+  if (next[toDay].some((a) => a.id === moving.id)) moving.id = uid();
+  next[toDay].push(moving);
+  changeWeeklySchedule(state, next, start);
+  for (const [key, list] of kept) state.dayPlans[key] = list;
+  if (session) {
+    delete state.sessions[sessionKey(date, activityId)];
+    state.sessions[sessionKey(to, moving.id)] = { ...session, date: to, activityId: moving.id };
+  }
+  return moving;
+}
