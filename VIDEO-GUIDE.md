@@ -16,7 +16,9 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
    - Fix anything below 8 and render again.
    - Only send it when every score is 8 or more, and show Itay the scores.
 6. **Change only what was asked.** When Itay asks for a change, lock every other shot.
-7. **Sound last, and real.** Itay downloads music and sound effects (Pixabay, Mixkit). The cloud computer can't reach those sites. No synthesized sound. Cut to the track's real BPM.
+7. **Sound** (Itay, 8 Dec 2026):
+   - **Default: no sound in the file.** Cut to a 120 BPM grid; Itay adds a trending sound in TikTok or Instagram when he posts (Buffer reminder mode).
+   - **Special videos** (like the overview): Itay sends music and sound effects he downloaded (Pixabay, Mixkit). The cloud computer can't reach those sites. Mix them in last and cut to the track's real BPM. Never synthesized sound.
 8. **Be honest.** Label what was checked (**verified**, and how) and what wasn't (**not verified**), as CLAUDE.md says.
 
 ## Style guide
@@ -26,13 +28,23 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 - 1080×1920 (9:16), 30 fps, English. About 20–25 s unless Itay says otherwise.
 - H.264, CRF 17, preset veryfast.
 
-**Colours** (the app's Midnight theme)
+**Looks: rotate through the app's three themes** (Itay, 8 Dec 2026)
 
-- Background: navy `#0c1526`, panels `#152239`, lines `#263650`
-- Text: `#edf2fc`; quiet text `#91a2bd`
-- Accent: Shavit blue `#86b9ff`, **one accent word per headline**.
-- Done: mint `#6cd7ba`, only for ✓.
-- Fire: `#ff9a3c` / `#ffd36a`
+- Mon = Midnight, Wed = Paper, Fri = Night.
+- The whole video, ending included, stays in its look. The overview is Midnight.
+- Values come from `public/themes.css`, where each theme maps the same `--c-*` tokens:
+
+|                                | Midnight  | Paper     | Night     |
+| ------------------------------ | --------- | --------- | --------- |
+| Background                     | `#0c1526` | `#efe7d6` | `#08090a` |
+| Panels                         | `#152239` | `#fffaf0` | `#17191d` |
+| Text                           | `#edf2fc` | `#8f3511` | `#eaff9e` |
+| Quiet text                     | `#91a2bd` | `#6b6457` | `#9a9ea6` |
+| Accent (one word per headline) | `#86b9ff` | `#b9481a` | `#d4ff3a` |
+| Done ✓                         | `#6cd7ba` | `#b9481a` | `#d4ff3a` |
+
+- Capture the app in the same look as the video (pick the theme in More → Look before capturing).
+- The fire keeps its own colours (`#ff9a3c` / `#ffd36a`) in every look.
 - No neon glow, no glowing phone in a dark room, no purple gradients.
 
 **Type**
@@ -48,6 +60,13 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 - **Cut on the beat:** at 120 BPM, a beat is 0.5 s. A new thing every 1–2 beats, and no shot longer than 4 s.
 - **One hero moment.** Everything builds to it, with a camera punch-in. In the overview it's the fire.
 - **Animated things are really animated.** The fire is drawn fresh every frame (it flickers, sways and throws embers), not an icon that moves around.
+
+**Ending: always the overview's ending** (Itay, 8 Dec 2026)
+
+- A closing line in the headline font, about 1.5 s. The overview uses "Your week, your way."; another video can use its own short line.
+- Then the Shavit face draws itself, then "shavit." (serif), then "Coming soon to iPhone · @shavitapp".
+- About 3 s in all, in the video's look.
+- This replaces the old end card ("Your cool friend, every day." / shavitcoolfriend.com).
 
 **Layout**
 
