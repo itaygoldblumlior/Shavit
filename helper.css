@@ -3090,13 +3090,25 @@ textarea:focus-visible {
 
 .slot-workout.short .slot-open {
   display: flex;
+  flex-direction: row;
   align-items: baseline;
   gap: 8px;
   padding-top: 8px;
 }
 .slot-workout.short .slot-open strong {
   display: inline;
+  flex: none;
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 15px;
+}
+.slot-workout.short .slot-open small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .day-summary .schedule-caption {
   text-align: center;
@@ -4882,10 +4894,81 @@ button.demo-fit.empty {
   border-color: var(--blue);
   background: color-mix(in srgb, var(--blue) 14%, transparent);
 }
+.starter-choices.hybrid .starter-choice {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.starter-choice small {
+  overflow-wrap: normal;
+}
 .starter-own {
   grid-column: 1 / -1;
   justify-content: center;
+  width: 100%;
   min-height: 44px;
+  margin-top: 8px;
+}
+.starter .list-label {
+  margin: 12px 0 6px;
+}
+.starter-choice b:has(+ span) {
+  white-space: nowrap;
+}
+.starter-fit {
+  margin-top: 14px;
+}
+.fit-label {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.free-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.train-when {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.free-days button,
+.train-when button {
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+.free-days button[aria-pressed='true'],
+.train-when button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  font-weight: 600;
+}
+.starter-note.warn {
+  color: var(--c-eda6af);
+}
+.run-guide {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+}
+.run-guide p {
+  margin: 0;
+  line-height: 1.45;
+}
+.run-guide p + p {
+  margin-top: 6px;
 }
 .starter-note:empty {
   display: none;

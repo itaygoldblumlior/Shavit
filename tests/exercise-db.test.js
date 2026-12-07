@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { ALIASES, matchExercise, searchExercises, tokens } from '../exercise-db.js';
-import { starterExercises, STARTER_PLANS } from '../starter-plans.js';
+import { starterExercises, STARTER_PLANS, liftNames } from '../starter-plans.js';
 
 const library = JSON.parse(
   readFileSync(new URL('../public/exercises/exercises.json', import.meta.url)),
@@ -26,7 +26,7 @@ test('every alias points at a real library exercise', () => {
 test('every starter-plan exercise and its swap has a how-to', () => {
   const names = new Set();
   for (const plan of STARTER_PLANS)
-    for (const w of Object.values(plan.week))
+    for (const w of liftNames(plan))
       for (const e of starterExercises(w)) names.add(e.name).add(e.alt);
   for (const name of names) assert.ok(matchExercise(name, library), name);
 });
