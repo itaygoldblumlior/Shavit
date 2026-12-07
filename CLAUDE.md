@@ -17,6 +17,7 @@ These rules come from Itay (the owner) and apply to every session, every message
 
 ## Project basics
 
+- **Videos:** every Shavit video is made like the overview video. Follow `VIDEO-GUIDE.md` (storyboard approved first, real captures with demo data, scoring until every score is 8+, real sound last).
 - Product, users, principles and roadmap: see the PRD (Claude Docs, "Shavit — Product Requirements (PRD)").
 - Native-first: Shavit is an iPhone app (Capacitor) that also has a web version, not the other way round.
 - Data is local-only (IndexedDB on web, Capacitor Preferences in the app). No accounts. Never commit backups, workout notes, certificates or credentials.

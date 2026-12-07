@@ -22,3 +22,9 @@ playwright-report/
 
 # Social images (demo data only), made by npm run social:shots
 social-out/
+video/**/cap/
+video/**/stills/
+video/**/*.mp4
+video/**/*.jpg
+video/**/page.html
+video/**/parts.txt
