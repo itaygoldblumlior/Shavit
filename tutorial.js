@@ -11,7 +11,7 @@ export function showTutorial(onDone, { native = false, hasPlan = false } = {}) {
     ],
     [
       'Your week, your way.',
-      'Your weekly schedule holds your lifts, runs and cardio. Change it any time, or move one workout for just this week from its ⋯ button.',
+      'Your weekly schedule holds your lifts, runs and cardio. Change it any time, or press and hold a workout to drag it to another time or day.',
       'More → Weekly schedule',
       'Rest days are part of the plan. They never break your streak.',
     ],
