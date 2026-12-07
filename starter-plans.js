@@ -148,7 +148,7 @@ export const STARTER_PLANS = [
     days: 4,
     lifts: 2,
     runs: 2,
-    title: 'Full body + easy runs',
+    title: 'Full body',
     note: 'Two full-body workouts and two easy runs.',
     sessions: [
       L('Full body A', 'full'),
@@ -163,7 +163,7 @@ export const STARTER_PLANS = [
     days: 5,
     lifts: 3,
     runs: 2,
-    title: 'Full body + easy runs',
+    title: 'Full body',
     note: 'Three full-body workouts and two easy runs.',
     sessions: [
       L('Full body A', 'full'),
@@ -179,7 +179,7 @@ export const STARTER_PLANS = [
     days: 6,
     lifts: 3,
     runs: 3,
-    title: 'Lower, upper, full body + 3 runs',
+    title: 'Lower, upper, full body',
     note: 'Three lifts, two easy runs and one interval session.',
     sessions: [
       L('Lower A', 'lower'),
@@ -196,7 +196,7 @@ export const STARTER_PLANS = [
     days: 6,
     lifts: 4,
     runs: 3,
-    title: 'Upper and lower + 3 runs',
+    title: 'Upper and lower',
     note: 'For keen hybrids: four lifts and three runs.',
     sessions: [
       L('Lower A', 'lower'),

@@ -4557,6 +4557,17 @@ button.rest-info {
 .fit-card h3 {
   margin: 0;
   font-size: 15px;
+  white-space: nowrap;
+}
+.fit-card .grow {
+  min-width: 0;
+}
+.fit-card .fit-change {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 600;
+  vertical-align: baseline;
 }
 .fit-card .muted {
   margin: 1px 0 0;
@@ -4894,7 +4905,7 @@ button.demo-fit.empty {
   border-color: var(--blue);
   background: color-mix(in srgb, var(--blue) 14%, transparent);
 }
-.starter-choices.hybrid .starter-choice {
+.starter-choices .starter-choice {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
@@ -5294,9 +5305,9 @@ dialog.howto::backdrop {
   margin: 8px 0;
 }
 .fit-avoid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
   margin: 10px 0 0;
   padding: 0;
   border: 0;
@@ -5309,6 +5320,7 @@ dialog.howto::backdrop {
 }
 .fit-avoid label {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   font-size: 14px;
@@ -5327,18 +5339,9 @@ dialog.howto::backdrop {
   min-width: 0;
   text-overflow: ellipsis;
 }
-.fit-avoid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 .fit-avoid label {
   min-height: 40px;
   margin: 0;
-}
-@media (max-width: 380px) {
-  .fit-avoid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .fit-avoid input {
   flex: none;
