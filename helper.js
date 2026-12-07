@@ -22,7 +22,14 @@ import {
 // The themed launch screen in index.html is already painted: drop the native one.
 hideSplash();
 import { heroView } from './hero-view.js';
-import { STARTER_PLANS, starterSchedule, addStarterTemplates } from './starter-plans.js';
+import {
+  STARTER_PLANS,
+  starterPlan,
+  starterSchedule,
+  addStarterTemplates,
+  minDays,
+  runGuide,
+} from './starter-plans.js';
 import {
   buildProgram,
   saveProgram,
@@ -258,7 +265,7 @@ const timeField = (activity, index) =>
 function scheduleRow(activity, index) {
   const duration = esc(String(activity.duration ?? (activity.type === 'run' ? 45 : 60)));
   if (activity.type === 'run')
-    return `<div class="schedule-activity run-activity" data-row data-id="${esc(activity.id)}" data-duration="${duration}"><input type="hidden" data-type value="run"><input type="hidden" data-name value="Run"><span class="run-label">Run</span>${timeField(activity, index)}<button type="button" data-remove-activity aria-label="Remove Run">×</button></div>`;
+    return `<div class="schedule-activity run-activity" data-row data-id="${esc(activity.id)}" data-duration="${duration}"><input type="hidden" data-type value="run"><input type="hidden" data-name value="${esc(activity.name || 'Run')}"><span class="run-label">${esc(activity.name || 'Run')}</span>${timeField(activity, index)}<button type="button" data-remove-activity aria-label="Remove ${esc(activity.name || 'Run')}">×</button></div>`;
   return `<div class="schedule-activity" data-row data-id="${esc(activity.id)}" data-duration="${duration}"><label class="sr-only">Activity type</label><select data-type aria-label="${weekdays[index]} activity type"><option value="lift" ${activity.type !== 'run' ? 'selected' : ''}>Lift</option><option value="run">Run</option></select><input data-name aria-label="${weekdays[index]} activity name" list="plan-names" required maxlength="80" placeholder="Upper, Lower, Full body…" value="${esc(activity.name)}">${timeField(activity, index)}<button type="button" data-remove-activity aria-label="Remove ${esc(activity.name || 'activity')}">×</button></div>`;
 }
 function scheduleFields() {
@@ -315,10 +322,37 @@ function readSchedule() {
     })),
   );
 }
-// "Start with a plan": a beginner plan for 2–5 gym days fills the week editor below it.
-let starterDays = null;
+// "Start with a plan": a beginner plan (gym only, or gym + running) fills the week editor below
+// it, arranged around the days the person can train and the time of day they like.
+let starterDays = null; // the chosen plan's id, e.g. '3' or '3+2'
+let starterFits = true; // false while the picked days are too few for the plan
+const planButton = (p) =>
+  `<button type="button" class="starter-choice" data-starter="${p.id}" aria-pressed="false" aria-label="${p.runs ? `${p.lifts} lifts + ${p.runs} runs a week` : `${p.days} days a week`}: ${esc(p.title)}"><b>${p.runs ? `${p.lifts}+${p.runs}` : p.days}</b><span>${p.runs ? 'lifts + runs' : 'days'}<small>${esc(p.title)}</small></span></button>`;
 function starterPicker(own) {
-  return `<section class="starter" aria-labelledby="starter-title"><h3 id="starter-title">New to the gym? Start with a plan</h3><p class="muted">Pick how many days a week you can train. You can move days, rename workouts and swap exercises any time.</p><div class="starter-choices" role="group" aria-label="Starter plans">${STARTER_PLANS.map((p) => `<button type="button" class="starter-choice" data-starter="${p.days}" aria-pressed="false" aria-label="${p.days} days a week: ${esc(p.title)}"><b>${p.days}</b><span>days<small>${esc(p.title)}</small></span></button>`).join('')}${own ? '<button type="button" class="starter-choice starter-own" data-starter="own" aria-pressed="false"><span>I’ll build my own</span></button>' : ''}</div><p class="muted starter-note" id="starter-note" aria-live="polite"></p>${tailorFields()}</section>`;
+  return `<section class="starter" aria-labelledby="starter-title"><h3 id="starter-title">New to the gym? Start with a plan</h3><p class="muted">Pick a plan and the days you can train. Shavit arranges the week for you, and you can change anything later.</p><p class="list-label">GYM</p><div class="starter-choices" role="group" aria-label="Gym plans">${STARTER_PLANS.filter(
+    (p) => !p.runs,
+  )
+    .map(planButton)
+    .join(
+      '',
+    )}</div><p class="list-label">GYM + RUNNING</p><div class="starter-choices hybrid" role="group" aria-label="Gym and running plans">${STARTER_PLANS.filter(
+    (p) => p.runs,
+  )
+    .map(planButton)
+    .join(
+      '',
+    )}</div>${own ? '<button type="button" class="starter-choice starter-own" data-starter="own" aria-pressed="false"><span>I’ll build my own</span></button>' : ''}<div class="starter-fit" id="starter-fit" hidden><p class="fit-label" id="free-days-label">Days you can train</p><div class="free-days" role="group" aria-labelledby="free-days-label">${weekdays.map((d, i) => `<button type="button" data-free-day="${i}" aria-pressed="false" aria-label="${d}">${d.slice(0, 2)}</button>`).join('')}</div><p class="fit-label" id="train-when-label">Usually train</p><div class="train-when" role="group" aria-labelledby="train-when-label">${[
+    ['morning', 'Morning'],
+    ['midday', 'Midday'],
+    ['evening', 'Evening'],
+  ]
+    .map(
+      ([v, t]) =>
+        `<button type="button" data-train-when="${v}" aria-pressed="${v === 'evening'}">${t}</button>`,
+    )
+    .join(
+      '',
+    )}</div></div><p class="muted starter-note" id="starter-note" aria-live="polite"></p>${tailorFields()}</section>`;
 }
 // "Make it fit me": optional answers that shape the plan's exercises (program-builder.js).
 const selectField = (id, label, options, value) =>
@@ -358,31 +392,77 @@ function addChosenPlan(names) {
 }
 function bindStarter(original) {
   starterDays = null;
+  starterFits = true;
   const section = $('editor-content').querySelector('.starter');
-  section.addEventListener('click', (event) => {
-    const choice = event.target.closest('[data-starter]');
-    if (!choice) return;
-    const own = choice.dataset.starter === 'own';
-    starterDays = own ? null : Number(choice.dataset.starter);
-    // Runs already in the week stay; the plan replaces only the lifting days.
-    const week = own
-      ? original
-      : starterSchedule(starterDays).map((day, i) => [
-          ...day,
-          ...original[i].filter((a) => a.type === 'run'),
-        ]);
+  let free = [],
+    when = 'evening';
+  const fill = (week) =>
     week.forEach((activities, i) => {
       const list = $('editor-content').querySelector(`[data-day-activities="${i}"]`);
       list.innerHTML = activities.map((a) => scheduleRow(a, i)).join('');
       list.parentElement.querySelector('.rest-label').hidden = activities.length > 0;
     });
+  const arrange = () => {
+    const plan = starterPlan(starterDays);
+    section
+      .querySelectorAll('[data-free-day]')
+      .forEach((b) =>
+        b.setAttribute('aria-pressed', String(free.includes(Number(b.dataset.freeDay)))),
+      );
+    section
+      .querySelectorAll('[data-train-when]')
+      .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.trainWhen === when)));
+    const week = starterSchedule(starterDays, free, when);
+    if (!week) {
+      $('starter-note').textContent =
+        `This plan needs at least ${minDays(plan)} days. Pick more days, or a smaller plan.`;
+      $('starter-note').classList.add('warn');
+      starterFits = false;
+      return;
+    }
+    $('starter-note').classList.remove('warn');
+    starterFits = true;
+    // A gym-only plan keeps the runs already in the week; a gym + running plan brings its own.
+    fill(
+      plan.runs
+        ? week
+        : week.map((day, i) => [...day, ...original[i].filter((a) => a.type === 'run')]),
+    );
+    const doubled = week.filter((d) => d.length === 2).length;
+    $('starter-note').textContent = `${plan.note} ${
+      doubled
+        ? `With ${free.length} days, ${doubled === 1 ? 'one day has' : `${doubled} days have`} an easy run in the morning and a lift in the evening.`
+        : 'Hard days are kept apart, with rest in between.'
+    } Change any day below.`;
+  };
+  section.addEventListener('click', (event) => {
+    const day = event.target.closest('[data-free-day]');
+    if (day && starterDays) {
+      const d = Number(day.dataset.freeDay);
+      free = free.includes(d) ? free.filter((x) => x !== d) : [...free, d];
+      return arrange();
+    }
+    const time = event.target.closest('[data-train-when]');
+    if (time && starterDays) {
+      when = time.dataset.trainWhen;
+      return arrange();
+    }
+    const choice = event.target.closest('[data-starter]');
+    if (!choice) return;
     section
       .querySelectorAll('[data-starter]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b === choice)));
-    const plan = STARTER_PLANS.find((p) => p.days === starterDays);
-    $('starter-note').textContent = plan
-      ? `${plan.note} Your week is filled in below. Change any day you like.`
-      : 'Your week is yours to build below.';
+    if (choice.dataset.starter === 'own') {
+      starterDays = null;
+      $('starter-fit').hidden = true;
+      fill(original);
+      $('starter-note').textContent = 'Your week is yours to build below.';
+      return;
+    }
+    starterDays = choice.dataset.starter;
+    free = [...starterPlan(starterDays).defaultDays];
+    $('starter-fit').hidden = false;
+    arrange();
   });
 }
 function setup() {
@@ -393,6 +473,7 @@ function setup() {
       state.schedule = readSchedule();
       if (state.schedule.flat().some((a) => !a.name))
         throw new Error('Name each activity or remove its row.');
+      if (starterDays && !starterFits) throw new Error('Pick more days for this plan first.');
       if (starterDays) addChosenPlan(state.schedule.flat().map((a) => a.name));
       state.start = dateKey();
       state.onboarded = true;
@@ -407,9 +488,10 @@ function starterFromWorkouts() {
     'Start with a plan',
     starterPicker(false) +
       scheduleFields() +
-      '<p class="muted">This replaces the lifting in your weekly schedule from today; your runs stay. Past days and your history stay as they are. A saved plan with the same name keeps its own exercises, unless you use “Make it fit me”: then it gets the new ones.</p>',
+      '<p class="muted">This replaces the lifting in your weekly schedule from today; your runs stay, unless you pick a gym + running plan. Past days and your history stay as they are. A saved plan with the same name keeps its own exercises, unless you use “Make it fit me”: then it gets the new ones.</p>',
     () => {
-      if (!starterDays) throw new Error('Pick 2, 3, 4 or 5 days first.');
+      if (!starterDays) throw new Error('Pick a plan first.');
+      if (!starterFits) throw new Error('Pick more days for this plan first.');
       const next = readSchedule();
       if (next.flat().some((a) => !a.name))
         throw new Error('Name each activity or remove its row.');
@@ -1050,7 +1132,7 @@ function runGoalEditor(id) {
 function runView(s) {
   const seconds = runSeconds(s),
     locked = s.completed && !editingRun;
-  return `<button class="back" id="back-workout">← Your day</button><section class="card run-card"><p class="eyebrow">${s.extra ? 'EXTRA RUN' : 'RUN'} · ${fmt(day)}</p><h2>${esc(s.plan)}</h2><div class="run-inputs"><label>Distance (km)<input id="run-km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required value="${s.km || ''}" ${locked ? 'disabled' : ''}></label><div class="run-time-field"><span id="run-time-label">Time</span><div class="run-time" role="group" aria-labelledby="run-time-label"><input id="run-minutes" type="number" inputmode="numeric" min="0" max="9999" step="1" aria-label="Minutes" placeholder="min" value="${seconds ? Math.floor(seconds / 60) : ''}" ${locked ? 'disabled' : ''}><span aria-hidden="true">:</span><input id="run-seconds" type="number" inputmode="numeric" min="0" max="59" step="1" aria-label="Seconds" placeholder="sec" value="${seconds ? String(seconds % 60).padStart(2, '0') : ''}" ${locked ? 'disabled' : ''}></div></div></div><p class="form-error" id="run-error" role="alert"></p><div id="run-summary">${runSummary(s)}</div>${
+  return `<button class="back" id="back-workout">← Your day</button><section class="card run-card"><p class="eyebrow">${s.extra ? 'EXTRA RUN' : 'RUN'} · ${fmt(day)}</p><h2>${esc(s.plan)}</h2>${runGuide(s.plan) ? `<div class="run-guide"><p>${esc(runGuide(s.plan).how)}</p><p class="muted">${esc(runGuide(s.plan).swap)}</p></div>` : ''}<div class="run-inputs"><label>Distance (km)<input id="run-km" type="number" inputmode="decimal" min="0.01" max="1000" step="0.01" required value="${s.km || ''}" ${locked ? 'disabled' : ''}></label><div class="run-time-field"><span id="run-time-label">Time</span><div class="run-time" role="group" aria-labelledby="run-time-label"><input id="run-minutes" type="number" inputmode="numeric" min="0" max="9999" step="1" aria-label="Minutes" placeholder="min" value="${seconds ? Math.floor(seconds / 60) : ''}" ${locked ? 'disabled' : ''}><span aria-hidden="true">:</span><input id="run-seconds" type="number" inputmode="numeric" min="0" max="59" step="1" aria-label="Seconds" placeholder="sec" value="${seconds ? String(seconds % 60).padStart(2, '0') : ''}" ${locked ? 'disabled' : ''}></div></div></div><p class="form-error" id="run-error" role="alert"></p><div id="run-summary">${runSummary(s)}</div>${
     locked
       ? `<p class="run-saved">Run saved ✓</p><button id="reopen-workout" class="secondary">Edit run</button>`
       : `<button class="primary" id="finish-run" ${runReady(s) ? '' : 'disabled'}>Save run ✓</button>${canReadScreenshots() && !s.extra ? '<button class="secondary" id="run-from-strava">From a Strava screenshot</button>' : ''}<p class="muted">${day > dateKey() ? 'Future runs can’t be saved yet.' : 'Enter the distance and time to save it.'}</p>`

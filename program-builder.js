@@ -2,7 +2,7 @@
 // minutes, equipment, what to go easy on). Pure functions; the exercises are ones the
 // bundled exercise library knows, so every one has a How to.
 import { uid } from './helper-model.js';
-import { starterPlan } from './starter-plans.js';
+import { starterPlan, liftNames } from './starter-plans.js';
 
 // Equipment the person has: gym = everything; dumbbells = dumbbells, a bench and bodyweight;
 // machines = machines, cables and bodyweight; body = bodyweight only.
@@ -164,7 +164,7 @@ export function buildProgram(answers) {
   const plan = starterPlan(a.days);
   if (!plan) return {};
   const out = {};
-  for (const name of new Set(Object.values(plan.week))) {
+  for (const name of liftNames(plan)) {
     const used = new Set(),
       exercises = [];
     for (const move of WORKOUTS[name]) {
