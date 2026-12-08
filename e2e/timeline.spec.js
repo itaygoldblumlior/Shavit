@@ -64,12 +64,12 @@ test('an event has a start and an end, and looks different from a task', async (
   const height = await event.evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeGreaterThan(120); // 2.5 hours tall, not a one-line task
 
-  // An event can't end before it starts.
+  // An end time before the start means the next day (see overnight-event.spec.js);
+  // the form says so before saving.
   await page.getByRole('button', { name: 'Edit Dinner with Eitan' }).click();
   await expect(page.locator('#editor')).toContainText('Edit event');
-  await page.locator('#task-end').fill('19:00');
-  await page.locator('#editor-save').click();
-  await expect(page.locator('#editor-error')).toContainText('end after it starts');
+  await page.locator('#task-end').fill('01:30');
+  await expect(page.locator('#task-end-note')).toHaveText('Ends 01:30 the next day.');
 });
 
 test('the timeline fills the screen down to the tabs', async ({ page }) => {

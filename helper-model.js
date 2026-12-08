@@ -341,7 +341,35 @@ export function timelineFor(state, date) {
     const length = kind === 'event' ? Math.max(eventDuration(task), 15) : 30;
     if (start === null && task.calendarAllDay) allDay.push(item);
     else if (start === null) untimed.push(item);
-    else timed.push({ ...item, start, end: Math.min(start + length, 24 * 60), time: task.time });
+    else
+      timed.push({
+        ...item,
+        start,
+        end: Math.min(start + length, 24 * 60),
+        time: task.time,
+        // An event past midnight ends the next day; this day shows it up to midnight.
+        until: fromMinutes((start + length) % (24 * 60)),
+        nextDay: kind === 'event' && start + length > 24 * 60,
+      });
+  }
+  // The rest of yesterday's events that ran past midnight.
+  const yesterday = shiftDate(date, -1);
+  for (const task of tasksOn(state, yesterday)) {
+    const start = toMinutes(task.time);
+    if (taskKind(task) !== 'event' || start === null) continue;
+    const end = start + Math.max(eventDuration(task), 15) - 24 * 60;
+    if (end <= 0) continue;
+    timed.push({
+      kind: 'event',
+      id: task.id,
+      name: task.name,
+      done: task.done.includes(yesterday),
+      start: 0,
+      end: Math.min(end, 24 * 60),
+      time: '00:00',
+      until: fromMinutes(end),
+      fromYesterday: true,
+    });
   }
   timed.sort((a, b) => a.start - b.start || b.end - a.end);
   // Lanes: each item takes the first lane that is free at its start time.

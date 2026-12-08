@@ -986,3 +986,46 @@ test('backups may carry fit check days and photos, and reject bad ones', () => {
     /fit photos/,
   );
 });
+
+test('timeline: an event past midnight runs to the end of its day and continues the next day', async () => {
+  const { timelineFor, emptyState } = await import('../helper-model.js');
+  const state = emptyState();
+  state.start = '2026-11-01';
+  state.tasks = [
+    {
+      id: 'w',
+      kind: 'event',
+      name: 'Work',
+      time: '20:55',
+      duration: 305,
+      days: [],
+      date: '2026-12-10',
+      start: '2026-12-10',
+      done: ['2026-12-10'],
+    },
+    {
+      id: 'r',
+      kind: 'event',
+      name: 'Run club',
+      time: '21:00',
+      duration: 120,
+      days: [4],
+      date: '',
+      start: '2026-11-01',
+      done: [],
+    },
+  ];
+  const thu = timelineFor(state, '2026-12-10').timed;
+  const work = thu.find((i) => i.id === 'w');
+  assert.deepEqual([work.start, work.end, work.until, work.nextDay], [1255, 1440, '02:00', true]);
+  const club = thu.find((i) => i.id === 'r');
+  assert.deepEqual([club.end, club.until, club.nextDay], [1380, '23:00', false]);
+  // Friday: the rest of Work, ticked off with Thursday; Run club ended before midnight.
+  const fri = timelineFor(state, '2026-12-11').timed;
+  assert.deepEqual(
+    fri.map((i) => [i.name, i.start, i.end, i.until, i.fromYesterday, i.done]),
+    [['Work', 0, 120, '02:00', true, true]],
+  );
+  // Saturday: nothing left over.
+  assert.equal(timelineFor(state, '2026-12-12').timed.length, 0);
+});
