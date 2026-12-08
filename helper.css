@@ -5402,3 +5402,17 @@ dialog.howto::backdrop {
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
+.end-note:empty {
+  display: none;
+}
+.end-note {
+  margin: 8px 0 12px;
+  font-size: 14px;
+}
+/* The rest of last night's event, at the top of the next day. */
+.slot-event.from-yesterday {
+  border-top-style: dashed;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  opacity: 0.85;
+}

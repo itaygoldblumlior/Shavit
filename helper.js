@@ -654,7 +654,12 @@ function todayView(stats) {
   const block = (i) => {
     const style = `top:${(i.start / 60) * HOUR}px;height:${Math.max(((i.end - i.start) / 60) * HOUR - 3, 34)}px;left:calc(var(--gutter) + (100% - var(--gutter)) * ${i.lane} / ${i.lanes});width:calc((100% - var(--gutter)) / ${i.lanes} - 4px)`;
     if (i.kind === 'event')
-      return `<div class="slot slot-event ${i.done ? 'is-done' : ''} ${i.end - i.start < 60 ? 'short' : ''} ${i.lanes > 1 ? 'narrow' : ''}" style="${style}"><button class="event-open grow" data-edit-task="${esc(i.id)}" aria-label="Edit ${esc(i.name)}"><strong>${esc(i.name)}</strong><small>${esc(i.time)} – ${fromMinutes(i.end % 1440)}</small></button><label class="check-hit"><input class="check" type="checkbox" data-task="${esc(i.id)}" aria-label="Complete ${esc(i.name)}" ${i.done ? 'checked' : ''}></label></div>`;
+      return `<div class="slot slot-event ${i.done ? 'is-done' : ''} ${i.end - i.start < 60 ? 'short' : ''} ${i.lanes > 1 ? 'narrow' : ''} ${i.fromYesterday ? 'from-yesterday' : ''}" style="${style}"><button class="event-open grow" data-edit-task="${esc(i.id)}" aria-label="Edit ${esc(i.name)}"><strong>${esc(i.name)}</strong><small>${i.fromYesterday ? `until ${i.until} · from yesterday` : `${esc(i.time)} – ${i.until}${i.nextDay ? ' next day' : ''}`}</small></button>${
+        // The rest of last night's event: ticking it off belongs to the day it started.
+        i.fromYesterday
+          ? ''
+          : `<label class="check-hit"><input class="check" type="checkbox" data-task="${esc(i.id)}" aria-label="Complete ${esc(i.name)}" ${i.done ? 'checked' : ''}></label>`
+      }</div>`;
     if (i.kind === 'task')
       return `<div class="slot slot-task ${i.done ? 'is-done' : ''}" style="${style}"><label class="check-hit"><input class="check" type="checkbox" data-task="${esc(i.id)}" aria-label="Complete ${esc(i.name)}" ${i.done ? 'checked' : ''}></label><span class="grow">${esc(i.name)}</span><small>${esc(i.time)}</small><button class="text-button" data-edit-task="${esc(i.id)}" aria-label="Edit ${esc(i.name)}">⋯</button></div>`;
     const session = state.sessions[sessionKey(day, i.id)];
@@ -1685,6 +1690,13 @@ function calendarEventView(t) {
     null,
   );
 }
+// Minutes from start to end; an end earlier than the start is on the next day. Same time: 0.
+const eventLength = (start, end) => {
+  const a = toMinutes(start),
+    b = toMinutes(end);
+  if (a === null || b === null) return 0;
+  return (b - a + 24 * 60) % (24 * 60);
+};
 function taskEditor(id, newKind = 'task') {
   const t = state.tasks.find((t) => t.id === id);
   if (t?.calendarOrigin) return calendarEventView(t);
@@ -1692,21 +1704,17 @@ function taskEditor(id, newKind = 'task') {
     isEvent = kind === 'event',
     word = isEvent ? 'event' : 'task',
     startTime = t?.time || suggestedTime(),
-    endTime = fromMinutes(
-      Math.min(toMinutes(startTime) + (t ? eventDuration(t) : 60), 23 * 60 + 59),
-    );
+    endTime = fromMinutes((toMinutes(startTime) + (t ? eventDuration(t) : 60)) % (24 * 60));
   openEditor(
     t ? `Edit ${word}` : isEvent ? 'Add an event' : 'Make room for something',
-    `<label for="task-name">${isEvent ? 'Event' : 'Task'}</label><input id="task-name" name="name" required maxlength="100" value="${esc(t?.name)}" placeholder="${isEvent ? 'Dinner with Eitan' : 'Read 10 pages'}"><div class="fieldgrid"><div><label for="task-time">${isEvent ? 'Starts' : 'Time'}</label><input id="task-time" name="time" type="time" required value="${esc(startTime)}"></div>${isEvent ? `<div><label for="task-end">Ends</label><input id="task-end" name="end" type="time" required value="${esc(endTime)}"></div></div><div class="fieldgrid">` : ''}<div><label for="task-date">One-time date</label><input id="task-date" name="date" type="date" value="${t?.date ?? day}"></div></div><p class="muted">For a repeating task, choose days below. Otherwise it’s just for the date above.</p><div class="days-pick">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t && !t.date && t.days.includes(i) ? 'checked' : ''}>${d.slice(0, 3)}</label>`).join('')}</div><label class="repeat-workout"><input type="checkbox" name="notify" ${t?.notify === false ? '' : 'checked'}> Remind me before this task</label><p class="muted">For timed tasks: 45 minutes before. Last-minute additions get a reminder in about 2 minutes.</p>${t ? '<button type="button" id="share-task" class="secondary">Share via Messages / WhatsApp ↗</button><button type="button" id="delete-task" class="text-button">Remove task</button>' : ''}`,
+    `<label for="task-name">${isEvent ? 'Event' : 'Task'}</label><input id="task-name" name="name" required maxlength="100" value="${esc(t?.name)}" placeholder="${isEvent ? 'Dinner with Eitan' : 'Read 10 pages'}"><div class="fieldgrid"><div><label for="task-time">${isEvent ? 'Starts' : 'Time'}</label><input id="task-time" name="time" type="time" required value="${esc(startTime)}"></div>${isEvent ? `<div><label for="task-end">Ends</label><input id="task-end" name="end" type="time" required value="${esc(endTime)}"></div></div><p class="muted end-note" id="task-end-note" aria-live="polite"></p><div class="fieldgrid">` : ''}<div><label for="task-date">One-time date</label><input id="task-date" name="date" type="date" value="${t?.date ?? day}"></div></div><p class="muted">For a repeating task, choose days below. Otherwise it’s just for the date above.</p><div class="days-pick">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t && !t.date && t.days.includes(i) ? 'checked' : ''}>${d.slice(0, 3)}</label>`).join('')}</div><label class="repeat-workout"><input type="checkbox" name="notify" ${t?.notify === false ? '' : 'checked'}> Remind me before this task</label><p class="muted">For timed tasks: 45 minutes before. Last-minute additions get a reminder in about 2 minutes.</p>${t ? '<button type="button" id="share-task" class="secondary">Share via Messages / WhatsApp ↗</button><button type="button" id="delete-task" class="text-button">Remove task</button>' : ''}`,
     (form) => {
       const days = form.getAll('days').map(Number),
         task = {
           ...t,
           id: t?.id ?? uid(),
           kind,
-          ...(isEvent
-            ? { duration: toMinutes(form.get('end')) - toMinutes(form.get('time')) }
-            : {}),
+          ...(isEvent ? { duration: eventLength(form.get('time'), form.get('end')) } : {}),
           name: form.get('name').trim(),
           time: form.get('time'),
           days,
@@ -1729,6 +1737,21 @@ function taskEditor(id, newKind = 'task') {
       state.tasks = t ? state.tasks.map((x) => (x.id === t.id ? task : x)) : [...state.tasks, task];
     },
   );
+  // An end time earlier than the start: the event ends the next day. Say so as it's typed.
+  if (isEvent) {
+    const note = () => {
+      const start = $('task-time').value,
+        end = $('task-end').value,
+        next =
+          toMinutes(end) !== null && toMinutes(start) !== null && toMinutes(end) < toMinutes(start);
+      $('task-end-note').textContent = next ? `Ends ${end} the next day.` : '';
+    };
+    $('task-time').addEventListener('input', note);
+    $('task-end').addEventListener('input', note);
+    $('task-time').addEventListener('change', note);
+    $('task-end').addEventListener('change', note);
+    note();
+  }
   if (t)
     $('share-task').onclick = async () => {
       try {
