@@ -16,9 +16,10 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
    - Fix anything below 8 and render again.
    - Only send it when every score is 8 or more, and show Itay the scores.
 6. **Change only what was asked.** When Itay asks for a change, lock every other shot.
-7. **Sound** (Itay, 8 Dec 2026):
-   - **Default: no sound in the file.** Cut to a 120 BPM grid; Itay adds a trending sound in TikTok or Instagram when he posts (Buffer reminder mode).
-   - **Special videos** (like the overview): Itay sends music and sound effects he downloaded (Pixabay, Mixkit). The cloud computer can't reach those sites. Mix them in last and cut to the track's real BPM. Never synthesized sound.
+7. **Sound: Shavit's voice on every video** (Itay, 9 Dec 2026). See "Shavit's voice" below.
+   - Every video has a voiceover by **Shavit**, the app's angry little guy, and ends with his scream "SHAVIT IS COMING SOON!".
+   - Itay can still add a trending sound under it in TikTok or Instagram when he posts (Buffer reminder mode).
+   - **Special videos** (like the overview): Itay may also send music and sound effects he downloaded (Pixabay, Mixkit). The cloud computer can't reach those sites. Never synthesized music.
 8. **Be honest.** Label what was checked (**verified**, and how) and what wasn't (**not verified**), as CLAUDE.md says.
 
 ## Style guide
@@ -65,8 +66,23 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 - A closing line in the headline font, about 1.5 s. The overview uses "Your week, your way."; another video can use its own short line.
 - Then the Shavit face draws itself, then "shavit." (serif), then "Coming soon to iPhone · @shavitapp".
-- About 3 s in all, in the video's look.
+- About 3 s in all, in the video's look, with Shavit's "SHAVIT IS COMING SOON!" scream over it.
 - This replaces the old end card ("Your cool friend, every day." / shavitcoolfriend.com).
+
+**Shavit's voice** (Itay, 9 Dec 2026)
+
+- **Who he is:** Shavit, a small, furious, foul-mouthed guy who reacts to what happens on screen. Swearing is fine (Itay's choice). He's funny because he's outraged.
+- **Never Itay's name** in a voiceover, and never anyone else's real voice. Shavit is an original, designed voice.
+- **How it's made:** ElevenLabs, voice "shavit" (`VCOId0w2YVVY8F8rApp1`), model `eleven_v4`; tags like `[screaming]` work.
+  - Write the line from the storyboard: one spoken beat per shot, the hero moment on a scream.
+  - Generate it, and Itay downloads the takes and sends them (the cloud computer can't download ElevenLabs audio). Itay picks the take.
+- **Fit the video to the voice, not the other way round:**
+  - Find word gaps with `ffmpeg -af silencedetect=n=-35dB:d=0.1`.
+  - Re-time each shot, tap and tick to land on its spoken word; the hero moment lands on the scream.
+  - Say that caption timing is **not verified** by ear: the cloud computer can't listen.
+- **The ending scream:** `video/sound/shavit-coming-soon.mp3` ("SHAVIT IS COMING SOON!", 2.8 s). It starts about 0.6 s after the closing line appears, under the logo.
+- **Mix:** `amix=normalize=0`, the scream placed with `adelay`, then `loudnorm=I=-14:TP=-1.5:LRA=11`. AAC 192k, 48 kHz.
+- **Not verified:** whether the ElevenLabs free plan allows commercial use of this audio. Check before paid ads or the App Store preview.
 
 **Layout**
 
@@ -89,4 +105,4 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 ## The video agent (scheduled task)
 
-The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. After Itay approves, a session with him renders following this guide.
+The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard includes Shavit's voiceover line (with `[screaming]` on the hero moment) for Itay to generate. After Itay approves, a session with him renders following this guide.
