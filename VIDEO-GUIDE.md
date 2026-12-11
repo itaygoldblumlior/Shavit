@@ -18,9 +18,13 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 6. **Change only what was asked.** When Itay asks for a change, lock every other shot.
 7. **Sound: Shavit's voice on every video** (Itay, 9 Dec 2026). See "Shavit's voice" below.
    - Every video has a voiceover by **Shavit**, the app's angry little guy, and ends with his scream "SHAVIT IS COMING SOON!".
-   - Itay can still add a trending sound under it in TikTok or Instagram when he posts (Buffer reminder mode).
    - **Special videos** (like the overview): Itay may also send music and sound effects he downloaded (Pixabay, Mixkit). The cloud computer can't reach those sites. Never synthesized music.
-8. **Be honest.** Label what was checked (**verified**, and how) and what wasn't (**not verified**), as CLAUDE.md says.
+8. **Publishing: automatic** (Itay, 11 Dec 2026).
+   - Once Itay approves a finished video, its Buffer posts (TikTok and Instagram, 18:00 Israel time) use **automatic** publishing (`schedulingType: automatic`), not reminders. Buffer posts it by itself, and a post can't be taken back.
+   - Only videos Itay has approved are scheduled. Nothing else is posted.
+   - After the slot, check each post with `get_post`: `sent` with a link means it's live; `error` means it didn't post. Tell Itay right away and send him the file and caption to post by hand.
+   - If Buffer says it "lost authorization", only Itay can fix it (reconnect the channel in Buffer).
+9. **Be honest.** Label what was checked (**verified**, and how) and what wasn't (**not verified**), as CLAUDE.md says.
 
 ## Style guide
 
