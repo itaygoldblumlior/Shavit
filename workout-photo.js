@@ -43,7 +43,7 @@ export function renderWorkoutPhotos(session, theme = 'midnight') {
     lineHeight = 66,
     maxHeight = 2200;
   const measure = document.createElement('canvas').getContext('2d');
-  measure.font = `${font}px -apple-system, BlinkMacSystemFont, Arial, sans-serif`;
+  measure.font = `${font}px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif`;
   const wrap = (text) => {
     const output = [];
     let line = '';
@@ -77,7 +77,7 @@ export function renderWorkoutPhotos(session, theme = 'midnight') {
   );
   if (!lines.length) lines.push({ text: 'No sets logged yet.', name: false });
   const title = String(session.plan || 'Workout');
-  measure.font = '600 54px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+  measure.font = '600 54px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif';
   const titleRows = wrap(title),
     bodyTop = 300 + titleRows.length * 64,
     rowsPerPage = Math.floor((maxHeight - bodyTop - 65) / lineHeight),
@@ -103,13 +103,13 @@ export function renderWorkoutPhotos(session, theme = 'midnight') {
     );
     c.restore();
     c.fillStyle = colour.accent;
-    c.font = '28px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+    c.font = '28px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif';
     c.fillText('SHAVIT · YOUR COOL FRIEND', 200, 120);
     c.fillStyle = colour.text;
-    c.font = '600 54px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+    c.font = '600 54px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif';
     titleRows.forEach((line, i) => c.fillText(line, padding, 230 + i * 64));
     c.fillStyle = colour.muted;
-    c.font = '32px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+    c.font = '32px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif';
     c.fillText(
       `${session.date} · ${session.type === 'run' ? 'Run' : 'kg × reps · W = warm-up'}${session.completed ? '' : ' · In progress'}`,
       padding,
@@ -117,7 +117,7 @@ export function renderWorkoutPhotos(session, theme = 'midnight') {
     );
     rows.forEach((line, i) => {
       c.fillStyle = line.name ? colour.accent : colour.text;
-      c.font = `${line.name ? '600 ' : ''}${font}px -apple-system, BlinkMacSystemFont, Arial, sans-serif`;
+      c.font = `${line.name ? '600 ' : ''}${font}px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif`;
       c.fillText(line.text, padding, bodyTop + i * lineHeight);
     });
     if (lines.length > rowsPerPage) {
