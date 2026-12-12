@@ -45,6 +45,7 @@ import { flame } from './flame.js';
 import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
 import { putFit, getFit, removeFit, shrinkPhoto, weekOf, weekCollage } from './fits.js';
 import {
+  lastCardioNote,
   monthGrid,
   dayList,
   planDays,
@@ -1450,8 +1451,15 @@ const runReady = (s) => s.km > 0 && runSeconds(s) > 0 && day <= dateKey();
 let editingCardio = false;
 function cardioView(s) {
   const locked = s.completed && !editingCardio,
-    planned = activitiesOn(state, day).find((a) => a.id === s.activityId)?.duration ?? 30;
-  return `<button class="back" id="back-workout">← Your day</button><section class="card run-card cardio-card"><p class="eyebrow">CARDIO · ${fmt(day)}</p><h2>${esc(s.plan)}</h2><div class="run-inputs"><label>Minutes<input id="cardio-minutes" type="number" inputmode="numeric" min="1" max="600" step="1" required value="${s.minutes || planned}" ${locked ? 'disabled' : ''}></label></div><p class="error" id="cardio-error" role="alert"></p>${
+    planned = activitiesOn(state, day).find((a) => a.id === s.activityId)?.duration ?? 30,
+    last = lastCardioNote(state, s.plan, day);
+  return `<button class="back" id="back-workout">← Your day</button><section class="card run-card cardio-card"><p class="eyebrow">CARDIO · ${fmt(day)}</p><h2>${esc(s.plan)}</h2>${last ? `<p class="previous cardio-last">Last time · ${fmt(last.date)} · ${esc(last.note)}</p>` : ''}<div class="run-inputs"><label>Minutes<input id="cardio-minutes" type="number" inputmode="numeric" min="1" max="600" step="1" required value="${s.minutes || planned}" ${locked ? 'disabled' : ''}></label></div>${
+    locked
+      ? s.note
+        ? `<p class="cardio-note-saved"><span>Note</span>${esc(s.note)}</p>`
+        : ''
+      : `<label for="cardio-note">Note <small class="muted">(optional)</small></label><textarea id="cardio-note" rows="2" maxlength="300" placeholder="Incline 8, speed 5.5. Felt easy.">${esc(s.note ?? '')}</textarea>`
+  }<p class="error" id="cardio-error" role="alert"></p>${
     locked
       ? `<p class="run-saved">Cardio saved ✓</p><button id="edit-cardio" class="secondary">Edit cardio</button>`
       : `<button class="primary" id="finish-cardio" ${day > dateKey() ? 'disabled' : ''}>Save cardio ✓</button><p class="muted">${day > dateKey() ? 'Future cardio can’t be saved yet.' : 'How long were you on it?'}</p>`
@@ -1673,7 +1681,7 @@ function historyView() {
       ? `<div class="list">${sessions
           .map(
             (s) =>
-              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'cardio' ? `${Math.round(s.minutes)} min cardio` : s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
+              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'cardio' ? `${Math.round(s.minutes)} min cardio${s.note ? ` · ${esc(s.note.length > 40 ? s.note.slice(0, 39) + '…' : s.note)}` : ''}` : s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
           )
           .join('')}</div>`
       : `<p class="empty">No ${historyFilter === 'all' ? 'workouts' : historyFilter === 'run' ? 'runs' : historyFilter === 'cardio' ? 'cardio sessions' : 'lifting sessions'} logged yet.</p>`;
@@ -2963,7 +2971,11 @@ function bind() {
       $('cardio-error').textContent = 'Enter the minutes, from 1 to 600.';
       return;
     }
-    Object.assign(activeSession(), { minutes, completed: true });
+    const note = ($('cardio-note')?.value ?? '').trim().slice(0, 300),
+      session = activeSession();
+    Object.assign(session, { minutes, completed: true });
+    if (note) session.note = note;
+    else delete session.note;
     editingCardio = false;
     successFeel();
     await persist();

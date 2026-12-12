@@ -1092,3 +1092,23 @@ export function dayList(state, date) {
   });
   return [...allDay, ...timed.filter((t) => !t.fromYesterday), ...untimed].map(item);
 }
+
+/** The note from the last finished cardio on the same machine before `date` (for "Last time"). */
+export function lastCardioNote(state, plan, date) {
+  const key = String(plan ?? '')
+    .trim()
+    .toLowerCase();
+  const prev = Object.values(state.sessions)
+    .filter(
+      (s) =>
+        s.type === 'cardio' &&
+        s.completed &&
+        s.note &&
+        s.date < date &&
+        String(s.plan ?? '')
+          .trim()
+          .toLowerCase() === key,
+    )
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  return prev ? { date: prev.date, note: prev.note } : null;
+}
