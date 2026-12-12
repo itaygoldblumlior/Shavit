@@ -1,5 +1,32 @@
+/* The fonts from the Shavit videos, bundled in the app (SIL Open Font License, see /fonts) */
+@font-face {
+  font-family: Gelasio;
+  src: url('/fonts/gelasio.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Gelasio;
+  src: url('/fonts/gelasio-italic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   color: #edf2fc;
   background: #0c1526;
   color-scheme: dark;
@@ -1460,7 +1487,7 @@ main:not(.welcome) {
   margin-bottom: 24px;
 }
 .top h1 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Gelasio, Georgia, 'Times New Roman', serif;
   font-size: 42px;
   font-weight: 400;
   letter-spacing: -1.6px;
@@ -1548,13 +1575,18 @@ main:not(.welcome) {
   margin-bottom: 14px;
 }
 .schedule-totals > p:first-child > strong {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-weight: 400;
   font-size: 38px;
   color: #f0eadb;
 }
 .done-word {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   font-size: 18px;
 }
 .schedule-total {
@@ -1584,7 +1616,7 @@ main:not(.welcome) {
   background: #a4c2df;
 }
 .schedule-caption {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-style: italic;
   font-size: 17px;
   color: #b6cee3;
@@ -1603,7 +1635,7 @@ main:not(.welcome) {
   gap: 14px;
 }
 .streak .number {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   color: #b9d2e8;
   font-weight: 400;
   font-size: 32px;
@@ -1616,7 +1648,7 @@ main:not(.welcome) {
   font-size: 12px;
 }
 .section-head h2 {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-size: 24px;
   font-weight: 400;
   letter-spacing: -0.4px;
@@ -1634,7 +1666,7 @@ main:not(.welcome) {
 }
 .workout h2,
 .workout-complete h2 {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-weight: 400;
   font-size: 31px;
   letter-spacing: -0.5px;
@@ -1764,7 +1796,7 @@ select:focus {
   color: #a5b3c4;
 }
 .plan-card .section-head h2 {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-weight: 400;
   font-size: 26px;
 }
@@ -1785,7 +1817,7 @@ select:focus {
   border-color: #a4c2df;
 }
 .stats strong {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-weight: 400;
   font-size: 38px;
 }
@@ -1812,7 +1844,7 @@ dialog {
   background: #17273b;
 }
 .dialog-head h2 {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-size: 28px;
   font-weight: 400;
 }
@@ -1840,13 +1872,13 @@ details summary {
 .welcome-brand {
   color: #f0eadb;
   font-weight: 500;
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
 }
 .brand-dot {
   color: #a4c2df;
 }
 .welcome-copy h1 {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: Gelasio, Georgia, 'Times New Roman', serif;
   font-weight: 400;
   letter-spacing: -2.6px;
 }
@@ -1873,7 +1905,7 @@ details summary {
   transform: rotate(1deg);
 }
 .example-heading h2 {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-size: 25px;
   font-weight: 400;
 }
@@ -1885,7 +1917,7 @@ details summary {
 }
 .example-progress strong {
   color: #f0eadb;
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-weight: 400;
 }
 .example-track {
@@ -1913,7 +1945,7 @@ details summary {
 }
 .example-note > span {
   color: #b6c9da;
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-style: italic;
   font-size: 12px;
 }
@@ -1925,7 +1957,7 @@ details summary {
   border-color: #304052;
 }
 .welcome-how > h2 {
-  font-family: Georgia, serif;
+  font-family: Gelasio, Georgia, serif;
   font-weight: 400;
   font-size: 32px;
 }
@@ -2003,7 +2035,8 @@ details summary {
 }
 .recap-heading h2 {
   font:
-    400 29px/1.15 Georgia,
+    400 29px/1.15 Gelasio,
+    Georgia,
     serif;
   letter-spacing: -0.8px;
   margin: 12px 0;
@@ -2054,7 +2087,8 @@ details summary {
 .recap-numbers strong {
   display: block;
   font:
-    400 33px/1.2 Georgia,
+    400 33px/1.2 Gelasio,
+    Georgia,
     serif;
   color: #f0eadb;
 }
@@ -2079,7 +2113,8 @@ details summary {
 }
 .recap-message {
   font:
-    italic 18px/1.6 Georgia,
+    italic 18px/1.6 Gelasio,
+    Georgia,
     serif;
   color: #c5d9e9;
   margin: 22px 0 0;
@@ -2146,7 +2181,8 @@ details summary {
 }
 .app-coming p {
   font:
-    italic 22px/1.5 Georgia,
+    italic 22px/1.5 Gelasio,
+    Georgia,
     serif;
   color: #d2e1ed;
 }
@@ -2229,7 +2265,8 @@ details summary {
 /* A little play, with room to breathe. */
 .how-page h1 {
   font:
-    400 clamp(45px, 7vw, 76px)/1.08 Georgia,
+    400 clamp(45px, 7vw, 76px)/1.08 Gelasio,
+    Georgia,
     serif;
   letter-spacing: -2px;
   margin: 25px 0;
@@ -2266,7 +2303,8 @@ details summary {
 }
 .how-page h2 {
   font:
-    400 37px/1.15 Georgia,
+    400 37px/1.15 Gelasio,
+    Georgia,
     serif;
   letter-spacing: -1px;
   margin: 18px 0;
@@ -2301,7 +2339,8 @@ details summary {
 }
 .how-paper h3 {
   font:
-    400 29px Georgia,
+    400 29px Gelasio,
+    Georgia,
     serif;
   margin: 20px 0;
 }
@@ -2333,7 +2372,8 @@ details summary {
 }
 .how-paper .how-handwritten {
   font:
-    italic 20px Georgia,
+    italic 20px Gelasio,
+    Georgia,
     serif;
   color: #b9d2e8;
   text-align: right;
@@ -2391,7 +2431,8 @@ details summary {
 }
 .how-last-note p {
   font:
-    italic 23px/1.5 Georgia,
+    italic 23px/1.5 Gelasio,
+    Georgia,
     serif !important;
   display: block;
   color: #d2e1ed !important;
@@ -2578,7 +2619,8 @@ details summary {
 }
 .graph-latest {
   font:
-    400 43px Georgia,
+    400 43px Gelasio,
+    Georgia,
     serif;
   margin: 13px 0 8px;
 }
@@ -2627,7 +2669,8 @@ details summary {
 }
 .graph-note {
   font:
-    italic 19px Georgia,
+    italic 19px Gelasio,
+    Georgia,
     serif;
   color: #bfd5e7;
   text-align: right;
@@ -2642,7 +2685,8 @@ details summary {
 }
 .steps-total {
   font:
-    400 35px Georgia,
+    400 35px Gelasio,
+    Georgia,
     serif;
   margin: 15px 0;
 }
@@ -2833,7 +2877,8 @@ textarea:focus-visible {
 }
 .tutorial h2 {
   font:
-    400 31px/1.15 Georgia,
+    400 31px/1.15 Gelasio,
+    Georgia,
     serif;
   margin: 24px 0 18px;
 }

@@ -117,13 +117,13 @@ export async function weekCollage(days, title, colours) {
   c.fillStyle = colours.bg;
   c.fillRect(0, 0, W, H);
   c.fillStyle = colours.text;
-  c.font = '400 92px Georgia, serif';
+  c.font = '400 92px Gelasio, Georgia, serif';
   c.fillText('my week', 70, 220);
   c.fillStyle = colours.accent;
-  c.font = 'italic 400 92px Georgia, serif';
+  c.font = 'italic 400 92px Gelasio, Georgia, serif';
   c.fillText('in fits', 70, 320);
   c.fillStyle = colours.muted;
-  c.font = '600 36px -apple-system, Helvetica, sans-serif';
+  c.font = '600 36px Inter, -apple-system, Helvetica, sans-serif';
   c.fillText(title, 72, 390);
   const cols = 4,
     gap = 22,
@@ -141,7 +141,7 @@ export async function weekCollage(days, title, colours) {
       x = x0 + col * (tileW + gap),
       y = rowY[row];
     c.fillStyle = colours.muted;
-    c.font = '600 30px -apple-system, Helvetica, sans-serif';
+    c.font = '600 30px Inter, -apple-system, Helvetica, sans-serif';
     c.textAlign = 'center';
     c.fillText(d.label, x + tileW / 2, y - 22);
     c.save();
@@ -161,18 +161,18 @@ export async function weekCollage(days, title, colours) {
       c.fillStyle = colours.panel;
       c.fillRect(x, y, tileW, tileH);
       c.fillStyle = colours.muted;
-      c.font = '400 54px Georgia, serif';
+      c.font = '400 54px Gelasio, Georgia, serif';
       c.fillText(String(Number(d.date.slice(8))), x + tileW / 2, y + tileH / 2 + 18);
     }
     c.restore();
     c.textAlign = 'left';
   }
   c.fillStyle = colours.text;
-  c.font = '400 64px Georgia, serif';
+  c.font = '400 64px Gelasio, Georgia, serif';
   c.textAlign = 'center';
   c.fillText('shavit.', W / 2, H - 150);
   c.fillStyle = colours.muted;
-  c.font = '500 30px -apple-system, Helvetica, sans-serif';
+  c.font = '500 30px Inter, -apple-system, Helvetica, sans-serif';
   c.fillText('your cool friend · shavitcoolfriend.com', W / 2, H - 98);
   return canvas.toDataURL('image/png');
 }
