@@ -44,6 +44,8 @@ import { flame } from './flame.js';
 import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
 import { putFit, getFit, removeFit, shrinkPhoto, weekOf, weekCollage } from './fits.js';
 import {
+  monthGrid,
+  dayList,
   planDays,
   lastResult,
   moveExercise,
@@ -142,6 +144,7 @@ let workoutTab = 'plans',
 let state,
   day = dateKey(),
   view = 'today',
+  monthAnchor = dateKey().slice(0, 7), // the Month tab's month, YYYY-MM
   activeId = null,
   sessionMode = false,
   editorAction,
@@ -517,6 +520,8 @@ function navIcon(id) {
     today: 'M5 4h14v16H5z M8 2v4 M16 2v4 M5 9h14 M8 13h3 M8 16h6',
     plans: 'M5 9v6 M8 6v12 M16 6v12 M19 9v6 M8 12h8',
     progress: 'M4 19V5 M4 19h16 M7 15l4-4 4 2 5-8',
+    month:
+      'M4 4h4v4H4z M10 4h4v4h-4z M16 4h4v4h-4z M4 10h4v4H4z M10 10h4v4h-4z M16 10h4v4h-4z M4 16h4v4H4z M10 16h4v4h-4z',
     settings: 'M5 6h14 M5 12h14 M5 18h14 M9 4v4 M15 10v4 M10 16v4',
   };
   return `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
@@ -566,12 +571,14 @@ function render() {
     stats = streakStats(state),
     start = shiftDate(day, -localDate(day).getDay());
   $('app').innerHTML =
-    `<main class="${sessionMode ? 'logging-mode' : ''}"><header class="top ${view === 'today' || view === 'plans' ? 'compact' : ''}"><div>${
+    `<main class="${sessionMode ? 'logging-mode' : ''}"><header class="top ${view === 'today' || view === 'plans' || view === 'month' ? 'compact' : ''}"><div>${
       view === 'today'
         ? `<h1>${today ? 'Today' : weekdays[localDate(day).getDay()]} <span class="h1-date">· ${localDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span></h1>`
         : view === 'plans'
           ? '<h1>Workouts</h1>'
-          : `<h1>Your space</h1><span class="subtle">Small steps. Kept promises.</span>`
+          : view === 'month'
+            ? `<h1>${monthName(monthAnchor)} <span class="h1-date">· ${monthAnchor.slice(0, 4)}</span></h1>`
+            : `<h1>Your space</h1><span class="subtle">Small steps. Kept promises.</span>`
     }</div><div class="head-right">${fireBadge()}${face}</div></header>${
       view === 'today'
         ? `<div class="datebar planner-bar"><div class="pill"><button id="prev-week" aria-label="Previous week">‹</button><button id="choose-date" aria-label="Choose a date">${localDate(day).toLocaleDateString('en-GB', { month: 'long' })}</button><button id="next-week" aria-label="Next week">›</button></div><div class="pill"><button id="today" ${today ? '' : 'class="away" aria-label="Back to today"'}>Today</button>${sessionMode ? '' : '<button id="add-task" aria-label="Add a task or event">＋</button>'}</div></div><div class="week">${weekdays
@@ -582,10 +589,13 @@ function render() {
             .join('')}</div>${sessionMode ? workoutView() : todayView(stats)}`
         : view === 'plans'
           ? plansView()
-          : settingsView()
+          : view === 'month'
+            ? monthView()
+            : settingsView()
     }</main><nav class="nav" aria-label="Main navigation">${[
       ['today', '◷', 'Today'],
       ['plans', '▤', 'Workouts'],
+      ['month', '▦', 'Month'],
       ['settings', '☷', 'More'],
     ]
       .map(
@@ -605,6 +615,7 @@ function render() {
 function afterRender() {
   popTicked();
   bindFitCard();
+  bindMonth();
   const today = dateKey();
   const { streak, lit } = fireState(state, today);
   const done = dayComplete(state, today);
@@ -693,6 +704,119 @@ function todayView(stats) {
   ).join(
     '',
   )}${nowMin === null ? '' : `<div class="now-line" style="top:${(nowMin / 60) * HOUR}px" aria-label="Now ${fromMinutes(nowMin)}"></div>`}${timed.map(block).join('')}</div></section>`;
+}
+// ── Month tab: the month at a glance, your fit on each day; tap a day for its fit and list ──
+const monthName = (ym) =>
+  localDate(ym.slice(0, 7) + '-01').toLocaleDateString('en-GB', { month: 'long' });
+const shiftMonth = (ym, by) => {
+  const d = localDate(ym.slice(0, 7) + '-01');
+  d.setMonth(d.getMonth() + by);
+  return dateKey(d).slice(0, 7);
+};
+function monthView() {
+  const { cells, fits, workouts } = monthGrid(state, monthAnchor),
+    thisMonth = monthAnchor === dateKey().slice(0, 7),
+    plural = (n, word) => `<b>${n}</b> ${word}${n === 1 ? '' : 's'}`;
+  const cell = (c) => {
+    if (!c) return '<span class="month-cell blank" aria-hidden="true"></span>';
+    const src = c.fit ? fitSrc(c.date) : null,
+      label = `${weekdays[localDate(c.date).getDay()]} ${fmt(c.date)}${c.fit ? ', fit saved' : ''}${c.workout === 'done' ? ', workout done' : c.workout === 'planned' ? ', workout planned' : ''}`;
+    return `<button class="month-cell ${c.weekend ? 'weekend' : ''} ${c.today ? 'today' : ''} ${c.future ? 'future' : ''}" data-month-day="${c.date}" aria-label="${esc(label)}"><span class="month-num">${c.day}</span><span class="month-mark ${c.workout ?? ''}" aria-hidden="true">${c.workout === 'done' ? '✓' : ''}</span>${c.fit ? `<span class="month-fit">${src ? `<img src="${src}" alt="">` : ''}</span>` : ''}</button>`;
+  };
+  return `<div class="datebar month-bar"><div class="pill"><button id="prev-month" aria-label="Previous month">‹ ${monthName(shiftMonth(monthAnchor, -1)).slice(0, 3)}</button><button id="next-month" aria-label="Next month">${monthName(shiftMonth(monthAnchor, 1)).slice(0, 3)} ›</button></div><div class="pill"><button id="this-month" ${thisMonth ? '' : 'class="away" aria-label="Back to this month"'}>Today</button></div></div><p class="month-sum">${plural(fits, 'fit')} · ${plural(workouts, 'workout')}</p><div class="month-week" aria-hidden="true">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="month-grid">${cells.map(cell).join('')}</div>`;
+}
+function bindMonth() {
+  if (view !== 'month') return;
+  const go = (ym) => {
+    monthAnchor = ym;
+    render();
+  };
+  $('prev-month').onclick = () => go(shiftMonth(monthAnchor, -1));
+  $('next-month').onclick = () => go(shiftMonth(monthAnchor, 1));
+  $('this-month').onclick = () => go(dateKey().slice(0, 7));
+  document
+    .querySelectorAll('[data-month-day]')
+    .forEach((b) => (b.onclick = () => openMonthDay(b.dataset.monthDay)));
+}
+// One day from the Month tab: its fit big (‹ › jump between fits), its list, and a way there.
+function openMonthDay(start) {
+  let date = start;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'month-day';
+  document.body.append(dialog);
+  const fitDates = () =>
+    Object.keys(state.fits ?? {})
+      .filter((d) => d <= dateKey())
+      .sort();
+  const draw = () => {
+    if (!dialog.isConnected) return;
+    const has = !!state.fits?.[date],
+      src = has ? fitSrc(date, draw) : null,
+      future = date > dateKey(),
+      all = fitDates(),
+      prev = [...all].reverse().find((d) => d < date),
+      next = all.find((d) => d > date),
+      items = dayList(state, date),
+      name = weekdays[localDate(date).getDay()].slice(0, 3),
+      when = localDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const photo = has
+      ? `<div class="month-photo">${src ? `<img src="${src}" alt="Your fit, ${esc(fmt(date))}">` : ''}${prev ? `<button class="month-photo-nav prev" data-month-go="${prev}" aria-label="Previous fit">‹</button>` : ''}${next ? `<button class="month-photo-nav next" data-month-go="${next}" aria-label="Next fit">›</button>` : ''}</div>`
+      : future
+        ? ''
+        : `<button class="month-photo empty" data-month-add aria-label="Add the fit for ${esc(fmt(date))}">${camera}<span>${date === dateKey() ? 'What are you wearing? Snap it.' : 'Add the photo from that day.'}</span></button>`;
+    const list = items.length
+      ? `<ul class="month-list">${items
+          .map(
+            (i) =>
+              `<li class="${i.done ? 'done' : ''}"><span class="month-check" aria-hidden="true">${i.done ? '✓' : ''}</span><span class="grow">${esc(i.name)}</span><small>${i.time ? (i.until ? `${i.time} – ${i.until}` : i.time) : ''}${i.done ? `${i.time ? ' · ' : ''}done` : ''}</small></li>`,
+          )
+          .join('')}</ul>`
+      : `<p class="muted month-empty">${future ? 'Nothing planned yet.' : 'Nothing on this day.'}</p>`;
+    dialog.innerHTML = `<div class="month-day-head"><h2>${name} <span>· ${when}</span></h2><button class="icon" data-month-close aria-label="Close">×</button></div>${photo}${list}<button class="primary" data-month-open>Go to this day →</button>${has ? '<div class="month-day-more"><button class="text-button" data-month-add>Change photo</button><span aria-hidden="true">·</span><button class="text-button" data-month-remove>Remove</button></div>' : ''}<input type="file" id="fit-file" accept="image/*" hidden>`;
+    dialog.querySelector('[data-month-close]').onclick = () => dialog.close();
+    dialog.querySelectorAll('[data-month-go]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          date = b.dataset.monthGo;
+          draw();
+        }),
+    );
+    dialog
+      .querySelectorAll('[data-month-add]')
+      .forEach((b) => (b.onclick = () => pickFit(date, draw)));
+    dialog.querySelector('[data-month-open]').onclick = () => {
+      dialog.close();
+      day = date;
+      view = 'today';
+      sessionMode = false;
+      render();
+      window.scrollTo(0, 0);
+    };
+    const remove = dialog.querySelector('[data-month-remove]');
+    if (remove)
+      remove.onclick = async () => {
+        const gone = date,
+          photo = await getFit(gone),
+          entry = state.fits[gone];
+        await removeFit(gone);
+        fitCache.delete(gone);
+        const { [gone]: _, ...rest } = state.fits;
+        state.fits = rest;
+        await persist();
+        dialog.close(); // the Undo below must be tappable, so the sheet goes first
+        render();
+        toast('Fit removed.', async () => {
+          if (photo) await putFit(gone, photo);
+          fitCache.set(gone, photo);
+          state.fits = { ...(state.fits ?? {}), [gone]: entry };
+          await persist();
+          render();
+        });
+      };
+  };
+  dialog.addEventListener('close', () => dialog.remove());
+  draw();
+  dialog.showModal();
 }
 // ── Fit check: one outfit photo a day, and the week's fits on Sunday ──
 const fitCache = new Map(),
@@ -1658,7 +1782,7 @@ function spaceDetailView(screen) {
     return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p><button class="secondary" id="fit-reminder">${state.fitReminder ? 'Turn off' : 'Enable'} 8:30 fit check reminder</button><p class="muted">A gentle morning nudge to snap what you’re wearing. Skip any day you like.</p></section>`;
   if (screen === 'backup')
     return `${back}<section class="card"><h2>Backup</h2><p class="muted">Shavit has no account and no cloud, so a backup file is how you keep your plans and workouts safe, for example before changing phones.${state.lastBackup ? ` Last exported ${ago(state.lastBackup)}.` : ''}</p><button class="secondary" id="export">Export backup</button><button class="secondary" id="import">Import backup / workout file</button></section>`;
-  return `${back}<section class="card"><h2>Help & tour</h2><button id="tutorial" class="secondary">Show me the basics</button><details class="patch-notes"><summary>What’s new · 7 December</summary><ul><li>Gym + running plans (2+2, 3+2, 3+3, 4+3) with easy runs, intervals and a long run, each with a treadmill or StairMaster swap.</li><li>Every starter plan fits the days you can train and the time you like. Hard days are kept apart, with rest in between.</li><li>Press and hold a workout on your day, then drag it to a new time or onto another day in the week strip. Let go without dragging to remove it. Each time: just that day, or every week.</li><li>This week counts two workouts on one day as one mark (like 1/2).</li></ul></details><details class="patch-notes"><summary>5 December</summary><ul><li>How to: tap How to on any exercise for steps, photos, the muscles it works and a starting-weight guide.</li><li>Gym basics, right below.</li><li>Start with a beginner plan for 2 to 5 days a week, with a suggested swap for every exercise.</li><li>Cardio on the treadmill or StairMaster.</li><li>Fit check: a photo of your outfit each day and your week in fits.</li></ul></details><details class="patch-notes"><summary>Earlier · 29 November</summary><ul><li>Log a run from a Strava screenshot: your iPhone reads it, you check and save.</li><li>Run results: distance, time and pace, extra runs and run goals.</li><li>Workouts: This week card, a plan screen with drag and swipe, and an exercise progress list.</li><li>Calendar sync is one-way: Shavit only reads your calendar.</li><li>A streak fire next to Shavit’s face.</li><li>A calmer Your space.</li></ul></details><p><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></p></section>${gymBasicsView()}<p class="muted space-foot">Exercise how-tos and photos come from free-exercise-db, a public-domain library that ships inside Shavit.</p>`;
+  return `${back}<section class="card"><h2>Help & tour</h2><button id="tutorial" class="secondary">Show me the basics</button><details class="patch-notes"><summary>What’s new · 12 December</summary><ul><li>Month: a new tab with your whole month. Your fit sits on each day as a little photo, a tick marks a finished workout and a dot one that’s coming up.</li><li>Tap a day to see its fit big, flip to other fits, and see that day’s plans. Go to this day takes you there.</li><li>Events that run past midnight carry on into the next day.</li></ul></details><details class="patch-notes"><summary>7 December</summary><ul><li>Gym + running plans (2+2, 3+2, 3+3, 4+3) with easy runs, intervals and a long run, each with a treadmill or StairMaster swap.</li><li>Every starter plan fits the days you can train and the time you like. Hard days are kept apart, with rest in between.</li><li>Press and hold a workout on your day, then drag it to a new time or onto another day in the week strip. Let go without dragging to remove it. Each time: just that day, or every week.</li><li>This week counts two workouts on one day as one mark (like 1/2).</li></ul></details><details class="patch-notes"><summary>5 December</summary><ul><li>How to: tap How to on any exercise for steps, photos, the muscles it works and a starting-weight guide.</li><li>Gym basics, right below.</li><li>Start with a beginner plan for 2 to 5 days a week, with a suggested swap for every exercise.</li><li>Cardio on the treadmill or StairMaster.</li><li>Fit check: a photo of your outfit each day and your week in fits.</li></ul></details><details class="patch-notes"><summary>Earlier · 29 November</summary><ul><li>Log a run from a Strava screenshot: your iPhone reads it, you check and save.</li><li>Run results: distance, time and pace, extra runs and run goals.</li><li>Workouts: This week card, a plan screen with drag and swipe, and an exercise progress list.</li><li>Calendar sync is one-way: Shavit only reads your calendar.</li><li>A streak fire next to Shavit’s face.</li><li>A calmer Your space.</li></ul></details><p><a href="/privacy.html">Privacy</a> · <a href="/support.html">Help</a></p></section>${gymBasicsView()}<p class="muted space-foot">Exercise how-tos and photos come from free-exercise-db, a public-domain library that ships inside Shavit.</p>`;
 }
 function suggestedTime() {
   if (day !== dateKey()) return '09:00';
