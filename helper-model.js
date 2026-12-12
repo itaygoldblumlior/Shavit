@@ -1048,3 +1048,47 @@ export function moveWorkoutEveryWeek(state, date, activityId, to, from = dateKey
   }
   return moving;
 }
+
+// ── Month tab: the month at a glance (fits, workouts) and one day's short list ──
+/**
+ * The cells of a month, Sunday first: leading blanks (null), then one cell per day.
+ * workout: 'done' when every plan that day is finished, 'planned' for today or later,
+ * otherwise null (a missed or rest day shows nothing).
+ */
+export function monthGrid(state, month, today = dateKey()) {
+  const first = month.slice(0, 7) + '-01',
+    start = localDate(first),
+    cells = Array(start.getDay()).fill(null);
+  let fits = 0,
+    workouts = 0;
+  for (let d = first; d.slice(0, 7) === first.slice(0, 7); d = shiftDate(d, 1)) {
+    const plans = activitiesOn(state, d),
+      done = dayComplete(state, d),
+      fit = !!state.fits?.[d] && d <= today;
+    const workout = done ? 'done' : plans.length && d >= today ? 'planned' : null;
+    if (fit) fits++;
+    if (done) workouts++;
+    cells.push({
+      date: d,
+      day: localDate(d).getDate(),
+      weekend: [0, 6].includes(localDate(d).getDay()),
+      today: d === today,
+      future: d > today,
+      fit,
+      workout,
+    });
+  }
+  return { cells, fits, workouts };
+}
+/** One day's plans, tasks and events, in time order, for the Month tab's day sheet. */
+export function dayList(state, date) {
+  const { timed, untimed, allDay } = timelineFor(state, date);
+  const item = (t) => ({
+    name: t.name,
+    time: t.time ?? null,
+    until: t.kind === 'event' ? (t.until ?? null) : null,
+    kind: t.kind,
+    done: t.kind === 'activity' ? !!state.sessions[sessionKey(date, t.id)]?.completed : !!t.done,
+  });
+  return [...allDay, ...timed.filter((t) => !t.fromYesterday), ...untimed].map(item);
+}

@@ -53,8 +53,8 @@ test('search filters the plan list', async ({ page }) => {
   await expect(page.locator('[data-plan-card]:visible')).toContainText('Legs');
 });
 
-test('the tab bar has three tabs; streaks live in Workouts → Progress', async ({ page }) => {
-  await expect(page.locator('nav [data-view]')).toHaveCount(3);
+test('the tab bar has four tabs; streaks live in Workouts → Progress', async ({ page }) => {
+  await expect(page.locator('nav [data-view]')).toHaveCount(4);
   await expect(page.locator('nav [data-view="progress"]')).toHaveCount(0);
   await goTo(page, 'plans');
   await page.getByRole('tab', { name: 'Progress' }).click();

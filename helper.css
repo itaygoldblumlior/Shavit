@@ -4711,6 +4711,236 @@ dialog.fits-week {
 .fits-tile:disabled {
   opacity: 0.45;
 }
+/* Month tab: the month at a glance, a fit circle on each day with one */
+.month-bar .pill {
+  align-items: center;
+}
+.month-bar .pill button {
+  min-width: 64px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.month-sum {
+  margin: 4px 2px 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.month-sum b {
+  color: var(--text);
+}
+.month-week,
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.month-week {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.month-grid {
+  margin-bottom: 96px;
+}
+.month-cell {
+  min-height: 86px;
+  min-width: 0;
+  padding: 8px 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.month-cell.blank {
+  border-bottom-color: transparent;
+}
+.month-num {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 600;
+}
+.month-cell.weekend .month-num,
+.month-cell.future .month-num {
+  color: var(--muted);
+}
+.month-cell.today .month-num {
+  background: var(--blue);
+  color: var(--c-0c1526);
+}
+.month-mark {
+  height: 10px;
+  font-size: 10px;
+  line-height: 10px;
+  font-weight: 800;
+  color: var(--c-6cd7ba);
+}
+.month-mark.planned::before {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 2px auto 0;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.month-fit {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--line);
+  box-shadow: 0 0 0 2px var(--c-263650);
+}
+.month-fit img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+dialog.month-day {
+  width: min(94vw, 460px);
+  max-height: 92vh;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 18px;
+}
+.month-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.month-day-head h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 26px;
+}
+.month-day-head h2 span {
+  font-size: 16px;
+  color: var(--muted);
+}
+.month-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 52vh;
+  margin: 14px 0 6px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--line);
+}
+.month-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  display: block;
+}
+.month-photo.empty {
+  aspect-ratio: auto;
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1.5px dashed var(--blue);
+  background: transparent;
+  color: var(--blue);
+}
+.month-photo.empty svg {
+  width: 30px;
+  height: 30px;
+}
+.month-photo.empty span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.month-photo-nav {
+  position: absolute;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  margin-top: -21px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-0c1526ed);
+  color: var(--text);
+  font-size: 22px;
+}
+.month-photo-nav.prev {
+  left: 10px;
+}
+.month-photo-nav.next {
+  right: 10px;
+}
+.month-list {
+  list-style: none;
+  margin: 8px 0 14px;
+  padding: 0;
+}
+.month-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 2px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.month-list small {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.month-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 2px solid var(--line);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--c-0c1526);
+}
+.month-list li.done .month-check {
+  background: var(--c-6cd7ba);
+  border-color: var(--c-6cd7ba);
+}
+.month-empty {
+  margin: 12px 2px 16px;
+}
+dialog.month-day .primary {
+  width: 100%;
+}
+.month-day-more {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+/* Four tabs share the bar evenly */
+.nav button {
+  flex: 1 1 0;
+  width: auto;
+  max-width: 130px;
+}
 /* Website: Fit check section, how-it-works example and demo step (site-fits.js) */
 .site-fits {
   display: grid;
