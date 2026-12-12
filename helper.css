@@ -2698,22 +2698,6 @@ details summary {
   font-size: 12px;
 }
 
-.swap-choices {
-  display: grid;
-  gap: 8px;
-  max-height: 240px;
-  overflow: auto;
-  margin: 16px 0;
-}
-.swap-choices .secondary {
-  margin: 0;
-  text-align: left;
-}
-.swap-choices [aria-pressed='true'] {
-  border-color: var(--accent, var(--c-a4c2df));
-  background: var(--c-243b54);
-}
-
 /* A calmer daily journal and focused workout logging. */
 .logging-mode > .top {
   margin-bottom: 12px;
@@ -2777,9 +2761,6 @@ details summary {
 .check-hit {
   touch-action: manipulation;
 }
-.swap-choices [hidden] {
-  display: none;
-}
 .nav {
   padding-bottom: max(8px, env(safe-area-inset-bottom));
   backdrop-filter: blur(18px);
@@ -2833,9 +2814,6 @@ textarea:focus-visible {
   }
   .row > .text-button {
     min-width: 44px;
-  }
-  .swap-choices {
-    max-height: 220px;
   }
 }
 
@@ -5645,4 +5623,62 @@ dialog.howto::backdrop {
   border-top-left-radius: 4px;
   border-top-right-radius: 4px;
   opacity: 0.85;
+}
+/* Exercise picker: the pop-down under Add exercise, Swap and the Workouts search */
+.picker-list {
+  margin: 6px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  overflow: hidden;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.picker-row {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.picker-row:last-child {
+  border-bottom: 0;
+}
+.picker-row img,
+.picker-dot {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--line);
+}
+.picker-dot {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--blue);
+}
+.picker-row .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.picker-row b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-row small {
+  color: var(--muted);
+  font-size: 13px;
 }
