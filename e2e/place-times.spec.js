@@ -2,7 +2,7 @@
 // (only those dates, never the weekly routine). The time and minutes fields line up.
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { freezeTime, onboard, goTo } from './helpers.js';
+import { freezeTime, onboard, goTo, toast } from './helpers.js';
 
 // A workout with no time: export a backup, drop the times, import it back.
 async function untimedWorkout(page) {
@@ -51,4 +51,33 @@ test('the time and minutes fields are the same height and side by side', async (
   const minutes = await page.locator('#editor input[type="number"]').first().boundingBox();
   expect(Math.abs(time.height - minutes.height)).toBeLessThanOrEqual(1);
   expect(time.x + time.width).toBeLessThanOrEqual(minutes.x); // no overlap
+});
+
+test('the sheet lets you skip it today (with Undo), remove it, add something, or close it', async ({
+  page,
+}) => {
+  await untimedWorkout(page);
+  // The buttons sit below the fields, never on top of them.
+  const minutes = await page.locator('#editor input[type="number"]').first().boundingBox();
+  const move = await page.getByRole('button', { name: 'Move Upper to another day' }).boundingBox();
+  expect(minutes.y + minutes.height).toBeLessThanOrEqual(move.y);
+
+  await page.getByRole('button', { name: 'Skip Upper today' }).click();
+  await expect(page.locator('#editor')).toBeHidden();
+  await expect(toast(page)).toContainText('Upper removed from');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('#place-times').click();
+
+  await page.getByRole('button', { name: 'Remove Upper' }).click();
+  await expect(page.locator('#editor')).toContainText('Upper');
+  await expect(page.locator('#editor')).toContainText(/every/i);
+  await page.locator('#close-editor').click();
+
+  await page.locator('#place-times').click();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page.locator('#editor')).toBeHidden();
+
+  await page.locator('#place-times').click();
+  await page.getByRole('button', { name: '＋ Add something' }).click();
+  await expect(page.locator('#add-kind-workout')).toBeVisible();
 });
