@@ -975,9 +975,15 @@ function placeTimesEditor() {
     `<p class="muted">Every task and workout lives at a time on your day. Workouts keep their time every week unless you change it.</p>${untimed
       .map(
         (i) =>
-          `<div class="fieldgrid"><div><label for="place-${esc(i.id)}">${esc(i.name)}</label><input id="place-${esc(i.id)}" type="time" required name="${i.kind}:${esc(i.id)}" value="${i.kind === 'task' ? '09:00' : defaultTime(i.type)}"></div>${i.kind === 'activity' ? `<div><label for="dur-${esc(i.id)}">Minutes</label><input id="dur-${esc(i.id)}" type="number" min="5" max="600" required name="duration:${esc(i.id)}" value="${i.type === 'run' ? 45 : 60}"></div>` : ''}</div>${i.kind === 'activity' ? `<button type="button" class="secondary place-move" data-move-act="${esc(i.id)}">Move ${esc(i.name)} to another day</button>` : ''}`,
+          `<div class="fieldgrid"><div><label for="place-${esc(i.id)}">${esc(i.name)}</label><input id="place-${esc(i.id)}" type="time" required name="${i.kind}:${esc(i.id)}" value="${i.kind === 'task' ? '09:00' : defaultTime(i.type)}"></div>${i.kind === 'activity' ? `<div><label for="dur-${esc(i.id)}">Minutes</label><input id="dur-${esc(i.id)}" type="number" min="5" max="600" required name="duration:${esc(i.id)}" value="${i.type === 'run' ? 45 : 60}"></div>` : ''}</div><div class="place-actions">${
+            i.kind === 'activity'
+              ? `<button type="button" class="secondary" data-move-act="${esc(i.id)}" aria-label="Move ${esc(i.name)} to another day">Move</button><button type="button" class="secondary" data-skip-act="${esc(i.id)}" aria-label="Skip ${esc(i.name)} today">Skip today</button><button type="button" class="secondary danger" data-remove-act="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">Remove</button>`
+              : `<button type="button" class="secondary" data-edit-task="${esc(i.id)}" aria-label="Edit or remove ${esc(i.name)}">Edit or remove</button>`
+          }</div>`,
       )
-      .join('')}`,
+      .join(
+        '',
+      )}<div class="place-more"><button type="button" class="secondary" id="place-add">＋ Add something</button><button type="button" class="text-button" id="place-later">Not now</button></div>`,
     (form) => {
       for (const i of untimed) {
         const time = form.get(`${i.kind}:${i.id}`);
@@ -990,6 +996,25 @@ function placeTimesEditor() {
   document.querySelectorAll('[data-move-act]').forEach((b) => {
     b.onclick = () => moveWorkoutEditor(b.dataset.moveAct);
   });
+  // Change your mind right here: skip it today, remove it (today or every week), edit a task,
+  // add something else, or just close it and decide later.
+  const closeThen = (fn) => () => {
+    $('editor').close();
+    fn();
+  };
+  document.querySelectorAll('[data-skip-act]').forEach((b) => {
+    b.onclick = closeThen(() =>
+      removeWorkout(b.dataset.skipAct, false).catch((e) => toast(e.message)),
+    );
+  });
+  document.querySelectorAll('[data-remove-act]').forEach((b) => {
+    b.onclick = closeThen(() => removeWorkoutEditor(b.dataset.removeAct));
+  });
+  document.querySelectorAll('[data-edit-task]').forEach((b) => {
+    b.onclick = closeThen(() => taskEditor(b.dataset.editTask));
+  });
+  $('place-add').onclick = closeThen(() => addChooser());
+  $('place-later').onclick = () => $('editor').close();
 }
 function setActivityTime(id, time, duration, onlyToday) {
   if (onlyToday && !state.dayPlans[day])
