@@ -1,5 +1,6 @@
 import { showTutorial } from './tutorial.js';
 import { openHowTo, gymBasicsView } from './howto.js';
+import { attachPicker } from './exercise-picker.js';
 import { Device, isIPhone, reconcileCalendar } from './device-connections.js';
 import { parseStravaText } from './strava.js';
 import { startRest, stopRest, restActive } from './rest-timer.js';
@@ -1939,16 +1940,10 @@ function bindPlanDetail() {
     render();
     window.scrollTo(0, 0);
   };
-  $('add-exercise').onclick = () =>
+  $('add-exercise').onclick = () => {
     openEditor(
       `Add to ${t.name}`,
-      `<label for="new-ex-name">Exercise</label><input id="new-ex-name" name="name" required maxlength="80" placeholder="Bench press" list="known-exercises"><datalist id="known-exercises">${progressExerciseNames(
-        state,
-      )
-        .map((n) => `<option value="${esc(n)}">`)
-        .join(
-          '',
-        )}</datalist><label for="new-ex-sets">Sets (kg x reps)</label><input id="new-ex-sets" name="sets" required placeholder="40x8 60x6 60x6" inputmode="text" autocomplete="off"><p class="muted">The first set counts as a warm-up.</p>`,
+      `<label for="new-ex-name">Exercise</label><input id="new-ex-name" name="name" required maxlength="80" placeholder="Start typing, like bench" autocomplete="off"><label for="new-ex-sets">Sets (kg x reps)</label><input id="new-ex-sets" name="sets" required placeholder="40x8 60x6 60x6" inputmode="text" autocomplete="off"><p class="muted">The first set counts as a warm-up.</p>`,
       async (form) => {
         const name = form.get('name').trim().replace(/\d.*$/, '').trim();
         if (!name) throw new Error('Name the exercise.');
@@ -1959,6 +1954,8 @@ function bindPlanDetail() {
       },
       'Add exercise',
     );
+    attachPicker($('new-ex-name'), { saved: () => progressExerciseNames(state) });
+  };
   const remove = async (i) => {
     const [removed] = t.exercises.splice(i, 1);
     await save();
@@ -2331,19 +2328,14 @@ function swapEditor(index) {
     .sort((a, b) => a.localeCompare(b));
   openEditor(
     'Swap exercise',
-    `<p class="muted">Instead of ${esc(exercise.name)} · ${fmt(day)}</p>${exercise.alt ? `<p class="list-label swap-suggested-label">SUGGESTED SWAP</p><button type="button" class="swap-suggested" data-swap-choice="${esc(exercise.alt)}" aria-pressed="false"><b>${esc(exercise.alt)}</b><small>Works the same muscles</small></button>` : ''}<label for="swap-search">Find a saved exercise</label><input id="swap-search" type="search" placeholder="Search exercises…" autocomplete="off"><div class="swap-choices" aria-label="Your saved exercises">${names.map((n) => `<button type="button" class="secondary" data-swap-choice="${esc(n)}">${esc(n)}</button>`).join('')}</div><label for="swap-name">Or type another exercise</label><input id="swap-name" name="name" list="swap-exercises" required maxlength="150" placeholder="Dumbbell shoulder press" autocomplete="off"><datalist id="swap-exercises">${names.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><p class="muted">Previous results fill in automatically. New exercises start fresh.</p>${exercise.sets.some((s) => s.done) ? '<p class="muted">This replaces the sets already checked for this exercise.</p>' : ''}<label class="repeat-workout"><input type="checkbox" name="permanent"> Also replace it in my saved routine</label><p class="muted">Leave unchecked for this day only. Other workouts and past results stay as they are.</p>`,
+    `<p class="muted">Instead of ${esc(exercise.name)} · ${fmt(day)}</p>${exercise.alt ? `<p class="list-label swap-suggested-label">SUGGESTED SWAP</p><button type="button" class="swap-suggested" data-swap-choice="${esc(exercise.alt)}" aria-pressed="false"><b>${esc(exercise.alt)}</b><small>Works the same muscles</small></button>` : ''}<label for="swap-name">${exercise.alt ? 'Or pick another exercise' : 'Swap to'}</label><input id="swap-name" name="name" required maxlength="150" placeholder="Start typing, like press" autocomplete="off"><p class="muted">Previous results fill in automatically. New exercises start fresh.</p>${exercise.sets.some((s) => s.done) ? '<p class="muted">This replaces the sets already checked for this exercise.</p>' : ''}<label class="repeat-workout"><input type="checkbox" name="permanent"> Also replace it in my saved routine</label><p class="muted">Leave unchecked for this day only. Other workouts and past results stay as they are.</p>`,
     (form) => {
       swapExercise(state, session, index, form.get('name'), form.has('permanent'));
       syncNewPlan(session);
     },
     'Swap exercise',
   );
-  $('swap-search').oninput = () => {
-    const q = $('swap-search').value.trim().toLowerCase();
-    document
-      .querySelectorAll('.swap-choices [data-swap-choice]')
-      .forEach((b) => (b.hidden = !b.dataset.swapChoice.toLowerCase().includes(q)));
-  };
+  attachPicker($('swap-name'), { saved: () => names });
   document.querySelectorAll('[data-swap-choice]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -2376,7 +2368,7 @@ function exerciseEditor(index, templateId = null) {
     e = s.exercises[index];
   openEditor(
     e ? 'Edit exercise' : 'Add exercise',
-    `<label for="exercise-name">Exercise name</label><input id="exercise-name" name="name" required maxlength="150" value="${esc(e?.name)}"><div class="fieldgrid"><div><label for="set-count">Total sets</label><input id="set-count" name="count" type="number" min="1" max="30" value="${e?.sets.length ?? 3}" required></div><div><label for="warm-count">Warm-up sets</label><input id="warm-count" name="warm" type="number" min="0" max="30" value="${e?.sets.filter((s) => s.kind === 'warmup').length ?? 1}" required></div></div><p id="working-count" class="muted"></p><label class="repeat-workout"><input type="checkbox" name="oneArm" id="exercise-one-arm" ${e?.oneArm ? 'checked' : ''}> One arm at a time (log left and right reps)</label><label for="exercise-note">Note (optional)</label><input id="exercise-note" name="note" maxlength="300" value="${esc(e?.note)}">${e ? `<button type="button" id="remove-exercise" class="text-button danger">${templateId ? 'Remove exercise from routine' : 'Remove from this workout'}</button>` : ''}`,
+    `<label for="exercise-name">Exercise name</label><input id="exercise-name" name="name" required maxlength="150" value="${esc(e?.name)}" placeholder="Start typing, like curl" autocomplete="off"><div class="fieldgrid"><div><label for="set-count">Total sets</label><input id="set-count" name="count" type="number" min="1" max="30" value="${e?.sets.length ?? 3}" required></div><div><label for="warm-count">Warm-up sets</label><input id="warm-count" name="warm" type="number" min="0" max="30" value="${e?.sets.filter((s) => s.kind === 'warmup').length ?? 1}" required></div></div><p id="working-count" class="muted"></p><label class="repeat-workout"><input type="checkbox" name="oneArm" id="exercise-one-arm" ${e?.oneArm ? 'checked' : ''}> One arm at a time (log left and right reps)</label><label for="exercise-note">Note (optional)</label><input id="exercise-note" name="note" maxlength="300" value="${esc(e?.note)}">${e ? `<button type="button" id="remove-exercise" class="text-button danger">${templateId ? 'Remove exercise from routine' : 'Remove from this workout'}</button>` : ''}`,
     (form) => {
       const count = Number(form.get('count')),
         warm = Number(form.get('warm'));
@@ -2400,6 +2392,7 @@ function exerciseEditor(index, templateId = null) {
       syncNewPlan(s);
     },
   );
+  attachPicker($('exercise-name'), { saved: () => progressExerciseNames(state) });
   const countText = () =>
     ($('working-count').textContent =
       `${Math.max(0, Number($('set-count').value) - Number($('warm-count').value))} working sets`);
@@ -2679,7 +2672,12 @@ function bind() {
         render();
       }),
   );
-  if ($('plan-search'))
+  if ($('plan-search')) {
+    attachPicker($('plan-search'), {
+      saved: () => progressExerciseNames(state),
+      fill: false,
+      onPick: (name) => openHowTo(name),
+    });
     $('plan-search').oninput = (e) => {
       let count = 0;
       document.querySelectorAll('[data-plan-card]').forEach((card) => {
@@ -2688,6 +2686,7 @@ function bind() {
       });
       $('no-plans-found').hidden = count > 0;
     };
+  }
   const on = (id, fn) => {
     if ($(id)) $(id).onclick = fn;
   };
