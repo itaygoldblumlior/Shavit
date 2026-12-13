@@ -5766,3 +5766,270 @@ dialog.howto::backdrop {
   text-transform: uppercase;
   color: var(--muted);
 }
+/* ── Workouts tab, roomier (Dec 2026 redesign) ── */
+.segmented.workout-tabs {
+  display: flex;
+  gap: 26px;
+  padding: 0;
+  margin: 8px 0 22px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.segmented.workout-tabs button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0 10px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -1px;
+}
+.segmented.workout-tabs button[aria-selected='true'] {
+  background: none;
+  color: var(--text);
+  font-weight: 650;
+  border-bottom-color: var(--blue);
+}
+.roomy-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 30px 4px 12px;
+}
+.roomy-head h2 {
+  margin: 0;
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 23px;
+}
+.roomy-head span {
+  color: var(--muted);
+  font-size: 14px;
+}
+/* Plans and history rows as separate cards with room between them */
+.list.plan-cards,
+.list.history-list,
+.plan-group .list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.plan-cards .list-row,
+.history-list .list-row {
+  min-height: 76px;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.plan-cards .list-row:last-child,
+.history-list .list-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.plan-cards .list-row strong {
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 21px;
+}
+.plan-cards .list-row small,
+.history-list .list-row small {
+  margin-top: 4px;
+}
+.new-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 8px;
+}
+.new-plan small {
+  color: var(--muted);
+  font-size: 13px;
+}
+button.dashed {
+  width: 100%;
+  min-height: 54px;
+  border: 1.5px dashed var(--blue);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 16px;
+}
+.new-plan-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.new-plan-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 72px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.new-plan-choices small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+/* Three headline numbers on History and Progress */
+.headline-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+.headline-stats div {
+  padding: 14px 14px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.headline-stats strong {
+  display: block;
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.headline-stats strong.accent {
+  color: var(--blue);
+}
+.headline-stats small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.history-filters {
+  margin-bottom: 18px;
+}
+.history-row .date-block {
+  flex: none;
+  width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.history-row .date-block b {
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 25px;
+  line-height: 1;
+}
+.history-row .date-block small {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.history-row strong {
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 19px;
+}
+/* Progress: recap row, biggest gains, exercises by plan */
+.recap-strip {
+  margin-top: 12px;
+}
+.gains {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  margin-right: -18px;
+  padding: 0 18px 6px 0;
+  scroll-snap-type: x mandatory;
+}
+.gain-card {
+  flex: none;
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--text);
+  scroll-snap-align: start;
+}
+.gain-card small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--blue);
+}
+.gain-card b {
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.gain-card span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.gain-card span strong {
+  color: var(--text);
+}
+.plan-group {
+  margin-bottom: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.plan-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 58px;
+  padding: 0 18px;
+  list-style: none;
+  cursor: pointer;
+}
+.plan-group summary::-webkit-details-marker {
+  display: none;
+}
+.plan-group summary b {
+  color: var(--text);
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 20px;
+}
+.plan-group summary small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.plan-group .fold {
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.plan-group[open] .fold {
+  transform: rotate(180deg);
+}
+.plan-group .list {
+  gap: 0;
+}
+.plan-group .list-row {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.runs-head .text-button {
+  min-height: 44px;
+  font-size: 15px;
+}

@@ -190,3 +190,12 @@ export function exerciseOverview(state, today = dateKey()) {
     })
     .sort((a, b) => b.last.localeCompare(a.last) || a.name.localeCompare(b.name));
 }
+/** The exercises that went up the most (first to latest top weight), for Progress' first row. */
+export function biggestGains(overview, n = 3) {
+  return overview
+    .filter((x) => x.trend.length >= 2)
+    .map((x) => ({ ...x, from: x.trend[0], to: x.trend.at(-1), gain: x.trend.at(-1) - x.trend[0] }))
+    .filter((x) => x.gain > 0)
+    .sort((a, b) => b.gain - a.gain || a.name.localeCompare(b.name))
+    .slice(0, n);
+}
