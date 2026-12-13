@@ -17,7 +17,7 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
    - Only send it when every score is 8 or more, and show Itay the scores.
 6. **Change only what was asked.** When Itay asks for a change, lock every other shot.
 7. **Sound: Shavit's voice on every video** (Itay, 9 Dec 2026). See "Shavit's voice" below.
-   - Every video has a voiceover by **Shavit**, the app's angry little guy, and ends with his scream "SHAVIT IS COMING SOON!".
+   - Every video has a voiceover by **Shavit**: calm, snaps once, back to calm (Itay, 13 Dec 2026). Every video ends with his calm "Shavit. ...Coming soon."
    - **Special videos** (like the overview): Itay may also send music and sound effects he downloaded (Pixabay, Mixkit). The cloud computer can't reach those sites. Never synthesized music.
 8. **Publishing: automatic** (Itay, 11 Dec 2026).
    - Once Itay approves a finished video, its Buffer posts (TikTok and Instagram, 18:00 Israel time) use **automatic** publishing (`schedulingType: automatic`), not reminders. Buffer posts it by itself, and a post can't be taken back.
@@ -70,22 +70,23 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 - A closing line in the headline font, about 1.5 s. The overview uses "Your week, your way."; another video can use its own short line.
 - Then the Shavit face draws itself, then "shavit." (serif), then "Coming soon to iPhone · @shavitapp".
-- About 3 s in all, in the video's look, with Shavit's "SHAVIT IS COMING SOON!" scream over it.
+- About 3 s in all, in the video's look, with Shavit's calm "Shavit. ...Coming soon." over it (since 13 Dec 2026; it was a scream).
 - This replaces the old end card ("Your cool friend, every day." / shavitcoolfriend.com).
 
-**Shavit's voice** (Itay, 9 Dec 2026)
+**Shavit's voice** (Itay, 9 Dec 2026; changed 13 Dec 2026)
 
-- **Who he is:** Shavit, a small, furious, foul-mouthed guy who reacts to what happens on screen. Swearing is fine (Itay's choice). He's funny because he's outraged.
+- **Who he is:** Shavit, a small, **calm**, dry guy who reacts to what happens on screen. Most of the line is calm and flat (`[calm]`). He **snaps once**, at the hero moment, into a `[screaming]` outburst (swearing is fine, Itay's choice), then goes **straight back to calm** (`[calm] ...thank you.`). He's funny because of the contrast.
+- Example (Mon, reminders): `[calm] Dentist. Six pm. You put it in... so I'll tell you at five-fifteen. Every task, forty-five minutes early. Easy. ...Seven pm. Lifting day. And you're on the couch. [screaming] GET YO ASS TO THE GYM! [calm] ...thank you.`
 - **Never Itay's name** in a voiceover, and never anyone else's real voice. Shavit is an original, designed voice.
 - **How it's made:** ElevenLabs, voice "shavit" (`VCOId0w2YVVY8F8rApp1`), model `eleven_v4`; tags like `[screaming]` work.
-  - Write the line from the storyboard: one spoken beat per shot, the hero moment on a scream.
+  - Write the line from the storyboard: one spoken beat per shot, calm, with the one snap on the hero moment and a calm beat right after it.
   - Generate it, and Itay downloads the takes and sends them (the cloud computer can't download ElevenLabs audio). Itay picks the take.
 - **Fit the video to the voice, not the other way round:**
   - Find word gaps with `ffmpeg -af silencedetect=n=-35dB:d=0.1`.
-  - Re-time each shot, tap and tick to land on its spoken word; the hero moment lands on the scream.
+  - Re-time each shot, tap and tick to land on its spoken word; the hero moment lands on the snap.
   - Say that caption timing is **not verified** by ear: the cloud computer can't listen.
-- **The ending scream:** `video/sound/shavit-coming-soon.mp3` ("SHAVIT IS COMING SOON!", 2.8 s). It starts about 0.6 s after the closing line appears, under the logo.
-- **Mix:** `amix=normalize=0`, the scream placed with `adelay`, then `loudnorm=I=-14:TP=-1.5:LRA=11`. AAC 192k, 48 kHz.
+- **The ending line:** `video/sound/shavit-coming-soon-calm.mp3` (`[calm] Shavit. ...Coming soon.`), once Itay sends the take; until then the ending is **not ready**. It starts about 0.6 s after the closing line appears, under the logo. The old scream (`video/sound/shavit-coming-soon.mp3`) stays in the repo for videos already made; don't use it in new ones.
+- **Mix:** `amix=normalize=0`, the ending line placed with `adelay`, then `loudnorm=I=-14:TP=-1.5:LRA=11`. AAC 192k, 48 kHz.
 - **Not verified:** whether the ElevenLabs free plan allows commercial use of this audio. Check before paid ads or the App Store preview.
 
 **Layout**
@@ -109,4 +110,4 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 ## The video agent (scheduled task)
 
-The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard includes Shavit's voiceover line (with `[screaming]` on the hero moment) for Itay to generate. After Itay approves, a session with him renders following this guide.
+The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard includes Shavit's voiceover line (calm, with one `[screaming]` snap on the hero moment) for Itay to generate. After Itay approves, a session with him renders following this guide.
