@@ -125,6 +125,13 @@ export function previousExercise(state, name, before) {
     .flatMap((s) => (s.exercises ?? []).map((e) => ({ ...e, date: s.date })))
     .find((e) => e.name.trim().toLowerCase() === name.trim().toLowerCase());
 }
+/** You trained that day: at least one of its workouts is finished (a skipped extra doesn't erase it). */
+export function trainedOn(state, date) {
+  return activitiesOn(state, date).some((a) => state.sessions[sessionKey(date, a.id)]?.completed);
+}
+// The fire: days in a row with a workout done. A day with two workouts (say Legs and a
+// treadmill) still counts when you finish one of them; only a workout day with nothing done
+// puts it out. Rest days never do.
 export function streakStats(state, today = dateKey()) {
   let current = 0,
     best = 0,
@@ -133,7 +140,7 @@ export function streakStats(state, today = dateKey()) {
   for (let key = state.start; key <= today; key = shiftDate(key, 1)) {
     const activities = activitiesOn(state, key);
     if (!activities.length) continue;
-    if (dayComplete(state, key)) {
+    if (trainedOn(state, key)) {
       current++;
       best = Math.max(best, current);
     } else if (key < today) {
@@ -1063,7 +1070,7 @@ export function monthGrid(state, month, today = dateKey()) {
     workouts = 0;
   for (let d = first; d.slice(0, 7) === first.slice(0, 7); d = shiftDate(d, 1)) {
     const plans = activitiesOn(state, d),
-      done = dayComplete(state, d),
+      done = trainedOn(state, d),
       fit = !!state.fits?.[d] && d <= today;
     const workout = done ? 'done' : plans.length && d >= today ? 'planned' : null;
     if (fit) fits++;
