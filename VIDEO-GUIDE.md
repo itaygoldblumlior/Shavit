@@ -75,17 +75,19 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 **Shavit's voice** (Itay, 9 Dec 2026; changed 13 Dec 2026)
 
-- **Who he is:** Shavit, a small, **calm**, dry guy who reacts to what happens on screen. Most of the line is calm and flat (`[calm]`). He **snaps once**, at the hero moment, into a `[screaming]` outburst (swearing is fine, Itay's choice), then goes **straight back to calm** (`[calm] ...thank you.`). He's funny because of the contrast.
-- Example (Mon, reminders): `[calm] Dentist. Six pm. You put it in... so I'll tell you at five-fifteen. Every task, forty-five minutes early. Easy. ...Seven pm. Lifting day. And you're on the couch. [screaming] GET YO ASS TO THE GYM! [calm] ...thank you.`
+- **Who he is:** Shavit, a small, **calm**, dry guy who **talks straight to the viewer** ("Hey. You.") and **sells himself**: every line is about what he does for _you_, and it ends by making you want him on your phone ("Put me on your phone.", "You want this.", "Let me do this for you."). Most of the line is calm and flat (`[calm]`).
+- **One dad joke per video** about calendars, the gym or the feature, told deadpan. **Only he laughs** (`[laughs]`), then a short silence, then he carries on as if nothing happened ("...nothing? Okay.", "...anyway.").
+- **He snaps once**, at the hero moment, into a `[screaming]` outburst (swearing is fine, Itay's choice), then goes **straight back to calm**. He's funny because of the contrast. Itay, 13 Dec 2026.
+- Example (Mon, reminders): `[calm] Hey. You. You forget stuff. It's fine. Put it in me once... I'll tell you forty-five minutes before. Every task. Why did the calendar get promoted? It had a lot of dates. [laughs] ...nothing? Okay. Seven pm, lifting day, still on the couch... [screaming] GET YO ASS TO THE GYM! [calm] ...see? I care. Put me on your phone.`
 - **Never Itay's name** in a voiceover, and never anyone else's real voice. Shavit is an original, designed voice.
 - **How it's made:** ElevenLabs, voice "shavit" (`VCOId0w2YVVY8F8rApp1`), model `eleven_v4`; tags like `[screaming]` work.
-  - Write the line from the storyboard: one spoken beat per shot, calm, with the one snap on the hero moment and a calm beat right after it.
+  - Write the line from the storyboard: one spoken beat per shot, calm, talking to the viewer, one dad joke with his lone `[laughs]`, the one snap on the hero moment and a calm beat right after it.
   - Generate it, and Itay downloads the takes and sends them (the cloud computer can't download ElevenLabs audio). Itay picks the take.
 - **Fit the video to the voice, not the other way round:**
   - Find word gaps with `ffmpeg -af silencedetect=n=-35dB:d=0.1`.
   - Re-time each shot, tap and tick to land on its spoken word; the hero moment lands on the snap.
   - Say that caption timing is **not verified** by ear: the cloud computer can't listen.
-- **The ending line:** `video/sound/shavit-coming-soon-calm.mp3` (`[calm] Shavit. ...Coming soon.`), once Itay sends the take; until then the ending is **not ready**. It starts about 0.6 s after the closing line appears, under the logo. The old scream (`video/sound/shavit-coming-soon.mp3`) stays in the repo for videos already made; don't use it in new ones.
+- **The ending line:** `video/sound/shavit-coming-soon-calm.mp3` (`[calm] Shavit. ...Coming soon.`, 2.35 s: "Shavit." 0–0.69 s, a pause, "Coming soon." 1.29–1.95 s; Itay's take, 13 Dec 2026). It starts about 0.6 s after the closing line appears, under the logo. The old scream (`video/sound/shavit-coming-soon.mp3`) stays in the repo for videos already made; don't use it in new ones.
 - **Mix:** `amix=normalize=0`, the ending line placed with `adelay`, then `loudnorm=I=-14:TP=-1.5:LRA=11`. AAC 192k, 48 kHz.
 - **Not verified:** whether the ElevenLabs free plan allows commercial use of this audio. Check before paid ads or the App Store preview.
 
@@ -110,4 +112,4 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 ## The video agent (scheduled task)
 
-The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard includes Shavit's voiceover line (calm, with one `[screaming]` snap on the hero moment) for Itay to generate. After Itay approves, a session with him renders following this guide.
+The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard includes Shavit's voiceover line (calm, talking to the viewer, one dad joke he alone laughs at, one `[screaming]` snap on the hero moment) for Itay to generate. After Itay approves, a session with him renders following this guide.
