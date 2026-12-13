@@ -32,7 +32,8 @@ export async function goTo(page, view) {
 // Workouts → Build a plan, pasting a workout note.
 export async function createPlan(page, name, note) {
   await goTo(page, 'plans');
-  await page.getByRole('button', { name: '＋ Build a plan' }).click();
+  await page.getByRole('button', { name: '＋ New plan' }).click();
+  await page.getByRole('button', { name: /＋ Build a plan/ }).click();
   await page.locator('#plan-name').fill(name);
   await page.locator('.paste-plan summary').click();
   await page.locator('#plan-note').fill(note);

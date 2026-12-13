@@ -9,6 +9,7 @@ import {
   progressExerciseNames,
   mountWorkoutGraph,
   exerciseOverview,
+  biggestGains,
 } from './workout-progress.js';
 import { renderWorkoutPhotos } from './workout-photo.js';
 import {
@@ -1498,7 +1499,7 @@ function refreshRun() {
 }
 function runsSection() {
   const runs = recentRuns(state);
-  return `<div class="section-head"><p class="list-label">RUNS · ${runs.length}</p><button class="text-button" id="log-run">＋ Log a run</button></div>${
+  return `<div class="roomy-head runs-head"><h2>Runs</h2><button class="text-button" id="log-run">＋ Log a run</button></div>${
     runs.length
       ? `<div class="list">${runs
           .slice(0, 5)
@@ -1574,7 +1575,7 @@ function plansView() {
   const points = exerciseProgress(state, graphExercise, graphRange),
     last = points.at(-1),
     first = points[0];
-  return `<div class="segmented" role="tablist" aria-label="Workouts sections">${[
+  return `<div class="segmented workout-tabs" role="tablist" aria-label="Workouts sections">${[
     ['plans', 'Plans'],
     ['history', 'History'],
     ['progress', 'Progress'],
@@ -1673,9 +1674,9 @@ function routinesView() {
     plans.length
       ? '<label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Search workout plans</span><input type="search" id="plan-search" placeholder="Find a plan or exercise" autocomplete="off"></label>'
       : ''
-  }<p class="list-label">YOUR PLANS · ${plans.length}</p>${
+  }<div class="roomy-head"><h2>Your plans</h2><span>${plans.length} ${plans.length === 1 ? 'plan' : 'plans'}</span></div>${
     plans.length
-      ? `<div class="list">${plans
+      ? `<div class="list plan-cards">${plans
           .map((t) => {
             const days = planDays(state, t.name),
               sets = t.exercises.reduce((n, e) => n + e.sets.length, 0);
@@ -1685,7 +1686,7 @@ function routinesView() {
             '',
           )}</div><p id="no-plans-found" class="empty" hidden>No matching plans. Try another name.</p>`
       : '<p class="empty">No plans yet. Build one, or paste a workout from Notes.</p>'
-  }<p class="list-label">ADD A PLAN</p><div class="quick-add"><button class="secondary" id="starter-plan">Start with a beginner plan</button><button class="secondary" id="add-plan">＋ Build a plan</button><button class="secondary" id="notes-plan">Import a note file</button></div>`;
+  }<div class="new-plan"><button class="dashed" id="new-plan">＋ New plan</button><small>Beginner plan, build your own, or import a note</small></div>`;
 }
 function historyView() {
   return `<div class="history-filters" role="group" aria-label="Filter history">${[
@@ -1702,13 +1703,43 @@ function historyView() {
     const sessions = Object.values(state.sessions)
       .filter((s) => s.completed && (historyFilter === 'all' || s.type === historyFilter))
       .sort((a, b) => b.date.localeCompare(a.date));
+    // Grouped by week (Sunday to Saturday), newest first, with a date block on each row.
+    const today = dateKey(),
+      weekOf = (d) => shiftDate(d, -localDate(d).getDay()),
+      thisWeek = weekOf(today),
+      weekName = (w) =>
+        w === thisWeek
+          ? 'This week'
+          : w === shiftDate(thisWeek, -7)
+            ? 'Last week'
+            : `${fmt(w)} – ${fmt(shiftDate(w, 6))}`,
+      groups = [];
+    for (const x of sessions) {
+      const w = weekOf(x.date);
+      if (groups.at(-1)?.week !== w) groups.push({ week: w, items: [] });
+      groups.at(-1).items.push(x);
+    }
+    const sets = sessions
+        .filter((x) => x.type === 'lift')
+        .reduce(
+          (n, x) =>
+            n +
+            (x.exercises ?? []).reduce(
+              (m, e) => m + e.sets.filter((t) => t.kind !== 'warmup').length,
+              0,
+            ),
+          0,
+        ),
+      headline = `<div class="headline-stats"><div><strong>${sessions.length}</strong><small>${historyFilter === 'run' ? 'runs' : historyFilter === 'cardio' ? 'cardio sessions' : 'workouts'}</small></div><div><strong>${sets}</strong><small>working sets</small></div><div><strong class="accent">${streakStats(state).current}</strong><small>day streak</small></div></div>`;
+    const row = (s) =>
+      `<button class="list-row history-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="date-block" aria-hidden="true"><b>${localDate(s.date).getDate()}</b><small>${weekdays[localDate(s.date).getDay()].slice(0, 3).toUpperCase()}</small></span><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'cardio' ? `${Math.round(s.minutes)} min cardio${s.note ? ` · ${esc(s.note.length > 40 ? s.note.slice(0, 39) + '…' : s.note)}` : ''}` : s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`;
     return sessions.length
-      ? `<div class="list">${sessions
+      ? `${headline}${groups
           .map(
-            (s) =>
-              `<button class="list-row" data-history="${esc(sessionKey(s.date, s.activityId))}"><span class="grow"><strong>${esc(s.plan)}</strong><small>${fmt(s.date)} · ${s.type === 'cardio' ? `${Math.round(s.minutes)} min cardio${s.note ? ` · ${esc(s.note.length > 40 ? s.note.slice(0, 39) + '…' : s.note)}` : ''}` : s.type === 'run' ? `${s.km > 0 ? `${s.km} km · ${formatRunTime(runSeconds(s))} · ${runPace(s)}` : 'Run ✓'}${s.extra ? ' · extra' : ''}` : `${s.exercises.length} exercises · ${s.exercises.reduce((n, e) => n + e.sets.filter((x) => x.kind === 'working').length, 0)} working sets`}</small></span><span class="chev" aria-hidden="true">›</span></button>`,
+            (g) =>
+              `<div class="roomy-head"><h2>${weekName(g.week)}</h2><span>${g.items.length} ${g.items.length === 1 ? 'workout' : 'workouts'}</span></div><div class="list history-list">${g.items.map(row).join('')}</div>`,
           )
-          .join('')}</div>`
+          .join('')}`
       : `<p class="empty">No ${historyFilter === 'all' ? 'workouts' : historyFilter === 'run' ? 'runs' : historyFilter === 'cardio' ? 'cardio sessions' : 'lifting sessions'} logged yet.</p>`;
   })()}`;
 }
@@ -1727,26 +1758,29 @@ function sparkline(values) {
 }
 function exerciseListView() {
   const all = exerciseOverview(state),
-    plans = state.templates.map((t) => t.name);
-  if (progressFilter && !plans.includes(progressFilter)) progressFilter = '';
-  const shown = progressFilter ? all.filter((x) => x.plans.includes(progressFilter)) : all;
-  return `<p class="list-label">YOUR EXERCISES · ${shown.length}</p>${
-    plans.length > 1
-      ? `<div class="chips" role="group" aria-label="Filter by plan">${['', ...plans]
+    byName = new Map(all.map((x) => [x.name.trim().toLowerCase(), x])),
+    row = (x) =>
+      `<button class="list-row ex-progress" data-progress-exercise="${esc(x.name)}" aria-label="${esc(x.name)}${x.best ? `, best ${x.best.kg} kg × ${x.best.reps}` : ', no sessions yet'}. Open graph."><span class="grow"><strong>${esc(x.name)}</strong><small>${x.best ? `Best <b>${x.best.kg} × ${x.best.reps}</b>` : 'No sessions yet'}</small></span>${sparkline(x.trend)}<span class="chev" aria-hidden="true">›</span></button>`;
+  // Grouped by plan and folded (the first plan open), then anything not in a plan.
+  const groups = state.templates
+    .map((t) => ({
+      name: t.name,
+      items: [...new Set(t.exercises.map((e) => e.name.trim().toLowerCase()))]
+        .map((k) => byName.get(k))
+        .filter(Boolean),
+    }))
+    .filter((g) => g.items.length);
+  const inPlans = new Set(groups.flatMap((g) => g.items.map((x) => x.name)));
+  const other = all.filter((x) => !inPlans.has(x.name));
+  if (other.length) groups.push({ name: 'Other exercises', items: other });
+  return `<div class="roomy-head"><h2>By plan</h2><span>${all.length} ${all.length === 1 ? 'exercise' : 'exercises'}</span></div>${
+    groups.length
+      ? groups
           .map(
-            (p) =>
-              `<button class="chip" data-progress-filter="${esc(p)}" aria-pressed="${progressFilter === p}">${p ? esc(p) : 'All'}</button>`,
+            (g, i) =>
+              `<details class="plan-group" ${i === 0 ? 'open' : ''}><summary><span><b>${esc(g.name)}</b><small>${g.items.length}</small></span><span class="fold" aria-hidden="true">⌄</span></summary><div class="list">${g.items.map(row).join('')}</div></details>`,
           )
-          .join('')}</div>`
-      : ''
-  }${
-    shown.length
-      ? `<div class="list">${shown
-          .map(
-            (x) =>
-              `<button class="list-row ex-progress" data-progress-exercise="${esc(x.name)}" aria-label="${esc(x.name)}${x.best ? `, best ${x.best.kg} kg × ${x.best.reps}` : ', no sessions yet'}. Open graph."><span class="grow"><strong>${esc(x.name)}</strong><small>${x.best ? `Best <b>${x.best.kg} × ${x.best.reps}</b>${x.plans.length ? ' · ' + esc(x.plans.join(', ')) : ''}` : 'No sessions yet'}</small></span>${sparkline(x.trend)}<span class="chev" aria-hidden="true">›</span></button>`,
-          )
-          .join('')}</div>`
+          .join('')
       : '<p class="muted">No exercises yet. Build a plan to start.</p>'
   }`;
 }
@@ -1755,8 +1789,9 @@ function recapView() {
   return `<section class="card weekly-recap" aria-label="Weekly recap"><div class="recap-heading"><div><p class="eyebrow">${r.partial ? 'YOUR WEEK SO FAR' : 'A WEEK TO REMEMBER'}</p><h2>Little wins, added up.</h2></div>${face}</div><div class="recap-picker"><button id="recap-prev" class="text-button" aria-label="Previous recap week">←</button><span>${fmt(r.start)} – ${fmt(r.end)} · ${localDate(r.end).getFullYear()}</span><button id="recap-next" class="text-button" aria-label="Next recap week" ${r.end >= dateKey() ? 'disabled' : ''}>→</button></div><div class="recap-days">${r.days.map((d, i) => `<div class="${d.future || d.beforeStart ? 'recap-future' : ''}"><small>${weekdays[i].slice(0, 1)}</small><span aria-label="${weekdays[i]}: ${d.future ? 'upcoming' : d.beforeStart ? 'before tracking started' : d.complete ? 'training complete' : d.rest ? 'rest day' : 'not completed'}">${d.future || d.beforeStart ? '·' : d.complete ? '✓' : d.rest ? '—' : '○'}</span></div>`).join('')}</div><p class="recap-legend">✓ Training complete · — Rest day</p><div class="recap-numbers"><div><strong>${r.lifts}</strong><span>Lifting sessions</span></div><div><strong>${r.runs}</strong><span>Runs completed</span></div><div><strong>${r.tasksDone}<small> / ${r.tasksTotal}</small></strong><span>Tasks completed</span></div></div><p class="subtle recap-scope">${r.partial ? 'Through today' : 'For this week'} · ${r.trainingDone} of ${r.trainingTotal} scheduled activities completed. Rest days stay safe.</p><p class="recap-message">“${esc(r.message)}” <span>— Shavit</span></p></section>`;
 }
 function progressView(stats) {
-  const r = weeklyRecap(state, dateKey());
-  return `<details class="recap-strip" id="recap-strip" ${recapOpen ? 'open' : ''}><summary><span><b>This week</b> ${r.trainingDone}/${r.trainingTotal} · streak ${stats.current}</span><span class="recap-more" aria-hidden="true">Recap ▾</span></summary>${recapView()}<div class="stats">${[
+  const w = weekSummary(state, dateKey()),
+    gains = biggestGains(exerciseOverview(state));
+  return `<div class="headline-stats"><div><strong>${w.done}/${w.total}</strong><small>this week</small></div><div><strong class="accent">${stats.current}</strong><small>day streak</small></div><div><strong>${stats.best}</strong><small>best streak</small></div></div><details class="recap-strip" id="recap-strip" ${recapOpen ? 'open' : ''}><summary><span>This week's recap</span><span class="recap-more" aria-hidden="true">→</span></summary>${recapView()}<div class="stats">${[
     [stats.current, 'Training-day streak'],
     [stats.best, 'Best streak'],
     [stats.total, 'Workouts logged'],
@@ -1768,7 +1803,16 @@ function progressView(stats) {
     )
     .join(
       '',
-    )}</div><p class="muted">Streaks count days with all scheduled activities completed from ${fmt(state.start)}. Rest days never break them. Today isn’t missed until the day ends.</p></details>`;
+    )}</div><p class="muted">The fire counts days in a row with a workout done, from ${fmt(state.start)}. One finished workout is enough on a day with two. Rest days never break it, and today isn’t missed until the day ends.</p></details>${
+    gains.length
+      ? `<div class="roomy-head"><h2>Biggest gains</h2></div><div class="gains" role="list">${gains
+          .map(
+            (g) =>
+              `<button class="gain-card" role="listitem" data-progress-gain="${esc(g.name)}" aria-label="${esc(g.name)}: ${g.from} to ${g.to} kg. Open graph."><small>+${Math.round(g.gain * 10) / 10} KG</small><b>${esc(g.name)}</b><span>${g.from} → <strong>${g.to} kg</strong></span>${sparkline(g.trend)}</button>`,
+          )
+          .join('')}</div>`
+      : ''
+  }`;
 }
 const ago = (iso) => {
   const days = Math.round((localDate(dateKey()) - localDate(dateKey(new Date(iso)))) / 864e5);
@@ -3091,6 +3135,22 @@ function bind() {
   });
   on('add-plan', () => planEditor());
   on('notes-plan', () => $('import-notes').click());
+  // One New plan button; the three ways to start a plan sit behind it.
+  on('new-plan', () => {
+    openEditor(
+      'New plan',
+      `<div class="new-plan-choices"><button type="button" class="secondary" id="choose-starter"><b>Start with a beginner plan</b><small>Pick the days you're free and the week fills itself</small></button><button type="button" class="secondary" id="choose-build"><b>＋ Build a plan</b><small>Name it, add exercises, or paste a workout note</small></button><button type="button" class="secondary" id="choose-import"><b>Import a note file</b><small>A .txt workout from Notes</small></button></div>`,
+      () => {},
+      null,
+    );
+    const pick = (fn) => () => {
+      $('editor').close();
+      fn();
+    };
+    $('choose-starter').onclick = pick(starterFromWorkouts);
+    $('choose-build').onclick = pick(() => planEditor());
+    $('choose-import').onclick = pick(() => $('import-notes').click());
+  });
   document.querySelectorAll('[data-plan]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -3100,10 +3160,10 @@ function bind() {
       }),
   );
   bindPlanDetail();
-  document.querySelectorAll('[data-progress-exercise]').forEach(
+  document.querySelectorAll('[data-progress-exercise], [data-progress-gain]').forEach(
     (b) =>
       (b.onclick = () => {
-        graphExercise = b.dataset.progressExercise;
+        graphExercise = b.dataset.progressExercise ?? b.dataset.progressGain;
         graphOpen = true;
         render();
         window.scrollTo(0, 0);

@@ -38,7 +38,8 @@ test('History lists finished workouts; Progress keeps the graphs', async ({ page
 
   await page.getByRole('tab', { name: 'Progress' }).click();
   const row = page.getByRole('button', { name: /Bench press, best 60 kg × 6/ });
-  await expect(row).toContainText('Best 60 × 6 · Upper');
+  await expect(row).toContainText('Best 60 × 6');
+  await expect(page.locator('details.plan-group', { has: row })).toContainText('Upper');
   await row.click();
   await expect(page.locator('#graph-exercise')).toHaveValue('Bench press');
   await page.locator('#back-progress').click();
@@ -93,13 +94,18 @@ test('missed workouts are counted honestly, not as "week done"', async ({ page }
   await expect(card.getByRole('button', { name: /Upper, missed/ })).toContainText('×');
 });
 
-test('Progress: filter exercises by plan', async ({ page }) => {
+test('Progress: exercises grouped by plan, folded after the first', async ({ page }) => {
   await createPlan(page, 'Upper', 'Bench press 40x8 60x6');
   await createPlan(page, 'Legs', 'Squat 60x5 100x5');
   await page.getByRole('tab', { name: 'Progress' }).click();
-  await expect(page.locator('[data-progress-exercise]')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Legs', exact: true }).click();
-  await expect(page.locator('[data-progress-exercise]')).toHaveCount(1);
-  await expect(page.locator('[data-progress-exercise]')).toContainText('Squat');
-  await expect(page.locator('[data-progress-exercise]')).toContainText('No sessions yet');
+  const groups = page.locator('details.plan-group');
+  await expect(groups).toHaveCount(2);
+  await expect(groups.nth(0)).toHaveAttribute('open', '');
+  await expect(groups.nth(1)).not.toHaveAttribute('open', '');
+  await expect(page.locator('[data-progress-exercise]:visible')).toHaveCount(1);
+  await groups.nth(1).locator('summary').click();
+  await expect(page.locator('[data-progress-exercise]:visible')).toHaveCount(2);
+  await expect(
+    groups.filter({ hasText: 'Legs' }).locator('[data-progress-exercise]'),
+  ).toContainText('No sessions yet');
 });

@@ -50,7 +50,8 @@ test('first-time setup: pick 3 days, get the week and the plans, swap to the sug
 test('Workouts tab: start with a beginner plan', async ({ page }) => {
   await onboard(page);
   await goTo(page, 'plans');
-  await page.getByRole('button', { name: 'Start with a beginner plan' }).click();
+  await page.getByRole('button', { name: '＋ New plan' }).click();
+  await page.getByRole('button', { name: /Start with a beginner plan/ }).click();
   await expect(page.getByRole('button', { name: 'I’ll build my own' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Use this plan' }).click();
   await expect(page.locator('#editor-error')).toHaveText('Pick a plan first.');
