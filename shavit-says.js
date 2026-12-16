@@ -61,6 +61,7 @@ export const PEP = [
   'Yesterday’s done. What are you planning to be tomorrow?',
   'Just for today, try trusting yourself. Report back.',
   'There’s more than one way to be great. Pick yours. Put it in me.',
+  'Making a mistake won’t kill you.',
 ];
 
 // Itay sends these. Each: { text, by } (by is optional; leave it out if unsure who said it).
