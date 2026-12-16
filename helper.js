@@ -1,3 +1,4 @@
+import { nextLine } from './shavit-says.js';
 import { showTutorial } from './tutorial.js';
 import { openHowTo, gymBasicsView } from './howto.js';
 import { attachPicker } from './exercise-picker.js';
@@ -173,6 +174,39 @@ const plan = (key) =>
     .join(' + ') || 'Rest';
 const activeKey = () => sessionKey(day, activeId);
 const activeSession = () => state.sessions[activeKey()];
+let saysTimer;
+async function shavitSays() {
+  const [line, says] = nextLine(state.says);
+  state.says = { ...says, tapped: true };
+  let bubble = $('says-bubble');
+  if (!bubble) {
+    bubble = document.createElement('div');
+    bubble.id = 'says-bubble';
+    bubble.setAttribute('role', 'status');
+    $('face-says').after(bubble);
+  }
+  bubble.className = 'says-bubble';
+  bubble.replaceChildren();
+  const kind = document.createElement('small');
+  kind.textContent = line.kind;
+  const text = document.createElement('p');
+  text.textContent = line.by ? `“${line.text}”` : line.text;
+  bubble.append(kind, text);
+  if (line.by) {
+    const by = document.createElement('span');
+    by.className = 'says-by';
+    by.textContent = '— ' + line.by;
+    bubble.append(by);
+  }
+  bubble.onclick = () => bubble.remove();
+  clearTimeout(saysTimer);
+  saysTimer = setTimeout(() => bubble.remove(), 12000);
+  try {
+    await saveState(state);
+  } catch {
+    /* the line still shows; the rotation just isn't remembered */
+  }
+}
 function toast(text, undo) {
   $('toast').replaceChildren(document.createTextNode(text));
   if (undo) {
@@ -582,7 +616,7 @@ function render() {
           : view === 'month'
             ? `<h1>${monthName(monthAnchor)} <span class="h1-date">· ${monthAnchor.slice(0, 4)}</span></h1>`
             : `<h1>Your space</h1><span class="subtle">Small steps. Kept promises.</span>`
-    }</div><div class="head-right">${fireBadge()}${face}</div></header>${
+    }</div><div class="head-right">${fireBadge()}<button id="face-says" class="face-says" type="button" aria-label="Tap Shavit for a fun fact, a dad joke or a quote">${face}</button>${view === 'today' && !state.says?.tapped ? '<div id="says-bubble" class="says-bubble says-hint" role="status">psst. tap me.</div>' : ''}</div></header>${
       view === 'today'
         ? `<div class="datebar planner-bar"><div class="pill"><button id="prev-week" aria-label="Previous week">‹</button><button id="choose-date" aria-label="Choose a date">${localDate(day).toLocaleDateString('en-GB', { month: 'long' })}</button><button id="next-week" aria-label="Next week">›</button></div><div class="pill"><button id="today" ${today ? '' : 'class="away" aria-label="Back to today"'}>Today</button>${sessionMode ? '' : '<button id="add-task" aria-label="Add a task or event">＋</button>'}</div></div><div class="week">${weekdays
             .map((name, i) => {
@@ -2624,6 +2658,7 @@ async function connectHealth() {
   }
 }
 function bind() {
+  if ($('face-says')) $('face-says').onclick = shavitSays;
   if ($('tutorial')) $('tutorial').onclick = startTutorial;
   if ($('connect-calendar')) $('connect-calendar').onclick = connectMainCalendar;
   if ($('sync-calendar')) $('sync-calendar').onclick = () => refreshDeviceConnections(true);

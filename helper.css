@@ -6033,3 +6033,74 @@ button.dashed {
   min-height: 44px;
   font-size: 15px;
 }
+
+/* Tap Shavit's face: a fun fact, a dad joke or a quote (Dec 2026) */
+.head-right {
+  position: relative;
+}
+.face-says {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.face-says:active .face {
+  transform: rotate(-6deg) scale(0.92);
+}
+.says-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(270px, 78vw);
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px 4px 16px 16px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+  animation: says-pop 0.22s ease-out;
+}
+.says-bubble small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+.says-bubble p {
+  margin: 0;
+  font-family: Gelasio, Georgia, serif;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.says-by {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.says-hint {
+  width: auto;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+@keyframes says-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .says-bubble {
+    animation: none;
+  }
+}
