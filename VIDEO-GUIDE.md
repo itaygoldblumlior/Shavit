@@ -3,6 +3,32 @@
 Itay's rule (8 Dec 2026): **every Shavit video is made like the overview video** (`video/overview/`).
 That one was built from the 10 lessons of a reference video Itay sent. This file is the process, the style guide and the scoring. Follow all of it.
 
+## The opening: the first 3 seconds (Itay, 15–16 Dec 2026)
+
+**This comes first and wins over anything below that disagrees.** On TikTok people were leaving after 2–3 seconds (Itay's Buffer numbers, 14 Dec: average watch time 2–3 s, one video 2.1 s). The six videos before 16 Dec lost them: an empty or near-empty first frame, a small phone, text building word by word, no sound on three of them, and the payoff after 3 s.
+
+- **Frame 0 shows the payoff or the problem, full screen.** Never an empty frame, a fade-in, a logo, an intro card or a slow build-up.
+- **The phone screen fills at least 85% of the frame width** for the first 3 seconds (for example 470 px wide at 540 px).
+- **The on-screen text is already there at frame 0**, 6 words max, never built word by word.
+- **Shavit's first line starts by 0.2 s**, 8 words max, and says the payoff or the problem.
+- **Sound from the first frame**, every video.
+- Pick one of four patterns and name it in the storyboard, in its own box above the shot table:
+
+| Pattern                     | Frame 0                                                                                 | Text (≤6 words)               | First line (≤8 words)                        |
+| --------------------------- | --------------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------- |
+| **A. Payoff first**         | The finished result: the month full of fits, "45" next to last time's "40" with "+5 kg" | "Last time 40. Today 45."     | `[calm] Last time forty. Today? Forty-five.` |
+| **B. The problem, live**    | The pain already happening: a lock screen "Gym · not done · 19:00"                      | "You forgot again."           | `[calm] You forgot. Again. Watch this.`      |
+| **C. Before / after split** | A messy Notes list on top, the same day in Shavit below                                 | "Notes app vs. Shavit"        | `[calm] Same day. One of these reminds you.` |
+| **D. One everyday problem** | One small problem everyone knows, in the app: dentist and gym stacked at 18:00          | "Dentist and gym. Same time." | `[calm] Classic. Give me two seconds.`       |
+
+- A rewinds into "here's how". D is inspired by @semigenius (one everyday problem per episode); Shavit fixes it calmly, snaps when it nearly goes wrong again, then calm. The joke is that Shavit actually is smart.
+- Each week: A on at least one video, D on at least one, the third on whatever last week's numbers favour.
+- First used: Wed 16 Dec (month, A) and Fri 18 Dec (swap and log, A).
+
+**Captions start with "send this to…"** (Itay, 16 Dec 2026): the first line sends the video to one specific person with a small, recognisable habit that fits the video ("send this to the friend who wears the same hoodie every day", "send this to your gym partner who never remembers what they lifted"). Never mean, never about looks or bodies. Then the hook, then the usual caption.
+
+**Instagram carousels** work (Itay's numbers, 14 Dec: 497 views vs about 151 for a usual post): one a week, 5–8 slides at 1080×1350, slide 1 uses the same hook as one of the week's videos.
+
 ## The process
 
 1. **Storyboard first, then wait.** Write the storyboard (table: shot, time, on screen, motion, sound) and get Itay's yes before rendering anything. Nothing is rendered without approval.
@@ -56,11 +82,11 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 - Big words: Gelasio 600 (matches Georgia, the app's title font), about 58 px at 540 px wide.
 - Small labels: Inter 800, uppercase, letter-spaced, accent blue.
-- Words land on the beat, one at a time.
+- Words land on the beat, one at a time, **after the opening**. In the first 3 seconds the text is already on screen (see "The opening").
 
 **Motion**
 
-- **The camera always moves:** drift plus a push-in per shot, never a frozen frame.
+- **The camera always moves:** drift plus a push-in per shot, never a frozen frame (except the deliberate dead-still beat after Shavit's lone laugh).
 - **Morph, never dissolve:** one shape becomes the next. For example, the face becomes the "8" circle, the card becomes the week row, and the last ✓ becomes the spark that lights the fire.
 - **Cut on the beat:** at 120 BPM, a beat is 0.5 s. A new thing every 1–2 beats, and no shot longer than 4 s.
 - **One hero moment.** Everything builds to it, with a camera punch-in. In the overview it's the fire.
@@ -78,7 +104,9 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 - **Who he is:** Shavit, a small, **calm**, dry guy who **talks straight to the viewer** ("Hey. You.") and **sells himself**: every line is about what he does for _you_, and it ends by making you want him on your phone ("Put me on your phone.", "You want this.", "Let me do this for you."). Most of the line is calm and flat (`[calm]`).
 - **One dad joke per video** about calendars, the gym or the feature, told deadpan. **Only he laughs** (`[laughs]`), then a short silence, then he carries on as if nothing happened ("...nothing? Okay.", "...anyway.").
 - **He snaps once**, at the hero moment, into a `[screaming]` outburst (swearing is fine, Itay's choice), then goes **straight back to calm**. He's funny because of the contrast. Itay, 13 Dec 2026.
-- Example (Mon, reminders): `[calm] Hey. You. You forget stuff. It's fine. Put it in me once... I'll tell you forty-five minutes before. Every task. Why did the calendar get promoted? It had a lot of dates. [laughs] ...nothing? Okay. Seven pm, lifting day, still on the couch... [screaming] GET YO ASS TO THE GYM! [calm] ...see? I care. Put me on your phone.`
+- His first line is the opening line (see "The opening"); the dad joke comes after the first 3 seconds, never in them.
+- Example (Fri 18 Dec, swap and log, opening A): `[calm] Last time forty. Today? Forty-five.` … `I'd tell you a joke about the bench... but it's not working out. [laughs] ...Last set. Forty-five. [screaming] FORTY-FIVE?! WHO ARE YOU?! [calm] ...let me do this for you.`
+- Older example (Mon 14 Dec, reminders, opened the old slow way): `[calm] Hey. You. You forget stuff. It's fine. Put it in me once... I'll tell you forty-five minutes before. Every task. Why did the calendar get promoted? It had a lot of dates. [laughs] ...nothing? Okay. Seven pm, lifting day, still on the couch... [screaming] GET YO ASS TO THE GYM! [calm] ...see? I care. Put me on your phone.`
 - **Never Itay's name** in a voiceover, and never anyone else's real voice. Shavit is an original, designed voice.
 - **How it's made:** ElevenLabs, voice "shavit" (`VCOId0w2YVVY8F8rApp1`), model `eleven_v4`; tags like `[screaming]` work.
   - Write the line from the storyboard: one spoken beat per shot, calm, talking to the viewer, one dad joke with his lone `[laughs]`, the one snap on the hero moment and a calm beat right after it.
@@ -93,7 +121,8 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 **Layout**
 
-- Headline at the top, a small label under it, the app card in the middle.
+- Opening (first ~3 s): headline at the top, the phone big (≥85% of the width) right under it.
+- After the opening: headline at the top, a small label under it, the app card in the middle.
 - Nothing important within 60 px of the bottom, where TikTok and Reels put their buttons.
 
 ## The overview video
@@ -112,4 +141,4 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 ## The video agent (scheduled task)
 
-The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard includes Shavit's voiceover line (calm, talking to the viewer, one dad joke he alone laughs at, one `[screaming]` snap on the hero moment) for Itay to generate. After Itay approves, a session with him renders following this guide.
+The agent runs while Itay is away, so it **only writes storyboards** and saves them as drafts for Itay to approve. It doesn't render. Each storyboard starts with the opening box (pattern A–D, first frame, text, first line), then includes Shavit's voiceover line (opening line first, calm, talking to the viewer, one dad joke he alone laughs at, one `[screaming]` snap on the hero moment) for Itay to generate, a caption that starts "send this to…", and one Instagram carousel a week. Since 15 Dec it opens with a short Growth review of last week's numbers. After Itay approves, a session with him renders following this guide.
