@@ -1,4 +1,4 @@
-// What Shavit says when you tap his face: fun facts, his dad jokes and (soon) Itay's quotes.
+// What Shavit says when you tap his face: fun facts, his dad jokes, pep talks and (soon) quotes.
 // Facts are only ones that are well established; keep them short and in his calm, dry voice.
 
 export const FACTS = [
@@ -55,6 +55,14 @@ export const JOKES = [
   'I told my plans a joke. They didn’t laugh. They were already full.',
 ];
 
+// Pep talks: Shavit's own words, in his voice (ideas Itay liked, never copied lines from books or manga).
+export const PEP = [
+  'Small stuff, done every day. The results are just that, showing up later.',
+  'Yesterday’s done. What are you planning to be tomorrow?',
+  'Just for today, try trusting yourself. Report back.',
+  'There’s more than one way to be great. Pick yours. Put it in me.',
+];
+
 // Itay sends these. Each: { text, by } (by is optional; leave it out if unsure who said it).
 export const QUOTES = [];
 
@@ -62,6 +70,7 @@ export function allLines() {
   return [
     ...FACTS.map((text, i) => ({ id: 'f' + i, kind: 'Fun fact', text })),
     ...JOKES.map((text, i) => ({ id: 'j' + i, kind: 'Dad joke', text })),
+    ...PEP.map((text, i) => ({ id: 'p' + i, kind: 'Pep talk', text })),
     ...QUOTES.map((q, i) => ({ id: 'q' + i, kind: 'Quote', text: q.text, by: q.by })),
   ];
 }

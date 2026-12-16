@@ -10,7 +10,7 @@ test('tap Shavit’s face for a fun fact, a dad joke or a quote', async ({ page 
   await face.click();
   const bubble = page.locator('#says-bubble');
   await expect(bubble).not.toHaveClass(/says-hint/);
-  await expect(bubble.locator('small')).toHaveText(/Fun fact|Dad joke|Quote/);
+  await expect(bubble.locator('small')).toHaveText(/Fun fact|Dad joke|Pep talk|Quote/);
   const first = await bubble.locator('p').textContent();
   await face.click();
   await expect(bubble.locator('p')).not.toHaveText(first);

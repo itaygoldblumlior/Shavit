@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FACTS, JOKES, allLines, nextLine } from '../shavit-says.js';
+import { FACTS, JOKES, PEP, allLines, nextLine } from '../shavit-says.js';
 
 test('there are enough lines, all short and unique', () => {
   const lines = allLines();
-  assert.ok(FACTS.length >= 25 && JOKES.length >= 15);
+  assert.ok(FACTS.length >= 25 && JOKES.length >= 15 && PEP.length >= 4);
+  assert.ok(lines.some((l) => l.kind === 'Pep talk'));
   assert.equal(new Set(lines.map((l) => l.text)).size, lines.length);
   for (const l of lines) assert.ok(l.text.length <= 140, l.text);
 });
