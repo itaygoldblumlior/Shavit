@@ -6109,3 +6109,58 @@ button.dashed {
     animation: none;
   }
 }
+
+/* Tell Shavit: one sentence becomes a task or event (Dec 2026) */
+.tell {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.tell input {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+.tell input::placeholder {
+  color: var(--muted);
+}
+.tell button {
+  width: 46px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--panel);
+  font-size: 20px;
+  font-weight: 700;
+}
+.tell-card {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.tell-card small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: var(--blue);
+}
+.tell-card strong {
+  font-family: Gelasio, Georgia, serif;
+  font-size: 22px;
+}
+.tell-card span {
+  font-weight: 600;
+}
+.tell-card p {
+  margin: 4px 0 0;
+}

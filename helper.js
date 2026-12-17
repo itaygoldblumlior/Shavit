@@ -1,4 +1,5 @@
 import { nextLine } from './shavit-says.js';
+import { parseTell, describeTell } from './tell-shavit.js';
 import { showTutorial } from './tutorial.js';
 import { openHowTo, gymBasicsView } from './howto.js';
 import { attachPicker } from './exercise-picker.js';
@@ -174,6 +175,45 @@ const plan = (key) =>
     .join(' + ') || 'Rest';
 const activeKey = () => sessionKey(day, activeId);
 const activeSession = () => state.sessions[activeKey()];
+function tellView() {
+  return `<form id="tell-form" class="tell" autocomplete="off"><label class="sr-only" for="tell-input">Tell Shavit what to add</label><input id="tell-input" name="tell" maxlength="200" placeholder="Tell Shavit… “guitar every Wed at 4”" enterkeyhint="send"><button type="submit" aria-label="Tell Shavit">→</button></form>`;
+}
+function tellShavit(text) {
+  if (!text.trim()) return;
+  const p = parseTell(text, dateKey(), day);
+  if (p.missing.includes('name') || p.missing.includes('time')) {
+    taskEditor(null, p.kind, p);
+    toast(
+      p.missing.includes('name')
+        ? 'Didn’t catch what it is. What should I call it?'
+        : 'Didn’t catch the time. When?',
+    );
+    return;
+  }
+  openEditor(
+    'Shavit got it',
+    `<div class="tell-card"><small>${p.kind === 'event' ? 'EVENT' : 'TASK'}</small><strong>${esc(p.name)}</strong><span>${esc(describeTell(p))}</span><p class="muted">${state.activityReminders === false ? 'Reminders are off in Settings.' : 'Reminder 45 minutes before.'}</p></div><button type="button" class="secondary" id="tell-edit">Edit…</button>`,
+    () => {
+      const task = {
+        id: uid(),
+        kind: p.kind,
+        ...(p.kind === 'event' ? { duration: eventLength(p.time, p.end) } : {}),
+        name: p.name.slice(0, 100),
+        time: p.time,
+        days: p.days,
+        date: p.days.length ? '' : p.date,
+        start: day,
+        done: [],
+        notify: true,
+        reminderAddedAt: Date.now(),
+      };
+      state.tasks = [...state.tasks, task];
+      setTimeout(() => toast(`Added. I’ll remind you.`), 0);
+    },
+    'Add',
+  );
+  $('tell-edit').onclick = () => taskEditor(null, p.kind, p);
+}
 let saysTimer;
 async function shavitSays() {
   const [line, says] = nextLine(state.says);
@@ -719,7 +759,7 @@ function todayView(stats) {
     return `<div class="slot slot-workout ${session?.completed ? 'is-done' : ''} ${i.end - i.start < 60 ? 'short' : ''}" style="${style}"><button class="slot-open" data-open-activity="${esc(i.id)}" aria-label="${session?.completed ? 'View' : 'Open'} ${esc(i.name)} →"><strong>${esc(i.name)}${session?.completed ? ' ✓' : ''}</strong><small>${esc(i.time)} – ${fromMinutes(i.end % 1440)} · ${i.type === 'run' ? 'Run' : i.type === 'cardio' ? 'Cardio' : count + ' exercises'}</small></button><button class="text-button" data-time-activity="${esc(i.id)}" aria-label="Time for ${esc(i.name)}">⋯</button></div>`;
   };
   const backup = day === dateKey() ? backupDue(state) : null;
-  return `${stepsView()}${
+  return `${tellView()}${stepsView()}${
     backup
       ? `<div class="backup-card" role="note"><span class="grow"><strong>Time for a little backup?</strong><small>${backup.never ? 'You haven’t saved one yet.' : `Last one was ${backup.days} days ago.`} It stays on your device.</small></span><button class="backup-save" id="backup-save">Save</button><button class="icon backup-later" id="backup-later" aria-label="Remind me in a week">×</button></div>`
       : ''
@@ -1933,17 +1973,20 @@ const eventLength = (start, end) => {
   if (a === null || b === null) return 0;
   return (b - a + 24 * 60) % (24 * 60);
 };
-function taskEditor(id, newKind = 'task') {
+function taskEditor(id, newKind = 'task', p = null) {
   const t = state.tasks.find((t) => t.id === id);
   if (t?.calendarOrigin) return calendarEventView(t);
   const kind = t ? taskKind(t) : newKind,
     isEvent = kind === 'event',
     word = isEvent ? 'event' : 'task',
-    startTime = t?.time || suggestedTime(),
-    endTime = fromMinutes((toMinutes(startTime) + (t ? eventDuration(t) : 60)) % (24 * 60));
+    startTime = t?.time || p?.time || suggestedTime(),
+    endTime =
+      !t && p?.end
+        ? p.end
+        : fromMinutes((toMinutes(startTime) + (t ? eventDuration(t) : 60)) % (24 * 60));
   openEditor(
     t ? `Edit ${word}` : isEvent ? 'Add an event' : 'Make room for something',
-    `<label for="task-name">${isEvent ? 'Event' : 'Task'}</label><input id="task-name" name="name" required maxlength="100" value="${esc(t?.name)}" placeholder="${isEvent ? 'Dinner with Eitan' : 'Read 10 pages'}"><div class="fieldgrid"><div><label for="task-time">${isEvent ? 'Starts' : 'Time'}</label><input id="task-time" name="time" type="time" required value="${esc(startTime)}"></div>${isEvent ? `<div><label for="task-end">Ends</label><input id="task-end" name="end" type="time" required value="${esc(endTime)}"></div></div><p class="muted end-note" id="task-end-note" aria-live="polite"></p><div class="fieldgrid">` : ''}<div><label for="task-date">One-time date</label><input id="task-date" name="date" type="date" value="${t?.date ?? day}"></div></div><p class="muted">For a repeating task, choose days below. Otherwise it’s just for the date above.</p><div class="days-pick">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t && !t.date && t.days.includes(i) ? 'checked' : ''}>${d.slice(0, 3)}</label>`).join('')}</div><label class="repeat-workout"><input type="checkbox" name="notify" ${t?.notify === false ? '' : 'checked'}> Remind me before this task</label><p class="muted">For timed tasks: 45 minutes before. Last-minute additions get a reminder in about 2 minutes.</p>${t ? '<button type="button" id="share-task" class="secondary">Share via Messages / WhatsApp ↗</button><button type="button" id="delete-task" class="text-button">Remove task</button>' : ''}`,
+    `<label for="task-name">${isEvent ? 'Event' : 'Task'}</label><input id="task-name" name="name" required maxlength="100" value="${esc(t?.name ?? p?.name)}" placeholder="${isEvent ? 'Dinner with Eitan' : 'Read 10 pages'}"><div class="fieldgrid"><div><label for="task-time">${isEvent ? 'Starts' : 'Time'}</label><input id="task-time" name="time" type="time" required value="${esc(startTime)}"></div>${isEvent ? `<div><label for="task-end">Ends</label><input id="task-end" name="end" type="time" required value="${esc(endTime)}"></div></div><p class="muted end-note" id="task-end-note" aria-live="polite"></p><div class="fieldgrid">` : ''}<div><label for="task-date">One-time date</label><input id="task-date" name="date" type="date" value="${t?.date ?? (p?.days?.length ? day : p?.date) ?? day}"></div></div><p class="muted">For a repeating task, choose days below. Otherwise it’s just for the date above.</p><div class="days-pick">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${(t && !t.date && t.days.includes(i)) || (!t && p?.days?.includes(i)) ? 'checked' : ''}>${d.slice(0, 3)}</label>`).join('')}</div><label class="repeat-workout"><input type="checkbox" name="notify" ${t?.notify === false ? '' : 'checked'}> Remind me before this task</label><p class="muted">For timed tasks: 45 minutes before. Last-minute additions get a reminder in about 2 minutes.</p>${t ? '<button type="button" id="share-task" class="secondary">Share via Messages / WhatsApp ↗</button><button type="button" id="delete-task" class="text-button">Remove task</button>' : ''}`,
     (form) => {
       const days = form.getAll('days').map(Number),
         task = {
@@ -2659,6 +2702,13 @@ async function connectHealth() {
 }
 function bind() {
   if ($('face-says')) $('face-says').onclick = shavitSays;
+  if ($('tell-form'))
+    $('tell-form').onsubmit = (e) => {
+      e.preventDefault();
+      const text = $('tell-input').value;
+      $('tell-input').blur();
+      tellShavit(text);
+    };
   if ($('tutorial')) $('tutorial').onclick = startTutorial;
   if ($('connect-calendar')) $('connect-calendar').onclick = connectMainCalendar;
   if ($('sync-calendar')) $('sync-calendar').onclick = () => refreshDeviceConnections(true);
