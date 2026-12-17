@@ -215,6 +215,7 @@ function tellShavit(text) {
   $('tell-edit').onclick = () => taskEditor(null, p.kind, p);
 }
 let saysTimer;
+let weekSlide = 0;
 async function shavitSays() {
   const [line, says] = nextLine(state.says);
   state.says = { ...says, tapped: true };
@@ -2864,16 +2865,51 @@ function bind() {
       'Show day',
     ),
   );
-  on('prev-week', () => {
-    day = shiftDate(day, -7);
+  const moveWeek = (dir) => {
+    day = shiftDate(day, 7 * dir);
     sessionMode = false;
+    weekSlide = dir;
     render();
-  });
-  on('next-week', () => {
-    day = shiftDate(day, 7);
-    sessionMode = false;
-    render();
-  });
+  };
+  on('prev-week', () => moveWeek(-1));
+  on('next-week', () => moveWeek(1));
+  // Swipe the week row: left for next week, right for the week before (like iPhone Calendar).
+  const weekRow = document.querySelector('.planner-bar + .week');
+  if (weekRow) {
+    if (weekSlide) {
+      weekRow.classList.add(weekSlide > 0 ? 'slide-next' : 'slide-prev');
+      weekSlide = 0;
+    }
+    let start = null;
+    let swiped = false;
+    weekRow.addEventListener('pointerdown', (e) => {
+      start = { x: e.clientX, y: e.clientY };
+      swiped = false;
+    });
+    weekRow.addEventListener('pointerup', (e) => {
+      if (!start) return;
+      const dx = e.clientX - start.x,
+        dy = e.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        swiped = true;
+        moveWeek(dx < 0 ? 1 : -1);
+      }
+    });
+    weekRow.addEventListener('pointercancel', () => (start = null));
+    // A swipe that ends on a day must not also pick that day.
+    weekRow.addEventListener(
+      'click',
+      (e) => {
+        if (swiped) {
+          e.stopPropagation();
+          e.preventDefault();
+          swiped = false;
+        }
+      },
+      true,
+    );
+  }
   on('today', () => {
     day = dateKey();
     sessionMode = false;

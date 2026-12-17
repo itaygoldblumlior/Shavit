@@ -6164,3 +6164,28 @@ button.dashed {
 .tell-card p {
   margin: 4px 0 0;
 }
+
+/* Swipe the week row to change week (Dec 2026) */
+.planner-bar + .week {
+  touch-action: pan-y;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .week.slide-next {
+    animation: week-in-next 0.22s ease-out;
+  }
+  .week.slide-prev {
+    animation: week-in-prev 0.22s ease-out;
+  }
+}
+@keyframes week-in-next {
+  from {
+    opacity: 0.3;
+    transform: translateX(28px);
+  }
+}
+@keyframes week-in-prev {
+  from {
+    opacity: 0.3;
+    transform: translateX(-28px);
+  }
+}
