@@ -6189,3 +6189,49 @@ button.dashed {
     transform: translateX(-28px);
   }
 }
+.tell-card .tell-from {
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: line-through;
+}
+.tell-repeat {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.tell-repeat label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+}
+.tell-pick {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.tell-pick button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+.tell-pick button span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.tell-repeat label {
+  justify-content: flex-start;
+  text-align: left;
+  grid-template-columns: none;
+}
+.tell-repeat input[type='radio'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--blue);
+}
