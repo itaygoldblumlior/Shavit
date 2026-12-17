@@ -154,7 +154,11 @@ export function tasksOn(state, key) {
   return state.tasks.filter(
     (t) =>
       !(t.excludedDates ?? []).includes(key) &&
-      (t.date === key || (!t.date && t.days.includes(localDate(key).getDay()) && key >= t.start)),
+      (t.date === key ||
+        (!t.date &&
+          t.days.includes(localDate(key).getDay()) &&
+          key >= t.start &&
+          (!t.until || key <= t.until))),
   );
 }
 // ---- Timeline (Today as an hour-by-hour day) ----
@@ -518,6 +522,7 @@ export function validateBackup(value) {
       (t) =>
         (t.excludedDates !== undefined &&
           (!Array.isArray(t.excludedDates) || t.excludedDates.some((d) => !validKey(d)))) ||
+        (t.until !== undefined && !validKey(t.until)) ||
         (t.calendarDuration !== undefined &&
           (!Number.isFinite(t.calendarDuration) || t.calendarDuration <= 0)),
     )

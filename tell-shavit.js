@@ -140,14 +140,20 @@ export function parseTell(input, today, defaultDate = today) {
     else if (cut(/\b(tomorrow|tmrw|tmr)\b/)) out.date = addDays(today, 1);
     else if (cut(/\b(today|tonight|this evening)\b/)) out.date = today;
     else if (cut(/\bin (\d+) days?\b/, (m) => (out.date = addDays(today, Number(m[1]))))) void 0;
-    else if (cut(/\bnext week\b/)) out.date = addDays(today, 7);
-    else
+    else if (cut(/\bnext week('s)?\b/)) {
+      out.date = addDays(today, 7);
+      out.week = true;
+    } else if (cut(/\bthis week('s)?\b/)) {
+      out.date = today;
+      out.week = true;
+    } else
       cut(new RegExp(`\\b(next |this |on |this coming )?${DAY_RE}\\b`), (m) => {
         const target = dayIndex(m[0].trim().split(' ').pop());
         let diff = (target - wd + 7) % 7;
         // "next monday" is the one in the coming week, not the one in this week.
         if (/^next/.test(m[0].trim()) && wd + diff <= 6) diff += 7;
         out.date = addDays(today, diff);
+        if (!/^next/.test(m[0].trim())) out.weekday = target;
       });
     if (!out.date) {
       const year = at(today).getFullYear();
@@ -201,6 +207,7 @@ export function parseTell(input, today, defaultDate = today) {
     if (h < 12) out.end = `${pad(h + 12)}:${out.end.slice(3)}`;
   }
   delete out.minutes;
+  out.dated = Boolean(out.date);
   if (!out.days.length && !out.date) out.date = defaultDate;
   out.missing = [!out.name && 'name', !out.time && 'time'].filter(Boolean);
   return out;

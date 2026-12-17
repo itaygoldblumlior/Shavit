@@ -1,5 +1,6 @@
 import { nextLine } from './shavit-says.js';
 import { parseTell, describeTell } from './tell-shavit.js';
+import { parseMove, findMatches, destination, applyMove } from './tell-move.js';
 import { showTutorial } from './tutorial.js';
 import { openHowTo, gymBasicsView } from './howto.js';
 import { attachPicker } from './exercise-picker.js';
@@ -178,8 +179,73 @@ const activeSession = () => state.sessions[activeKey()];
 function tellView() {
   return `<form id="tell-form" class="tell" autocomplete="off"><label class="sr-only" for="tell-input">Tell Shavit what to add</label><input id="tell-input" name="tell" maxlength="200" placeholder="Tell Shavit… “guitar every Wed at 4”" enterkeyhint="send"><button type="submit" aria-label="Tell Shavit">→</button></form>`;
 }
+const whenLabel = (date, time) =>
+  `${localDate(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}${time ? ' · ' + time : ''}`;
+function tellMove(m) {
+  if (m.missing === 'where') return toast('Move it where? Say a day or a time.');
+  if (m.missing === 'what') return toast('Move what? Say its name.');
+  const today = dateKey(),
+    found = findMatches(state, m, today);
+  if (!found.length) return toast(`I looked. Nothing called “${m.query}” coming up.`);
+  const close = found.filter((f) => f.score === found[0].score);
+  if (close.length > 1) {
+    openEditor(
+      'Which one?',
+      `<div class="tell-pick">${close
+        .slice(0, 6)
+        .map(
+          (f, i) =>
+            `<button type="button" class="secondary" data-move-pick="${i}"><strong>${esc(f.name)}</strong><span>${esc(whenLabel(f.date, f.time))}</span></button>`,
+        )
+        .join('')}</div>`,
+      () => {},
+      'Cancel',
+    );
+    document
+      .querySelectorAll('[data-move-pick]')
+      .forEach((b) => (b.onclick = () => moveCard(close[Number(b.dataset.movePick)], m)));
+    return;
+  }
+  moveCard(found[0], m);
+}
+function moveCard(item, m) {
+  const dest = destination(item, m.to, dateKey()),
+    kindWord = { event: 'EVENT', task: 'TASK', workout: 'WORKOUT' }[item.kind],
+    everyDay = weekdays[localDate(dest.date).getDay()];
+  openEditor(
+    'Move it?',
+    `<div class="tell-card"><small>MOVE · ${kindWord}</small><strong>${esc(item.name)}</strong><span class="tell-from">${esc(whenLabel(item.date, item.time))}</span><span>→ ${esc(whenLabel(dest.date, dest.time))}</span></div>${
+      item.repeats
+        ? `<fieldset class="tell-repeat"><legend class="sr-only">How often</legend><label><input type="radio" name="every" value="once" checked> Just this once</label><label><input type="radio" name="every" value="week"> Every week from then (${esc(everyDay)}s${dest.time ? ' at ' + esc(dest.time) : ''})</label></fieldset>`
+        : ''
+    }${item.kind === 'workout' ? '' : '<button type="button" class="secondary" id="tell-edit">Edit…</button>'}`,
+    (form) => {
+      const before = {
+        tasks: structuredClone(state.tasks),
+        schedule: structuredClone(state.schedule),
+        dayPlans: structuredClone(state.dayPlans),
+        sessions: structuredClone(state.sessions),
+      };
+      applyMove(state, item, dest, form.get('every') === 'week', dateKey());
+      day = dest.date;
+      setTimeout(
+        () =>
+          toast(`Moved. ${item.name}, ${whenLabel(dest.date, dest.time)}.`, async () => {
+            Object.assign(state, before);
+            await persist();
+            render();
+          }),
+        0,
+      );
+    },
+    'Move',
+  );
+  if ($('tell-edit')) $('tell-edit').onclick = () => taskEditor(item.id);
+}
 function tellShavit(text) {
   if (!text.trim()) return;
+  const m = parseMove(text, dateKey());
+  if (m) return tellMove(m);
   const p = parseTell(text, dateKey(), day);
   if (p.missing.includes('name') || p.missing.includes('time')) {
     taskEditor(null, p.kind, p);
