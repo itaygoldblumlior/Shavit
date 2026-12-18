@@ -523,6 +523,7 @@ export function validateBackup(value) {
         (t.excludedDates !== undefined &&
           (!Array.isArray(t.excludedDates) || t.excludedDates.some((d) => !validKey(d)))) ||
         (t.until !== undefined && !validKey(t.until)) ||
+        (t.lead !== undefined && ![0, 10, 30, 45, 60].includes(t.lead)) ||
         (t.calendarDuration !== undefined &&
           (!Number.isFinite(t.calendarDuration) || t.calendarDuration <= 0)),
     )
