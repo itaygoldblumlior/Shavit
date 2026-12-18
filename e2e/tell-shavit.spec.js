@@ -11,6 +11,7 @@ test('tell Shavit a sentence: confirm card, then it is on Today', async ({ page 
   await expect(card).toContainText('Call mom');
   await expect(card).toContainText('18:00');
   await expect(card).toContainText('TASK');
+  await expect(page.getByLabel('First reminder')).toHaveValue('0');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(toast(page)).toContainText('Added');
   await expect(page.locator('main')).toContainText('Call mom');
@@ -31,6 +32,7 @@ test('an event with a repeat, and Edit opens the normal editor filled in', async
   await expect(page.locator('#task-end')).toHaveValue('17:00');
   await expect(page.locator('input[name="days"][value="3"]')).toBeChecked();
   await expect(page.locator('input[name="days"][value="2"]')).not.toBeChecked();
+  await expect(page.getByLabel('First reminder')).toHaveValue('45');
 });
 
 test('no time: Shavit asks and opens the editor', async ({ page }) => {

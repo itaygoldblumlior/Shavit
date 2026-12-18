@@ -75,7 +75,8 @@ export function syncActivityReminders(state) {
           body: e.body,
           schedule: { at: e.at },
           sound: 'default',
-          extra: { shavitEvent: e.key },
+          ...(e.item ? { actionTypeId: 'SHAVIT_TASK' } : {}),
+          extra: { shavitEvent: e.key, ...(e.item ?? {}) },
         })),
       });
     lastSignature = signature;
@@ -89,4 +90,27 @@ export async function enableActivityReminders() {
   const p = await LocalNotifications.requestPermissions();
   if (p.display !== 'granted')
     throw new Error('Allow notifications for Shavit in iPhone Settings, then try again.');
+}
+
+// Buttons on task and event reminders: Done, Snooze 10 min, In 1 hour.
+// They open Shavit to apply the change: if the app was fully closed, a background action
+// could be lost, and a lost "Done" would mean more nagging for something already done.
+export async function listenForReminderActions(onAction) {
+  if (!isNative) return;
+  await LocalNotifications.registerActionTypes({
+    types: [
+      {
+        id: 'SHAVIT_TASK',
+        actions: [
+          { id: 'done', title: 'Done ✓', foreground: true },
+          { id: 'snooze10', title: 'Snooze 10 min', foreground: true },
+          { id: 'snooze60', title: 'In 1 hour', foreground: true },
+        ],
+      },
+    ],
+  });
+  await LocalNotifications.addListener('localNotificationActionPerformed', (event) => {
+    const extra = event.notification?.extra ?? {};
+    if (extra.task && extra.date) onAction(event.actionId, extra);
+  });
 }

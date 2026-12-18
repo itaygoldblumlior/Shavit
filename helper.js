@@ -118,7 +118,9 @@ import {
   setFitReminder,
   syncActivityReminders,
   enableActivityReminders,
+  listenForReminderActions,
 } from './helper-reminders.js';
+import { applyReminderAction, leadFor, leadLabel, LEAD_CHOICES } from './reminder-plan.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -258,8 +260,8 @@ function tellShavit(text) {
   }
   openEditor(
     'Shavit got it',
-    `<div class="tell-card"><small>${p.kind === 'event' ? 'EVENT' : 'TASK'}</small><strong>${esc(p.name)}</strong><span>${esc(describeTell(p))}</span><p class="muted">${state.activityReminders === false ? 'Reminders are off in Settings.' : 'Reminder 45 minutes before.'}</p></div><button type="button" class="secondary" id="tell-edit">Edit…</button>`,
-    () => {
+    `<div class="tell-card"><small>${p.kind === 'event' ? 'EVENT' : 'TASK'}</small><strong>${esc(p.name)}</strong><span>${esc(describeTell(p))}</span>${state.activityReminders === false ? '<p class="muted">Reminders are off in Settings.</p>' : ''}</div>${state.activityReminders === false ? '' : `<label for="tell-lead">First reminder</label><select id="tell-lead" name="lead">${LEAD_CHOICES.map((l) => `<option value="${l}" ${l === leadFor({ kind: p.kind }) ? 'selected' : ''}>${leadLabel(l)}</option>`).join('')}</select>`}<button type="button" class="secondary" id="tell-edit">Edit…</button>`,
+    (form) => {
       const task = {
         id: uid(),
         kind: p.kind,
@@ -271,10 +273,15 @@ function tellShavit(text) {
         start: day,
         done: [],
         notify: true,
+        lead: Number(form.get('lead') ?? leadFor({ kind: p.kind })),
         reminderAddedAt: Date.now(),
       };
       state.tasks = [...state.tasks, task];
-      setTimeout(() => toast(`Added. I’ll remind you.`), 0);
+      setTimeout(
+        () =>
+          toast(state.activityReminders === false ? 'Added.' : 'Added. I’ll remind you. A lot.'),
+        0,
+      );
     },
     'Add',
   );
@@ -2053,7 +2060,7 @@ function taskEditor(id, newKind = 'task', p = null) {
         : fromMinutes((toMinutes(startTime) + (t ? eventDuration(t) : 60)) % (24 * 60));
   openEditor(
     t ? `Edit ${word}` : isEvent ? 'Add an event' : 'Make room for something',
-    `<label for="task-name">${isEvent ? 'Event' : 'Task'}</label><input id="task-name" name="name" required maxlength="100" value="${esc(t?.name ?? p?.name)}" placeholder="${isEvent ? 'Dinner with Eitan' : 'Read 10 pages'}"><div class="fieldgrid"><div><label for="task-time">${isEvent ? 'Starts' : 'Time'}</label><input id="task-time" name="time" type="time" required value="${esc(startTime)}"></div>${isEvent ? `<div><label for="task-end">Ends</label><input id="task-end" name="end" type="time" required value="${esc(endTime)}"></div></div><p class="muted end-note" id="task-end-note" aria-live="polite"></p><div class="fieldgrid">` : ''}<div><label for="task-date">One-time date</label><input id="task-date" name="date" type="date" value="${t?.date ?? (p?.days?.length ? day : p?.date) ?? day}"></div></div><p class="muted">For a repeating task, choose days below. Otherwise it’s just for the date above.</p><div class="days-pick">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${(t && !t.date && t.days.includes(i)) || (!t && p?.days?.includes(i)) ? 'checked' : ''}>${d.slice(0, 3)}</label>`).join('')}</div><label class="repeat-workout"><input type="checkbox" name="notify" ${t?.notify === false ? '' : 'checked'}> Remind me before this task</label><p class="muted">For timed tasks: 45 minutes before. Last-minute additions get a reminder in about 2 minutes.</p>${t ? '<button type="button" id="share-task" class="secondary">Share via Messages / WhatsApp ↗</button><button type="button" id="delete-task" class="text-button">Remove task</button>' : ''}`,
+    `<label for="task-name">${isEvent ? 'Event' : 'Task'}</label><input id="task-name" name="name" required maxlength="100" value="${esc(t?.name ?? p?.name)}" placeholder="${isEvent ? 'Dinner with Eitan' : 'Read 10 pages'}"><div class="fieldgrid"><div><label for="task-time">${isEvent ? 'Starts' : 'Time'}</label><input id="task-time" name="time" type="time" required value="${esc(startTime)}"></div>${isEvent ? `<div><label for="task-end">Ends</label><input id="task-end" name="end" type="time" required value="${esc(endTime)}"></div></div><p class="muted end-note" id="task-end-note" aria-live="polite"></p><div class="fieldgrid">` : ''}<div><label for="task-date">One-time date</label><input id="task-date" name="date" type="date" value="${t?.date ?? (p?.days?.length ? day : p?.date) ?? day}"></div></div><p class="muted">For a repeating task, choose days below. Otherwise it’s just for the date above.</p><div class="days-pick">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${(t && !t.date && t.days.includes(i)) || (!t && p?.days?.includes(i)) ? 'checked' : ''}>${d.slice(0, 3)}</label>`).join('')}</div><label class="repeat-workout"><input type="checkbox" name="notify" ${t?.notify === false ? '' : 'checked'}> Remind me</label><label for="task-lead">First reminder</label><select id="task-lead" name="lead">${LEAD_CHOICES.map((l) => `<option value="${l}" ${l === leadFor(t ?? { kind, lead: p?.lead }) ? 'selected' : ''}>${leadLabel(l)}</option>`).join('')}</select><p class="muted">${isEvent ? 'Then 10 minutes before, at the start, and “did you make it?” after.' : 'Then at the time, and Shavit keeps nagging until you tick it off.'}</p>${t ? '<button type="button" id="share-task" class="secondary">Share via Messages / WhatsApp ↗</button><button type="button" id="delete-task" class="text-button">Remove task</button>' : ''}`,
     (form) => {
       const days = form.getAll('days').map(Number),
         task = {
@@ -2068,12 +2075,14 @@ function taskEditor(id, newKind = 'task', p = null) {
           start: t?.start ?? day,
           done: t?.done ?? [],
           notify: form.has('notify'),
+          lead: Number(form.get('lead') ?? leadFor({ kind })),
           calendarAllDay: t?.calendarAllDay && !form.get('time'),
           reminderAddedAt:
             !t ||
             t.time !== form.get('time') ||
             t.date !== (days.length ? '' : form.get('date')) ||
-            (t.notify === false && form.has('notify'))
+            (t.notify === false && form.has('notify')) ||
+            leadFor(t) !== Number(form.get('lead'))
               ? Date.now()
               : (t.reminderAddedAt ?? 0),
         };
@@ -3634,6 +3643,16 @@ try {
     Device.addListener('calendarChanged', () => {
       deviceDirty = true;
       scheduleDeviceRefresh();
+    }).catch(() => {});
+  }
+  if (isNative) {
+    listenForReminderActions(async (actionId, extra) => {
+      const line = applyReminderAction(state, actionId, extra);
+      if (!line) return;
+      await persist();
+      if (actionId === 'done' && view === 'today') day = extra.date;
+      render();
+      toast(line);
     }).catch(() => {});
   }
   if (isNative && state.onboarded) {
