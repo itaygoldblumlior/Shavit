@@ -6235,3 +6235,11 @@ button.dashed {
   padding: 0;
   accent-color: var(--blue);
 }
+/* Narrow workout blocks: the name never gets squeezed out; the time line gives way first. */
+.slot-workout .slot-open strong {
+  flex-shrink: 0;
+}
+.slot-workout .slot-open small {
+  min-height: 0;
+  overflow: hidden;
+}
