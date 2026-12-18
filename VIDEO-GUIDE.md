@@ -29,6 +29,24 @@ That one was built from the 10 lessons of a reference video Itay sent. This file
 
 **Instagram carousels** work (Itay's numbers, 14 Dec: 497 views vs about 151 for a usual post): one a week, 5–8 slides at 1080×1350, slide 1 uses the same hook as one of the week's videos.
 
+## What the apps reward, and what our numbers say (18 Dec 2026)
+
+**Confirmed by the platform:** Instagram's head (Adam Mosseri) names three signals: watch time, likes per reach and sends per reach (DM shares). Sends count most for reaching people who don't follow us yet.
+**Not confirmed, widely reported:** TikTok ranks mostly on average watch time and completion (watching to the end, rewatches count again), then shares and saves. Creators report a bar around 70% completion for wider reach. TikTok publishes no official list, so treat numbers as guesses.
+
+**Our numbers (Buffer, 1–16 Dec, every video post):**
+
+- TikTok: 110–420 views each, average watch **1.1–3.0 s** on 15–32 s videos (about 10% completion), **0 shares** on every post.
+- Instagram: 39–215 views, average watch **3.8–6.4 s**, shares only once (2, "new to the gym").
+- So people leave in the first 2–3 seconds, and nobody sends our videos on.
+
+**Rules from this:**
+
+1. **Two cuts of every video.** TikTok gets a **short cut of 8–10 s** made from the strongest lines of the same take (no new voice credits): problem → payoff → snap. Instagram gets the full cut with the ending.
+2. **The TikTok cut loops.** No ending card; the last line lands on something that makes the first frame funny again (e.g. "See. I stop." → back to the notifications that won't stop), so a rewatch feels natural. Coming soon goes in the caption.
+3. **Built to be sent.** Every video is about one situation a friend would recognise ("the friend who ignores reminders"), and the caption names that friend: "send this to…".
+4. **Judge by rates, not views:** after each week, log average watch time as a share of the length, and sends/shares per reach, per platform. A cut is working when TikTok average watch passes 50% of its length.
+
 ## The process
 
 1. **Storyboard first, then wait.** Write the storyboard (table: shot, time, on screen, motion, sound) and get Itay's yes before rendering anything. Nothing is rendered without approval.
