@@ -47,7 +47,7 @@ function hhmm(h, m, ampm) {
   return `${pad(h)}:${pad(m)}`;
 }
 
-export function parseTell(input, today, defaultDate = today) {
+export function parseTell(input, today, defaultDate = today, now = new Date()) {
   let s = ` ${String(input || '').toLowerCase()} `
     .replace(/[’']/g, "'")
     .replace(/[,!?]/g, ' ')
@@ -76,6 +76,20 @@ export function parseTell(input, today, defaultDate = today) {
   cut(/\b(add|put|save|schedule|set up|book)\b(?= .+)/);
   cut(/\b(to|in|into|on) (my|the) (calendar|diary|schedule|day|week)\b/);
   s = s.replace(/\b(for me|please|pls|thanks|thank you)\b/g, ' ');
+
+  // From now: "in 3 minutes", "in 20 min", "in an hour", "in half an hour", "in 2 hours".
+  cut(
+    /\bin (\d+(?:\.\d+)?|an?|half an?|a couple of|a few) (minutes?|mins?|hours?|hrs?|h)\b/,
+    (m) => {
+      const n =
+        { a: 1, an: 1, 'half a': 0.5, 'half an': 0.5, 'a couple of': 2, 'a few': 3 }[m[1]] ??
+        Number(m[1]);
+      const at = new Date(now.getTime() + Math.round(/^h/.test(m[2]) ? n * 60 : n) * 60000);
+      out.time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+      out.date = iso(at);
+      out.soon = true;
+    },
+  );
 
   // Times: "from 4 to 6", "4-6pm", "at 16:30", "4pm", "noon".
   const T = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm)?';
@@ -109,6 +123,7 @@ export function parseTell(input, today, defaultDate = today) {
   // "dinner at 8", "tonight at 9": the evening, not the morning.
   if (
     evening &&
+    !out.soon &&
     out.time &&
     Number(out.time.slice(0, 2)) >= 8 &&
     Number(out.time.slice(0, 2)) < 12 &&
@@ -207,6 +222,7 @@ export function parseTell(input, today, defaultDate = today) {
     if (h < 12) out.end = `${pad(h + 12)}:${out.end.slice(3)}`;
   }
   delete out.minutes;
+  delete out.soon;
   out.dated = Boolean(out.date);
   if (!out.days.length && !out.date) out.date = defaultDate;
   out.missing = [!out.name && 'name', !out.time && 'time'].filter(Boolean);
