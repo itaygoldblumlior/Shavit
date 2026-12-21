@@ -265,13 +265,30 @@ export const recentRuns = (state) =>
     .filter((s) => s.type === 'run' && s.completed)
     .sort((a, b) => b.date.localeCompare(a.date));
 // The set to do after a rest: the first one not done yet, as "Bench press · set 2".
-export function nextSetLabel(session) {
-  for (const e of session.exercises) {
+// The set to do after the one just ticked: the rest of that exercise, then the exercises below it,
+// and only then anything skipped further up. Without `from`, it starts at the top.
+export function nextSetLabel(session, from = null) {
+  const order = [];
+  session.exercises.forEach((e, i) => {
     let working = 0;
-    for (const set of e.sets) {
+    e.sets.forEach((set, j) => {
       if (set.kind === 'working') working++;
-      if (!set.done) return `${e.name} · ${set.kind === 'working' ? 'set ' + working : 'warm-up'}`;
-    }
+      order.push({
+        i,
+        j,
+        set,
+        label: `${e.name} · ${set.kind === 'working' ? 'set ' + working : 'warm-up'}`,
+      });
+    });
+  });
+  let start = 0;
+  if (from) {
+    const at = order.findIndex((o) => o.i === Number(from.i) && o.j === Number(from.j));
+    if (at >= 0) start = at + 1;
+  }
+  for (let k = 0; k < order.length; k++) {
+    const o = order[(start + k) % order.length];
+    if (!o.set.done) return o.label;
   }
   return null; // everything is done
 }

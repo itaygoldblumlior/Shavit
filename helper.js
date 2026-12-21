@@ -3114,7 +3114,7 @@ function bind() {
         }
         set.done = input.checked;
         if (input.checked) {
-          const next = nextSetLabel(activeSession());
+          const next = nextSetLabel(activeSession(), { i, j });
           if (next) {
             restOwner = { key: activeKey(), day, activityId: activeId };
             const owner = restOwner;
