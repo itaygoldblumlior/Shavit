@@ -1029,3 +1029,24 @@ test('timeline: an event past midnight runs to the end of its day and continues 
   // Saturday: nothing left over.
   assert.equal(timelineFor(state, '2026-12-12').timed.length, 0);
 });
+
+test('rest timer "Next" follows on from the set just ticked, skipped sets last', async () => {
+  const { nextSetLabel } = await import('../helper-model.js');
+  const set = (kind, done = false) => ({ kind, kg: 10, reps: 8, done });
+  const s = {
+    exercises: [
+      { name: 'Weighted pull ups', sets: [set('working', true), set('working'), set('working')] },
+      { name: 'Low row one handed', sets: [set('warmup', true), set('working'), set('working')] },
+      { name: 'Curl', sets: [set('working')] },
+    ],
+  };
+  // Itay's case (21 Dec): pull-up sets left open above, warm-up of low row just ticked.
+  assert.equal(nextSetLabel(s, { i: 1, j: 0 }), 'Low row one handed · set 1');
+  s.exercises[1].sets[1].done = true;
+  s.exercises[1].sets[2].done = true;
+  assert.equal(nextSetLabel(s, { i: 1, j: 2 }), 'Curl · set 1');
+  s.exercises[2].sets[0].done = true;
+  // Only the skipped ones are left: back to the top for them.
+  assert.equal(nextSetLabel(s, { i: 2, j: 0 }), 'Weighted pull ups · set 2');
+  assert.equal(nextSetLabel(s, { i: '1', j: '0' }), 'Weighted pull ups · set 2');
+});
