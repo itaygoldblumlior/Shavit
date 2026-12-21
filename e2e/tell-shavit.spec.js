@@ -44,3 +44,15 @@ test('no time: Shavit asks and opens the editor', async ({ page }) => {
   await expect(toast(page)).toContainText('Didn’t catch the time');
   await expect(page.locator('#task-name')).toHaveValue('Buy milk');
 });
+
+test('"in 10 minutes" goes straight to the card with the right time', async ({ page }) => {
+  await freezeTime(page);
+  await onboard(page);
+  const box = page.getByLabel('Tell Shavit what to add');
+  await box.fill('remind me to stretch in 10 minutes');
+  await box.press('Enter');
+  const card = page.locator('.tell-card');
+  await expect(card).toContainText('Stretch');
+  await expect(card).not.toContainText('minutes');
+  await expect(card).toContainText(/10:1[01]/);
+});

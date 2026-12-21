@@ -57,3 +57,27 @@ test('what it can’t work out is left for the editor', () => {
   assert.equal(p('buy milk', '2026-12-20').date, '2026-12-20');
   assert.deepEqual(p('tomorrow at 5').missing, ['name']);
 });
+
+test('from now: "in 3 minutes", "in an hour", across midnight', () => {
+  const now = new Date(2026, 11, 21, 14, 32, 40);
+  const r = parseTell('remind me to test shavit in 3 minutes', '2026-12-21', '2026-12-21', now);
+  assert.deepEqual(
+    [r.kind, r.name, r.time, r.date, r.missing],
+    ['task', 'Test shavit', '14:35', '2026-12-21', []],
+  );
+  assert.equal(parseTell('call mom in an hour', '2026-12-21', '2026-12-21', now).time, '15:32');
+  assert.equal(parseTell('stretch in half an hour', '2026-12-21', '2026-12-21', now).time, '15:02');
+  assert.equal(parseTell('drink water in 20 min', '2026-12-21', '2026-12-21', now).time, '14:52');
+  const late = parseTell(
+    'sleep in 2 hours',
+    '2026-12-21',
+    '2026-12-21',
+    new Date(2026, 11, 21, 23, 10),
+  );
+  assert.deepEqual([late.name, late.time, late.date], ['Sleep', '01:10', '2026-12-22']);
+  // A length is still a length, not a start time.
+  assert.equal(
+    parseTell('team meeting tomorrow at 9 for 30 minutes', '2026-12-21', '2026-12-21', now).time,
+    '09:00',
+  );
+});
