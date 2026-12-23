@@ -46,6 +46,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 import EventKit
 import HealthKit
 import Vision
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 class ShavitBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() { bridge?.registerPluginInstance(ShavitDevicePlugin()) }
@@ -63,7 +66,8 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "healthStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readSteps", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise)
     ]
     private let events = EKEventStore()
     private let health = HKHealthStore()
@@ -135,6 +139,32 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         do { try events.remove(event, span: .thisEvent, commit: true); call.resolve() } catch { call.reject(error.localizedDescription) }
     }
     private var healthEnabled: Bool { Bundle.main.object(forInfoDictionaryKey: "ShavitHealthKitEnabled") as? Bool == true }
+    // Whether Apple's on-device model (Foundation Models, iOS 26+) is ready. Nothing leaves the phone.
+    @objc func brainStatus(_ call: CAPPluginCall) {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            switch SystemLanguageModel.default.availability {
+            case .available:
+                call.resolve(["status": "ready"])
+            case .unavailable(let reason):
+                let why: String
+                switch reason {
+                case .deviceNotEligible: why = "deviceNotEligible"
+                case .appleIntelligenceNotEnabled: why = "appleIntelligenceNotEnabled"
+                case .modelNotReady: why = "modelNotReady"
+                @unknown default: why = "unknown"
+                }
+                call.resolve(["status": "unavailable", "reason": why])
+            @unknown default:
+                call.resolve(["status": "unavailable", "reason": "unknown"])
+            }
+            return
+        }
+        call.resolve(["status": "unavailable", "reason": "osTooOld"])
+        #else
+        call.resolve(["status": "unavailable", "reason": "notBuilt"])
+        #endif
+    }
     @objc func healthStatus(_ call: CAPPluginCall) { call.resolve(["available": HKHealthStore.isHealthDataAvailable(), "enabled": healthEnabled]) }
     @objc func connectHealth(_ call: CAPPluginCall) {
         guard healthEnabled else { call.reject("Apple Health will be available after HealthKit signing is enabled for the app."); return }

@@ -121,6 +121,7 @@ import {
   listenForReminderActions,
 } from './helper-reminders.js';
 import { applyReminderAction, leadFor, leadLabel, LEAD_CHOICES } from './reminder-plan.js';
+import { brainLabel } from './brain.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -136,7 +137,8 @@ let deviceTimer,
   deviceError = '',
   stepCount = null,
   stepUpdated = '',
-  healthEnabled = false;
+  healthEnabled = false,
+  brain = null;
 let workoutTab = 'plans',
   openPlanId = null,
   graphRange = 'month',
@@ -1995,6 +1997,10 @@ function settingsView() {
             : 'Off',
         )
       : ''
+  }${
+    isIPhone() && brain
+      ? `<div class="list-row space-row" id="brain-row"><span class="grow"><strong>Shavit’s brain</strong></span><span class="row-side">${brainLabel(brain)}</span></div>`
+      : ''
   }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
     'backup',
     'Backup',
@@ -3640,6 +3646,14 @@ try {
         healthEnabled = s.enabled;
       })
       .catch(() => {});
+    Device.brainStatus()
+      .then((s) => {
+        brain = s;
+        if (view === 'settings') render();
+      })
+      .catch(() => {
+        brain = { status: 'unavailable', reason: 'notBuilt' };
+      });
     Device.addListener('calendarChanged', () => {
       deviceDirty = true;
       scheduleDeviceRefresh();
