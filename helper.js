@@ -1769,7 +1769,7 @@ function planDetailView(t) {
           })
           .join('')}</ol>`
       : '<p class="muted">No exercises yet. Add your first one.</p>'
-  }<div class="quick-add"><button class="secondary" id="add-exercise">＋ Add exercise</button><button class="secondary" id="edit-plan-text">Edit as text</button></div>`;
+  }<div class="quick-add"><button class="secondary" id="add-exercise">＋ Add exercise</button><button class="secondary" id="edit-plan-text">Edit as text</button></div><button class="primary" id="done-plan">Done</button><p class="muted">Changes save as you go.</p>`;
 }
 const shortDay = (d) => weekdays[d].slice(0, 3);
 function lastDoneLabel(date) {
@@ -2147,8 +2147,9 @@ function taskEditor(id, newKind = 'task', p = null) {
 }
 // Plan screen: Start now, add, reorder (drag ≡ or arrow keys), swipe left to remove.
 function bindPlanDetail() {
-  const t = state.templates.find((x) => x.id === openPlanId);
-  if (!t || !$('back-plans')) return;
+  // Always edit the plan in the current state: a calendar refresh can swap `state` for a fresh copy.
+  const plan = () => state.templates.find((x) => x.id === openPlanId);
+  if (!plan() || !$('back-plans')) return;
   const save = async (focusIndex) => {
     await persist();
     render();
@@ -2158,9 +2159,16 @@ function bindPlanDetail() {
     openPlanId = null;
     render();
   };
-  $('edit-plan-text').onclick = () => planEditor(t.id);
+  $('done-plan').onclick = async () => {
+    await persist();
+    openPlanId = null;
+    render();
+    window.scrollTo(0, 0);
+    toast('Plan saved.');
+  };
+  $('edit-plan-text').onclick = () => planEditor(plan().id);
   $('start-plan').onclick = async () => {
-    const activity = startPlanToday(state, t, dateKey());
+    const activity = startPlanToday(state, plan(), dateKey());
     day = dateKey();
     activeId = activity.id;
     if (!activeSession()) state.sessions[activeKey()] = createSession(state, day, activity);
@@ -2172,25 +2180,25 @@ function bindPlanDetail() {
   };
   $('add-exercise').onclick = () => {
     openEditor(
-      `Add to ${t.name}`,
+      `Add to ${plan().name}`,
       `<label for="new-ex-name">Exercise</label><input id="new-ex-name" name="name" required maxlength="80" placeholder="Start typing, like bench" autocomplete="off"><label for="new-ex-sets">Sets (kg x reps)</label><input id="new-ex-sets" name="sets" required placeholder="40x8 60x6 60x6" inputmode="text" autocomplete="off"><p class="muted">The first set counts as a warm-up.</p>`,
       async (form) => {
         const name = form.get('name').trim().replace(/\d.*$/, '').trim();
         if (!name) throw new Error('Name the exercise.');
-        if (t.exercises.some((e) => e.name.toLowerCase() === name.toLowerCase()))
+        if (plan().exercises.some((e) => e.name.toLowerCase() === name.toLowerCase()))
           throw new Error('That exercise is already in this plan.');
-        const [exercise] = parseWorkout(`${name} ${form.get('sets')}`, t.name).exercises;
-        t.exercises.push(exercise);
+        const [exercise] = parseWorkout(`${name} ${form.get('sets')}`, plan().name).exercises;
+        plan().exercises.push(exercise);
       },
       'Add exercise',
     );
     attachPicker($('new-ex-name'), { saved: () => progressExerciseNames(state) });
   };
   const remove = async (i) => {
-    const [removed] = t.exercises.splice(i, 1);
+    const [removed] = plan().exercises.splice(i, 1);
     await save();
     toast(`Removed ${removed.name}.`, async () => {
-      t.exercises.splice(i, 0, removed);
+      plan().exercises.splice(i, 0, removed);
       await save();
     });
   };
@@ -2201,9 +2209,9 @@ function bindPlanDetail() {
     const from = Number(handle.dataset.drag);
     handle.onkeydown = (e) => {
       const to = e.key === 'ArrowUp' ? from - 1 : e.key === 'ArrowDown' ? from + 1 : null;
-      if (to === null || to < 0 || to >= t.exercises.length) return;
+      if (to === null || to < 0 || to >= plan().exercises.length) return;
       e.preventDefault();
-      moveExercise(t, from, to);
+      moveExercise(plan(), from, to);
       selectFeel();
       save(to);
     };
@@ -2240,7 +2248,7 @@ function bindPlanDetail() {
           item.classList.remove('dragging');
           return;
         }
-        moveExercise(t, from, to);
+        moveExercise(plan(), from, to);
         save();
       };
     };
@@ -2694,7 +2702,7 @@ async function refreshDeviceConnections(force = false) {
         await saveState(state);
         syncActivityReminders(state).catch(() => {});
         deviceError = '';
-        if (view === 'today' || view === 'settings') keepScroll();
+        if (!sessionMode && !$('editor').open) keepScroll();
       }
     }
     if (healthEnabled && state.healthConnected) {
