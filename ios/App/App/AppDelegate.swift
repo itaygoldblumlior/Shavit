@@ -72,6 +72,7 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "listVoices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopSpeaking", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listenStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listenStop", returnType: CAPPluginReturnPromise)
@@ -157,9 +158,23 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func speak(_ call: CAPPluginCall) {
         let text = call.getString("text") ?? ""
+        let voiceId = call.getString("voiceId")
         DispatchQueue.main.async {
-            self.voice.speak(text) { call.resolve() }
+            self.voice.speak(text, voiceId: voiceId) { call.resolve() }
         }
+    }
+
+    // The English voices installed on this phone, so the person can pick Shavit's.
+    @objc func listVoices(_ call: CAPPluginCall) {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("en") }
+            .map { v -> [String: Any] in
+                var quality = "default"
+                if v.quality == .enhanced { quality = "enhanced" }
+                if #available(iOS 16.0, *), v.quality == .premium { quality = "premium" }
+                return ["id": v.identifier, "name": v.name, "language": v.language, "quality": quality]
+            }
+        call.resolve(["voices": voices])
     }
 
     @objc func stopSpeaking(_ call: CAPPluginCall) {
@@ -323,8 +338,7 @@ struct ShavitTurn {
 }
 #endif
 
-// Shavit's voice: the best English iPhone voice available, a touch higher and brighter, so he
-// always sounds the same. Listening uses on-device speech recognition only, and stops by itself
+// Shavit's voice: the one the person picked, or else the best English iPhone voice installed. Listening uses on-device speech recognition only, and stops by itself
 // after a short silence.
 final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
     private let synth = AVSpeechSynthesizer()
@@ -357,15 +371,13 @@ final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
         return AVSpeechSynthesisVoice(language: "en-GB")
     }
 
-    func speak(_ text: String, done: @escaping () -> Void) {
+    func speak(_ text: String, voiceId: String? = nil, done: @escaping () -> Void) {
         stopSpeaking()
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
         try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = ShavitVoice.pickVoice()
-        utterance.pitchMultiplier = 1.12
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.02
+        utterance.voice = voiceId.flatMap { AVSpeechSynthesisVoice(identifier: $0) } ?? ShavitVoice.pickVoice()
         speakDone = done
         synth.speak(utterance)
     }

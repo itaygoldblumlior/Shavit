@@ -1979,7 +1979,7 @@ function settingsView() {
     isIPhone() && brain
       ? `<div class="list-row space-row" id="brain-row"><span class="grow"><strong>Shavit’s brain</strong></span><span class="row-side">${brainLabel(brain)}</span></div>`
       : ''
-  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
+  }${voiceApi() ? spaceRow('voice', 'Shavit’s voice', state.shavitVoiceName || 'Standard') : ''}${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
     'backup',
     'Backup',
     state.lastBackup ? `Exported ${ago(state.lastBackup)}` : 'Never exported',
@@ -1988,6 +1988,8 @@ function settingsView() {
 function spaceDetailView(screen) {
   const back = '<button class="back" id="back-space">← Your space</button>';
   if (screen === 'calendar') return back + connectionsView();
+  if (screen === 'voice')
+    return `${back}<section class="card"><h2>Shavit’s voice</h2><p class="muted">Pick how he sounds when Voice mode is on. Tap ▶ to hear one.</p><div id="voice-list" class="voice-list"><p class="muted">Loading voices…</p></div><p class="muted">Want a more natural one? On your iPhone go to Settings → Accessibility → Read &amp; Speak → Voices → English and download an “Enhanced” or “Premium” voice. It shows up here after.</p></section>`;
   if (screen === 'reminders')
     return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p><button class="secondary" id="fit-reminder">${state.fitReminder ? 'Turn off' : 'Enable'} 8:30 fit check reminder</button><p class="muted">A gentle morning nudge to snap what you’re wearing. Skip any day you like.</p></section>`;
   if (screen === 'backup')
@@ -2816,7 +2818,7 @@ async function speakReply(text) {
   const v = voiceApi();
   if (!v || !state.chatVoice || !text) return;
   try {
-    await v.speak({ text });
+    await v.speak({ text, voiceId: state.shavitVoice || undefined });
   } catch {
     return;
   }
@@ -2925,6 +2927,48 @@ async function chatSend(text) {
   speakReply(reply);
 }
 const nowHM = () => new Date().toTimeString().slice(0, 5);
+const VOICE_SAMPLE = 'Hey, it’s Shavit. Gym at seven. Don’t make me ask twice.';
+const qualityRank = { premium: 0, enhanced: 1, default: 2 };
+async function loadVoiceList() {
+  const box = $('voice-list'),
+    v = voiceApi();
+  if (!box || !v?.listVoices) return;
+  let voices = [];
+  try {
+    voices = (await v.listVoices()).voices ?? [];
+  } catch {
+    /* shown as empty below */
+  }
+  voices.sort(
+    (a, b) => qualityRank[a.quality] - qualityRank[b.quality] || a.name.localeCompare(b.name),
+  );
+  if (!$('voice-list')) return;
+  box.innerHTML = voices.length
+    ? voices
+        .map(
+          (x) =>
+            `<div class="list-row voice-row"><label class="grow"><input type="radio" name="shavit-voice" value="${esc(x.id)}" ${state.shavitVoice === x.id ? 'checked' : ''}> <strong>${esc(x.name)}</strong> <small>${esc(x.language)}${x.quality === 'default' ? '' : ' · ' + esc(x.quality)}</small></label><button type="button" class="icon voice-play" data-voice-play="${esc(x.id)}" aria-label="Hear ${esc(x.name)}">▶</button></div>`,
+        )
+        .join('')
+    : '<p class="muted">No English voices found on this phone.</p>';
+  box
+    .querySelectorAll('[data-voice-play]')
+    .forEach(
+      (b) =>
+        (b.onclick = () =>
+          v.speak({ text: VOICE_SAMPLE, voiceId: b.dataset.voicePlay }).catch(() => {})),
+    );
+  box.querySelectorAll('input[name="shavit-voice"]').forEach(
+    (r) =>
+      (r.onchange = async () => {
+        const chosen = voices.find((x) => x.id === r.value);
+        state.shavitVoice = chosen.id;
+        state.shavitVoiceName = chosen.name;
+        await persist();
+        toast(`Shavit now sounds like ${chosen.name}.`);
+      }),
+  );
+}
 function drawVoiceToggle() {
   $('voice-mode')?.setAttribute('aria-pressed', String(!!state.chatVoice));
   $('voice-mode')?.classList.toggle('on', !!state.chatVoice);
@@ -2979,6 +3023,7 @@ function bindChat() {
 }
 function bind() {
   bindChat();
+  loadVoiceList();
   if ($('face-says')) $('face-says').onclick = openChat;
   if ($('tell-form'))
     $('tell-form').onsubmit = (e) => {

@@ -131,3 +131,33 @@ test('no voice on the website: no Voice button and no mic', async ({ page }) => 
   await expect(page.locator('#voice-mode')).toBeHidden();
   await expect(page.locator('#chat-mic')).toBeHidden();
 });
+
+test('Shavit’s voice: pick one in Your space and he uses it', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    window.__shavitTestVoice = {
+      addListener: () => {},
+      speak: async ({ text, voiceId }) => window.__spoken.push([voiceId, text]),
+      stopSpeaking: async () => {},
+      listenStart: async () => {},
+      listenStop: async () => ({ text: '' }),
+      listVoices: async () => ({
+        voices: [
+          { id: 'v-basic', name: 'Daniel', language: 'en-GB', quality: 'default' },
+          { id: 'v-premium', name: 'Evan', language: 'en-US', quality: 'premium' },
+        ],
+      }),
+    };
+  });
+  await freezeTime(page);
+  await onboard(page);
+  await page.locator('nav [data-view="settings"]').click();
+  await page.locator('[data-space="voice"]').click();
+  await expect(page.locator('.voice-row').first()).toContainText('Evan'); // best quality first
+  await page.getByRole('button', { name: 'Hear Daniel' }).click();
+  await expect.poll(() => page.evaluate(() => window.__spoken.at(-1)?.[0])).toBe('v-basic');
+  await page.locator('input[value="v-premium"]').check();
+  await expect(toast(page)).toContainText('Shavit now sounds like Evan.');
+  await page.locator('#back-space').click();
+  await expect(page.locator('[data-space="voice"]')).toContainText('Evan');
+});
