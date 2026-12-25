@@ -78,6 +78,10 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Shavit uses the camera only when you take a photo of your outfit for Fit check. The photo stays on your phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Shavit listens only while you talk to him in Voice mode. What you say stays on your phone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Shavit turns what you say into text so he can understand you. It happens on your phone.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Shavit saves images you choose to share, like your week in fits or a workout, to your photos.</string>
 </dict>

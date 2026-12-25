@@ -20,6 +20,11 @@ const plist = fs.readFileSync('ios/App/App/Info.plist', 'utf8');
 // but Shavit never reads the whole photo library (picking a photo doesn't need it).
 assert(!plist.includes('NSPhotoLibraryUsageDescription'), 'Shavit must not read the photo library');
 assert(
+  /NSMicrophoneUsageDescription<\/key>\s*<string>[^<]*stays on your phone/.test(plist) &&
+    /NSSpeechRecognitionUsageDescription<\/key>\s*<string>[^<]*on your phone/.test(plist),
+  'Voice mode must say the audio stays on the phone',
+);
+assert(
   /NSCameraUsageDescription<\/key>\s*<string>[^<]*stays on your phone/.test(plist),
   'The camera permission must say photos stay on the phone',
 );

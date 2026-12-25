@@ -6342,3 +6342,27 @@ dialog.chat[open] {
   font-size: 20px;
   font-weight: 700;
 }
+.chat-head .chat-voice {
+  margin: 0 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  width: auto;
+}
+.chat-voice.on,
+.chat-mic.on {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--panel);
+}
+.chat-form .chat-mic {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.chat-form .chat-mic.on {
+  background: var(--blue);
+  color: var(--panel);
+}
+.chat [hidden] {
+  display: none;
+}

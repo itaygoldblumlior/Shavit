@@ -85,3 +85,49 @@ test('the hint bubble is drawn above the planner bar after switching tabs', asyn
   });
   expect(onTop).toBe(true);
 });
+
+test('voice mode: he speaks his replies and listens again; the mic sends what you said', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const on = {};
+    window.__spoken = [];
+    window.__heard = ['remind me to stretch today at 18:00', ''];
+    window.__shavitTestVoice = {
+      addListener: (name, fn) => (on[name] = fn),
+      speak: async ({ text }) => window.__spoken.push(text),
+      stopSpeaking: async () => {},
+      listenStart: async () => {
+        const text = window.__heard.shift() ?? '';
+        setTimeout(() => {
+          on.speechPartial?.({ text });
+          on.speechFinal?.({ text });
+        }, 50);
+      },
+      listenStop: async () => ({ text: '' }),
+    };
+  });
+  await freezeTime(page);
+  await onboard(page);
+  await face(page).click();
+  const toggle = page.locator('#voice-mode');
+  await expect(toggle).toBeVisible();
+  await expect(page.locator('#chat-mic')).toBeVisible();
+  await toggle.click(); // Voice mode on: he starts listening
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.chat-msg.me').last()).toHaveText(
+    'remind me to stretch today at 18:00',
+  );
+  await expect(page.locator('.chat-card').last()).toContainText('Stretch');
+  await expect.poll(() => page.evaluate(() => window.__spoken.at(-1))).toBe('Got it:');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('no voice on the website: no Voice button and no mic', async ({ page }) => {
+  await freezeTime(page);
+  await onboard(page);
+  await face(page).click();
+  await expect(page.locator('#voice-mode')).toBeHidden();
+  await expect(page.locator('#chat-mic')).toBeHidden();
+});

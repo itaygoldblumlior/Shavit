@@ -2779,6 +2779,42 @@ async function connectHealth() {
 let chatLog = [],
   chatBusy = false;
 const brainReady = () => !!globalThis.__shavitTestBrain || brain?.status === 'ready';
+// Voice mode (iPhone): ShavitDevice speaks his replies and listens on the phone. Browser tests
+// can provide window.__shavitTestVoice with the same methods instead.
+const voiceApi = () => globalThis.__shavitTestVoice ?? (isIPhone() ? Device : null);
+let listening = false;
+function setListening(on) {
+  listening = on;
+  $('chat-mic')?.setAttribute('aria-pressed', String(on));
+  $('chat-mic')?.classList.toggle('on', on);
+  if ($('chat-input')) $('chat-input').placeholder = on ? 'Listening…' : 'Talk to Shavit…';
+}
+async function listen() {
+  const v = voiceApi();
+  if (!v || listening) return;
+  try {
+    await v.stopSpeaking?.();
+    setListening(true);
+    await v.listenStart();
+  } catch (e) {
+    setListening(false);
+    toast(
+      String(e?.message ?? e).includes('NotAllowed')
+        ? 'Allow the microphone and speech recognition for Shavit in Settings.'
+        : 'Voice isn’t available on this phone right now.',
+    );
+  }
+}
+async function speakReply(text) {
+  const v = voiceApi();
+  if (!v || !state.chatVoice || !text) return;
+  try {
+    await v.speak({ text });
+  } catch {
+    return;
+  }
+  if (state.chatVoice && $('chat')?.open) listen();
+}
 function chatCardView(c, i, j) {
   const id = `${i}:${j}`;
   if (c.type === 'add')
@@ -2837,8 +2873,10 @@ function openChat() {
     saveState(state).catch(() => {});
   }
   drawChat();
+  drawVoiceToggle();
   if (!dialog.open) dialog.showModal();
-  $('chat-input').focus();
+  if (state.chatVoice && voiceApi()) listen();
+  else $('chat-input').focus();
 }
 async function chatSend(text) {
   text = text.trim();
@@ -2850,6 +2888,7 @@ async function chatSend(text) {
     chatLog.push({ from: 'shavit', text: line.text, by: line.by });
     drawChat();
     await persist();
+    speakReply(line.by ? `${line.text} ${line.by}.` : line.text);
     return;
   }
   let turn;
@@ -2875,12 +2914,54 @@ async function chatSend(text) {
   if (!reply && cards.length) reply = cards.length > 1 ? `Got ${cards.length} things:` : 'Got it:';
   chatLog.push({ from: 'shavit', text: reply, cards });
   drawChat();
+  speakReply(reply);
 }
 const nowHM = () => new Date().toTimeString().slice(0, 5);
+function drawVoiceToggle() {
+  $('voice-mode')?.setAttribute('aria-pressed', String(!!state.chatVoice));
+  $('voice-mode')?.classList.toggle('on', !!state.chatVoice);
+}
 function bindChat() {
   if (!$('chat') || $('chat').dataset.bound) return;
   $('chat').dataset.bound = '1';
   $('close-chat').onclick = () => $('chat').close();
+  $('chat').addEventListener('close', () => {
+    const v = voiceApi();
+    if (listening) v?.listenStop?.().catch(() => {});
+    setListening(false);
+    v?.stopSpeaking?.().catch(() => {});
+  });
+  const v = voiceApi();
+  if (v) {
+    $('voice-mode').hidden = false;
+    $('chat-mic').hidden = false;
+    $('voice-mode').onclick = async () => {
+      state.chatVoice = !state.chatVoice;
+      drawVoiceToggle();
+      await persist();
+      if (state.chatVoice) listen();
+      else {
+        if (listening) await v.listenStop().catch(() => {});
+        setListening(false);
+        v.stopSpeaking?.().catch(() => {});
+      }
+    };
+    $('chat-mic').onclick = async () => {
+      if (!listening) return listen();
+      const r = await v.listenStop().catch(() => ({ text: '' }));
+      setListening(false);
+      chatSend(r?.text ?? '');
+    };
+    v.addListener?.('speechPartial', (e) => {
+      if (listening) $('chat-input').value = e.text ?? '';
+    });
+    v.addListener?.('speechFinal', (e) => {
+      if (!listening) return;
+      setListening(false);
+      $('chat-input').value = '';
+      chatSend(e.text ?? '');
+    });
+  }
   $('chat-form').onsubmit = (e) => {
     e.preventDefault();
     const text = $('chat-input').value;
