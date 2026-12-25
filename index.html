@@ -47,12 +47,31 @@
     <dialog id="chat" class="chat" aria-labelledby="chat-title">
       <header class="dialog-head chat-head">
         <h2 id="chat-title">Shavit</h2>
+        <button
+          type="button"
+          id="voice-mode"
+          class="secondary chat-voice"
+          aria-pressed="false"
+          hidden
+        >
+          Voice
+        </button>
         <button type="button" id="close-chat" class="icon" aria-label="Close">×</button>
       </header>
       <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
       <form id="chat-form" class="chat-form" autocomplete="off">
         <label class="sr-only" for="chat-input">Message Shavit</label>
         <input id="chat-input" maxlength="300" placeholder="Talk to Shavit…" enterkeyhint="send" />
+        <button
+          type="button"
+          id="chat-mic"
+          class="chat-mic"
+          aria-label="Talk"
+          aria-pressed="false"
+          hidden
+        >
+          🎙
+        </button>
         <button type="submit" aria-label="Send">→</button>
       </form>
     </dialog>

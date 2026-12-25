@@ -46,6 +46,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 import EventKit
 import HealthKit
 import Vision
+import AVFoundation
+import Speech
 #if canImport(FoundationModels)
 import FoundationModels
 #endif
@@ -68,7 +70,11 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "readSteps", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopSpeaking", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "listenStart", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "listenStop", returnType: CAPPluginReturnPromise)
     ]
     private let events = EKEventStore()
     private let health = HKHealthStore()
@@ -140,6 +146,52 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         do { try events.remove(event, span: .thisEvent, commit: true); call.resolve() } catch { call.reject(error.localizedDescription) }
     }
     private var healthEnabled: Bool { Bundle.main.object(forInfoDictionaryKey: "ShavitHealthKitEnabled") as? Bool == true }
+    // Voice mode: Shavit speaks with an iPhone voice tuned to be his, and listens with on-device
+    // speech recognition. Audio and words stay on the phone.
+    private lazy var voice: ShavitVoice = {
+        let v = ShavitVoice()
+        v.onPartial = { [weak self] text in self?.notifyListeners("speechPartial", data: ["text": text]) }
+        v.onFinal = { [weak self] text in self?.notifyListeners("speechFinal", data: ["text": text]) }
+        return v
+    }()
+
+    @objc func speak(_ call: CAPPluginCall) {
+        let text = call.getString("text") ?? ""
+        DispatchQueue.main.async {
+            self.voice.speak(text) { call.resolve() }
+        }
+    }
+
+    @objc func stopSpeaking(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.voice.stopSpeaking()
+            call.resolve()
+        }
+    }
+
+    @objc func listenStart(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.voice.authorize { ok in
+                guard ok else {
+                    call.reject("voiceNotAllowed")
+                    return
+                }
+                do {
+                    try self.voice.startListening()
+                    call.resolve()
+                } catch {
+                    call.reject("voiceUnavailable", nil, error)
+                }
+            }
+        }
+    }
+
+    @objc func listenStop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            call.resolve(["text": self.voice.stopListening(send: false)])
+        }
+    }
+
     // Talk to Shavit: the on-device model turns one message into a short reply plus simple
     // Tell Shavit commands. The app parses and shows each command as a card to confirm;
     // the model never changes anything itself. Nothing leaves the phone.
@@ -268,3 +320,143 @@ struct ShavitTurn {
     var commands: [String]
 }
 #endif
+
+// Shavit's voice: the best English iPhone voice available, a touch higher and brighter, so he
+// always sounds the same. Listening uses on-device speech recognition only, and stops by itself
+// after a short silence.
+final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
+    private let synth = AVSpeechSynthesizer()
+    private var speakDone: (() -> Void)?
+    private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
+    private let engine = AVAudioEngine()
+    private var request: SFSpeechAudioBufferRecognitionRequest?
+    private var task: SFSpeechRecognitionTask?
+    private var lastText = ""
+    private var silence: Timer?
+    var onPartial: ((String) -> Void)?
+    var onFinal: ((String) -> Void)?
+
+    override init() {
+        super.init()
+        synth.delegate = self
+    }
+
+    static func pickVoice() -> AVSpeechSynthesisVoice? {
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }
+        var qualities: [AVSpeechSynthesisVoiceQuality] = [.enhanced, .default]
+        if #available(iOS 16.0, *) { qualities.insert(.premium, at: 0) }
+        for quality in qualities {
+            for language in ["en-GB", "en-US", "en-AU"] {
+                if let v = voices.first(where: { $0.quality == quality && $0.language == language && $0.gender == .male }) {
+                    return v
+                }
+            }
+        }
+        return AVSpeechSynthesisVoice(language: "en-GB")
+    }
+
+    func speak(_ text: String, done: @escaping () -> Void) {
+        stopSpeaking()
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
+        try? session.setActive(true)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = ShavitVoice.pickVoice()
+        utterance.pitchMultiplier = 1.12
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.02
+        speakDone = done
+        synth.speak(utterance)
+    }
+
+    func stopSpeaking() {
+        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
+        finishSpeaking()
+    }
+
+    private func finishSpeaking() {
+        let done = speakDone
+        speakDone = nil
+        done?()
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        finishSpeaking()
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        finishSpeaking()
+    }
+
+    func authorize(_ done: @escaping (Bool) -> Void) {
+        SFSpeechRecognizer.requestAuthorization { status in
+            guard status == .authorized else {
+                DispatchQueue.main.async { done(false) }
+                return
+            }
+            AVAudioSession.sharedInstance().requestRecordPermission { ok in
+                DispatchQueue.main.async { done(ok) }
+            }
+        }
+    }
+
+    func startListening() throws {
+        stopListening(send: false)
+        // On-device only: if this phone can't recognise speech itself, voice input stays off
+        // rather than sending audio anywhere.
+        guard let recognizer = recognizer, recognizer.isAvailable, recognizer.supportsOnDeviceRecognition else {
+            throw NSError(domain: "ShavitVoice", code: 1)
+        }
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .duckOthers])
+        try session.setActive(true, options: .notifyOthersOnDeactivation)
+        let req = SFSpeechAudioBufferRecognitionRequest()
+        req.shouldReportPartialResults = true
+        req.requiresOnDeviceRecognition = true
+        request = req
+        lastText = ""
+        let input = engine.inputNode
+        input.removeTap(onBus: 0)
+        input.installTap(onBus: 0, bufferSize: 1024, format: input.outputFormat(forBus: 0)) { buffer, _ in
+            req.append(buffer)
+        }
+        engine.prepare()
+        try engine.start()
+        task = recognizer.recognitionTask(with: req) { [weak self] result, error in
+            DispatchQueue.main.async {
+                guard let self = self, self.request === req else { return }
+                if let result = result {
+                    self.lastText = result.bestTranscription.formattedString
+                    self.onPartial?(self.lastText)
+                    self.wait(1.6)
+                    if result.isFinal { self.stopListening(send: true) }
+                } else if error != nil {
+                    self.stopListening(send: true)
+                }
+            }
+        }
+        wait(6) // nothing heard at all: give up
+    }
+
+    private func wait(_ seconds: TimeInterval) {
+        silence?.invalidate()
+        silence = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+            self?.stopListening(send: true)
+        }
+    }
+
+    @discardableResult
+    func stopListening(send: Bool) -> String {
+        silence?.invalidate()
+        silence = nil
+        guard request != nil else { return lastText }
+        if engine.isRunning { engine.stop() }
+        engine.inputNode.removeTap(onBus: 0)
+        request?.endAudio()
+        request = nil
+        task?.cancel()
+        task = nil
+        let text = lastText
+        if send { onFinal?(text) }
+        return text
+    }
+}
