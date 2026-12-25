@@ -6249,3 +6249,96 @@ main > header.top {
   min-height: 0;
   overflow: hidden;
 }
+
+/* Talk to Shavit: the chat behind his face (Dec 2026) */
+dialog.chat {
+  display: none;
+  width: min(94vw, 520px);
+  height: min(80dvh, 640px);
+  padding: 18px;
+}
+dialog.chat[open] {
+  display: flex;
+  flex-direction: column;
+}
+.chat-log {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 2px;
+}
+.chat-msg {
+  max-width: 85%;
+  padding: 10px 13px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+.chat-msg p {
+  margin: 0;
+  line-height: 1.4;
+}
+.chat-msg.shavit {
+  align-self: flex-start;
+  border-top-left-radius: 4px;
+}
+.chat-msg.shavit p {
+  font-family: Gelasio, Georgia, serif;
+  font-size: 16px;
+}
+.chat-msg.me {
+  align-self: flex-end;
+  border-top-right-radius: 4px;
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--panel);
+}
+.chat-msg.typing p {
+  letter-spacing: 3px;
+  color: var(--muted);
+}
+.chat-card {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.chat-card .tell-card {
+  margin: 0;
+}
+.chat-card .primary {
+  margin: 0;
+  min-height: 40px;
+}
+.chat-done {
+  margin: 0;
+  font-weight: 700;
+  color: var(--muted);
+}
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+.chat-form input {
+  flex: 1;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 16px;
+}
+.chat-form button {
+  width: 46px;
+  min-height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--panel);
+  font-size: 20px;
+  font-weight: 700;
+}

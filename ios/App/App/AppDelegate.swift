@@ -67,7 +67,8 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "connectHealth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readSteps", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise)
     ]
     private let events = EKEventStore()
     private let health = HKHealthStore()
@@ -139,6 +140,33 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         do { try events.remove(event, span: .thisEvent, commit: true); call.resolve() } catch { call.reject(error.localizedDescription) }
     }
     private var healthEnabled: Bool { Bundle.main.object(forInfoDictionaryKey: "ShavitHealthKitEnabled") as? Bool == true }
+    // Talk to Shavit: the on-device model turns one message into a short reply plus simple
+    // Tell Shavit commands. The app parses and shows each command as a card to confirm;
+    // the model never changes anything itself. Nothing leaves the phone.
+    @objc func ask(_ call: CAPPluginCall) {
+        let message = call.getString("message") ?? ""
+        let context = call.getString("context") ?? ""
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            guard case .available = SystemLanguageModel.default.availability else {
+                call.reject("brainNotReady")
+                return
+            }
+            Task {
+                do {
+                    let session = LanguageModelSession(instructions: ShavitBrain.instructions)
+                    let prompt = "Schedule:\n\(context)\n\nMessage: \(message)"
+                    let response = try await session.respond(to: prompt, generating: ShavitTurn.self)
+                    call.resolve(["reply": response.content.reply, "commands": response.content.commands])
+                } catch {
+                    call.reject("brainFailed", nil, error)
+                }
+            }
+            return
+        }
+        #endif
+        call.reject("brainNotReady")
+    }
     // Whether Apple's on-device model (Foundation Models, iOS 26+) is ready. Nothing leaves the phone.
     @objc func brainStatus(_ call: CAPPluginCall) {
         #if canImport(FoundationModels)
@@ -210,3 +238,33 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+
+enum ShavitBrain {
+    static let instructions = """
+    You are Shavit, a friendly calendar app on the person's iPhone. You get their schedule for \
+    the next 7 days and one message from them. Return a reply and a list of commands.
+    Commands must use exactly these shapes, with 24-hour times:
+    - "<what> today at <HH:MM>", "<what> tomorrow at <HH:MM>" or "<what> on <weekday> at <HH:MM>"
+    - "remind me to <what> on <weekday> at <HH:MM>" for a to-do
+    - "<what> every <weekday> at <HH:MM>" for something weekly
+    - "remind me to <what> in <N> minutes"
+    - "move <what> to <weekday> at <HH:MM>" or "move <what> to <weekday>"
+    Write one command for each thing to add or move, using the person's own words for what it is.
+    Never invent a time or a plan. If a time is missing, leave that command out and ask for the \
+    time in the reply. If the message is a question or just chat, return no commands.
+    The reply is casual, warm and a little funny, at most two short sentences. Answer questions \
+    only from the schedule you were given. Never say you added or moved something: the person \
+    confirms each change in the app.
+    """
+}
+
+#if canImport(FoundationModels)
+@available(iOS 26.0, *)
+@Generable
+struct ShavitTurn {
+    @Guide(description: "What Shavit says back: casual, warm, a little funny, at most two short sentences.")
+    var reply: String
+    @Guide(description: "One short command for each thing to add or move. Empty when nothing should change.")
+    var commands: [String]
+}
+#endif
