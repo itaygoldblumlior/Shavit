@@ -123,7 +123,14 @@ import {
 } from './helper-reminders.js';
 import { applyReminderAction, leadFor, leadLabel, LEAD_CHOICES } from './reminder-plan.js';
 import { brainLabel } from './brain.js';
-import { scheduleContext, wantsALine, cardsFrom, fallbackTurn, cleanTurn } from './shavit-chat.js';
+import {
+  scheduleContext,
+  wantsALine,
+  cardsFrom,
+  fallbackTurn,
+  cleanTurn,
+  isQuestion,
+} from './shavit-chat.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -2905,6 +2912,7 @@ async function chatSend(text) {
     }
     chatBusy = false;
   } else turn = fallbackTurn(text);
+  if (!turn.fallback && isQuestion(text)) turn.commands = []; // a question gets an answer, not cards
   const cards = cardsFrom(turn.commands, dateKey(), day).filter((c) => c.type !== 'unclear');
   let reply = turn.reply;
   if (!reply && !cards.length)
