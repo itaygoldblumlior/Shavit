@@ -54,6 +54,7 @@ import {
   dayList,
   planDays,
   lastResult,
+  lastSetsText,
   moveExercise,
   startPlanToday,
   fireState,
@@ -2181,7 +2182,7 @@ function bindPlanDetail() {
   $('add-exercise').onclick = () => {
     openEditor(
       `Add to ${plan().name}`,
-      `<label for="new-ex-name">Exercise</label><input id="new-ex-name" name="name" required maxlength="80" placeholder="Start typing, like bench" autocomplete="off"><label for="new-ex-sets">Sets (kg x reps)</label><input id="new-ex-sets" name="sets" required placeholder="40x8 60x6 60x6" inputmode="text" autocomplete="off"><p class="muted">The first set counts as a warm-up.</p>`,
+      `<label for="new-ex-name">Exercise</label><input id="new-ex-name" name="name" required maxlength="80" placeholder="Start typing, like bench" autocomplete="off"><label for="new-ex-sets">Sets (kg x reps)</label><input id="new-ex-sets" name="sets" required placeholder="40x8 60x6 60x6" inputmode="text" autocomplete="off"><p class="muted" id="new-ex-hint">Done it before? Your last sets fill in.</p>`,
       async (form) => {
         const name = form.get('name').trim().replace(/\d.*$/, '').trim();
         if (!name) throw new Error('Name the exercise.');
@@ -2192,7 +2193,20 @@ function bindPlanDetail() {
       },
       'Add exercise',
     );
-    attachPicker($('new-ex-name'), { saved: () => progressExerciseNames(state) });
+    // Fill the sets from the last time this exercise was logged, unless you typed your own.
+    let autoFilled = '';
+    const fillLast = () => {
+      const sets = $('new-ex-sets');
+      if (sets.value && sets.value !== autoFilled) return;
+      autoFilled = lastSetsText(state, $('new-ex-name').value);
+      sets.value = autoFilled;
+      $('new-ex-hint').textContent = autoFilled
+        ? 'From last time. Change it if you like.'
+        : 'Done it before? Your last sets fill in.';
+    };
+    $('new-ex-name').addEventListener('input', fillLast);
+    $('new-ex-name').addEventListener('change', fillLast);
+    attachPicker($('new-ex-name'), { saved: () => progressExerciseNames(state), onPick: fillLast });
   };
   const remove = async (i) => {
     const [removed] = plan().exercises.splice(i, 1);
