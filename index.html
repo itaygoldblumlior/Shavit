@@ -44,6 +44,18 @@
         <button class="primary" id="editor-save">Save</button>
       </form>
     </dialog>
+    <dialog id="chat" class="chat" aria-labelledby="chat-title">
+      <header class="dialog-head chat-head">
+        <h2 id="chat-title">Shavit</h2>
+        <button type="button" id="close-chat" class="icon" aria-label="Close">×</button>
+      </header>
+      <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <label class="sr-only" for="chat-input">Message Shavit</label>
+        <input id="chat-input" maxlength="300" placeholder="Talk to Shavit…" enterkeyhint="send" />
+        <button type="submit" aria-label="Send">→</button>
+      </form>
+    </dialog>
     <input type="file" id="import-backup" accept="application/json,.json" hidden /><input
       type="file"
       id="import-notes"

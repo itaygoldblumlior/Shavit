@@ -123,6 +123,7 @@ import {
 } from './helper-reminders.js';
 import { applyReminderAction, leadFor, leadLabel, LEAD_CHOICES } from './reminder-plan.js';
 import { brainLabel } from './brain.js';
+import { scheduleContext, wantsALine, cardsFrom, fallbackTurn, cleanTurn } from './shavit-chat.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -247,6 +248,29 @@ function moveCard(item, m) {
   );
   if ($('tell-edit')) $('tell-edit').onclick = () => taskEditor(item.id);
 }
+// Add what Tell Shavit (or the chat) understood. `p` comes from parseTell.
+function addTold(p, lead = leadFor({ kind: p.kind })) {
+  const task = {
+    id: uid(),
+    kind: p.kind,
+    ...(p.kind === 'event' ? { duration: eventLength(p.time, p.end) } : {}),
+    name: p.name.slice(0, 100),
+    time: p.time,
+    days: p.days,
+    date: p.days.length ? '' : p.date,
+    start: day,
+    done: [],
+    notify: true,
+    lead,
+    reminderAddedAt: Date.now(),
+  };
+  state.tasks = [...state.tasks, task];
+  setTimeout(
+    () => toast(state.activityReminders === false ? 'Added.' : 'Added. I’ll remind you. A lot.'),
+    0,
+  );
+  return task;
+}
 function tellShavit(text) {
   if (!text.trim()) return;
   const m = parseMove(text, dateKey());
@@ -264,66 +288,12 @@ function tellShavit(text) {
   openEditor(
     'Shavit got it',
     `<div class="tell-card"><small>${p.kind === 'event' ? 'EVENT' : 'TASK'}</small><strong>${esc(p.name)}</strong><span>${esc(describeTell(p))}</span>${state.activityReminders === false ? '<p class="muted">Reminders are off in Settings.</p>' : ''}</div>${state.activityReminders === false ? '' : `<label for="tell-lead">First reminder</label><select id="tell-lead" name="lead">${LEAD_CHOICES.map((l) => `<option value="${l}" ${l === leadFor({ kind: p.kind }) ? 'selected' : ''}>${leadLabel(l)}</option>`).join('')}</select>`}<button type="button" class="secondary" id="tell-edit">Edit…</button>`,
-    (form) => {
-      const task = {
-        id: uid(),
-        kind: p.kind,
-        ...(p.kind === 'event' ? { duration: eventLength(p.time, p.end) } : {}),
-        name: p.name.slice(0, 100),
-        time: p.time,
-        days: p.days,
-        date: p.days.length ? '' : p.date,
-        start: day,
-        done: [],
-        notify: true,
-        lead: Number(form.get('lead') ?? leadFor({ kind: p.kind })),
-        reminderAddedAt: Date.now(),
-      };
-      state.tasks = [...state.tasks, task];
-      setTimeout(
-        () =>
-          toast(state.activityReminders === false ? 'Added.' : 'Added. I’ll remind you. A lot.'),
-        0,
-      );
-    },
+    (form) => addTold(p, Number(form.get('lead') ?? leadFor({ kind: p.kind }))),
     'Add',
   );
   $('tell-edit').onclick = () => taskEditor(null, p.kind, p);
 }
-let saysTimer;
 let weekSlide = 0;
-async function shavitSays() {
-  const [line, says] = nextLine(state.says);
-  state.says = { ...says, tapped: true };
-  let bubble = $('says-bubble');
-  if (!bubble) {
-    bubble = document.createElement('div');
-    bubble.id = 'says-bubble';
-    bubble.setAttribute('role', 'status');
-    $('face-says').after(bubble);
-  }
-  bubble.className = 'says-bubble';
-  bubble.replaceChildren();
-  const kind = document.createElement('small');
-  kind.textContent = line.kind;
-  const text = document.createElement('p');
-  text.textContent = line.by ? `“${line.text}”` : line.text;
-  bubble.append(kind, text);
-  if (line.by) {
-    const by = document.createElement('span');
-    by.className = 'says-by';
-    by.textContent = '— ' + line.by;
-    bubble.append(by);
-  }
-  bubble.onclick = () => bubble.remove();
-  clearTimeout(saysTimer);
-  saysTimer = setTimeout(() => bubble.remove(), 12000);
-  try {
-    await saveState(state);
-  } catch {
-    /* the line still shows; the rotation just isn't remembered */
-  }
-}
 function toast(text, undo) {
   $('toast').replaceChildren(document.createTextNode(text));
   if (undo) {
@@ -733,7 +703,7 @@ function render() {
           : view === 'month'
             ? `<h1>${monthName(monthAnchor)} <span class="h1-date">· ${monthAnchor.slice(0, 4)}</span></h1>`
             : `<h1>Your space</h1><span class="subtle">Small steps. Kept promises.</span>`
-    }</div><div class="head-right">${fireBadge()}<button id="face-says" class="face-says" type="button" aria-label="Tap Shavit for a fun fact, a dad joke or a quote">${face}</button>${view === 'today' && !state.says?.tapped ? '<div id="says-bubble" class="says-bubble says-hint" role="status">psst. tap me.</div>' : ''}</div></header>${
+    }</div><div class="head-right">${fireBadge()}<button id="face-says" class="face-says" type="button" aria-label="Talk to Shavit">${face}</button>${view === 'today' && !state.says?.tapped ? '<div id="says-bubble" class="says-bubble says-hint" role="status">psst. tap me.</div>' : ''}</div></header>${
       view === 'today'
         ? `<div class="datebar planner-bar"><div class="pill"><button id="prev-week" aria-label="Previous week">‹</button><button id="choose-date" aria-label="Choose a date">${localDate(day).toLocaleDateString('en-GB', { month: 'long' })}</button><button id="next-week" aria-label="Next week">›</button></div><div class="pill"><button id="today" ${today ? '' : 'class="away" aria-label="Back to today"'}>Today</button>${sessionMode ? '' : '<button id="add-task" aria-label="Add a task or event">＋</button>'}</div></div><div class="week">${weekdays
             .map((name, i) => {
@@ -2804,8 +2774,123 @@ async function connectHealth() {
     toast(e.message);
   }
 }
+// ---- Talk to Shavit (tap his face) ----
+// The log lives in memory only: it is gone when the app closes, and it never leaves the phone.
+let chatLog = [],
+  chatBusy = false;
+const brainReady = () => !!globalThis.__shavitTestBrain || brain?.status === 'ready';
+function chatCardView(c, i, j) {
+  const id = `${i}:${j}`;
+  if (c.type === 'add')
+    return `<div class="chat-card"><div class="tell-card"><small>${c.p.kind === 'event' ? 'EVENT' : 'TASK'}</small><strong>${esc(c.p.name)}</strong><span>${esc(c.label)}</span></div>${c.added ? '<p class="chat-done">Added ✓</p>' : `<button type="button" class="primary" data-chat-add="${id}">Add</button>`}</div>`;
+  if (c.type === 'move')
+    return `<div class="chat-card"><div class="tell-card"><small>MOVE</small><strong>${esc(c.m.query)}</strong><span>${esc(c.text)}</span></div><button type="button" class="primary" data-chat-move="${id}">Move…</button></div>`;
+  return '';
+}
+function drawChat() {
+  const log = $('chat-log');
+  if (!log) return;
+  log.innerHTML =
+    chatLog
+      .map(
+        (m, i) =>
+          `<div class="chat-msg ${m.from}">${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.by ? `<span class="says-by">— ${esc(m.by)}</span>` : ''}${(m.cards ?? []).map((c, j) => chatCardView(c, i, j)).join('')}</div>`,
+      )
+      .join('') +
+    (chatBusy
+      ? '<div class="chat-msg shavit typing" aria-label="Shavit is thinking"><p>…</p></div>'
+      : '');
+  log.querySelectorAll('[data-chat-add]').forEach(
+    (b) =>
+      (b.onclick = async () => {
+        const [i, j] = b.dataset.chatAdd.split(':').map(Number),
+          card = chatLog[i].cards[j];
+        addTold(card.p);
+        card.added = true;
+        await persist();
+        render();
+        drawChat();
+      }),
+  );
+  log.querySelectorAll('[data-chat-move]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const [i, j] = b.dataset.chatMove.split(':').map(Number);
+        $('chat').close();
+        tellMove(chatLog[i].cards[j].m);
+      }),
+  );
+  log.scrollTop = log.scrollHeight;
+}
+function openChat() {
+  const dialog = $('chat');
+  if (!chatLog.length)
+    chatLog.push({
+      from: 'shavit',
+      text: brainReady()
+        ? 'Hey. Tell me what’s coming up, or ask me about your week.'
+        : 'Hey. Tell me what’s coming up, like “dentist Tuesday at 15:30”.',
+    });
+  if (!state.says?.tapped) {
+    state.says = { ...state.says, tapped: true };
+    document.querySelector('.says-hint')?.remove();
+    saveState(state).catch(() => {});
+  }
+  drawChat();
+  if (!dialog.open) dialog.showModal();
+  $('chat-input').focus();
+}
+async function chatSend(text) {
+  text = text.trim();
+  if (!text || chatBusy) return;
+  chatLog.push({ from: 'me', text });
+  if (wantsALine(text)) {
+    const [line, says] = nextLine(state.says);
+    state.says = { ...says, tapped: true };
+    chatLog.push({ from: 'shavit', text: line.text, by: line.by });
+    drawChat();
+    await persist();
+    return;
+  }
+  let turn;
+  if (brainReady()) {
+    chatBusy = true;
+    drawChat();
+    const ask = { message: text, context: scheduleContext(state, dateKey(), 7, nowHM()) };
+    try {
+      turn = cleanTurn(
+        await (globalThis.__shavitTestBrain ? globalThis.__shavitTestBrain(ask) : Device.ask(ask)),
+      );
+    } catch {
+      turn = fallbackTurn(text);
+    }
+    chatBusy = false;
+  } else turn = fallbackTurn(text);
+  const cards = cardsFrom(turn.commands, dateKey(), day).filter((c) => c.type !== 'unclear');
+  let reply = turn.reply;
+  if (!reply && !cards.length)
+    reply = turn.fallback
+      ? 'I didn’t catch that. Try “dentist Tuesday at 15:30” or “move gym to Thursday”.'
+      : 'I didn’t get that one. Say it another way?';
+  if (!reply && cards.length) reply = cards.length > 1 ? `Got ${cards.length} things:` : 'Got it:';
+  chatLog.push({ from: 'shavit', text: reply, cards });
+  drawChat();
+}
+const nowHM = () => new Date().toTimeString().slice(0, 5);
+function bindChat() {
+  if (!$('chat') || $('chat').dataset.bound) return;
+  $('chat').dataset.bound = '1';
+  $('close-chat').onclick = () => $('chat').close();
+  $('chat-form').onsubmit = (e) => {
+    e.preventDefault();
+    const text = $('chat-input').value;
+    $('chat-input').value = '';
+    chatSend(text);
+  };
+}
 function bind() {
-  if ($('face-says')) $('face-says').onclick = shavitSays;
+  bindChat();
+  if ($('face-says')) $('face-says').onclick = openChat;
   if ($('tell-form'))
     $('tell-form').onsubmit = (e) => {
       e.preventDefault();

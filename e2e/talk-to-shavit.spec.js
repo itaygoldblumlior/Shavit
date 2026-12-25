@@ -1,0 +1,87 @@
+// Talk to Shavit: tapping his face opens a chat. With the on-device model (faked here through
+// window.__shavitTestBrain) a message becomes a reply plus cards; without it, the message is
+// read like the Tell box. Nothing changes until a card is confirmed.
+import { test, expect } from '@playwright/test';
+import { freezeTime, onboard, toast } from './helpers.js';
+
+const face = (page) => page.getByRole('button', { name: 'Talk to Shavit' });
+async function say(page, text) {
+  await page.locator('#chat-input').fill(text);
+  await page.locator('#chat-input').press('Enter');
+}
+
+test('no model: the hint goes away, a message becomes a card, Add puts it in', async ({ page }) => {
+  await freezeTime(page); // Sunday 29 Nov 2026
+  await onboard(page);
+  await expect(page.locator('#says-bubble.says-hint')).toHaveText('psst. tap me.');
+  await face(page).click();
+  await expect(page.locator('#chat')).toBeVisible();
+  await expect(page.locator('.chat-msg.shavit').first()).toContainText('dentist Tuesday at 15:30');
+  await say(page, 'dentist on tuesday at 15:30');
+  const card = page.locator('.chat-card').last();
+  await expect(card).toContainText('Dentist');
+  await expect(card).toContainText('Tue 1 Dec · 15:30');
+  await card.getByRole('button', { name: 'Add' }).click();
+  await expect(card).toContainText('Added ✓');
+  await say(page, 'blah');
+  await expect(page.locator('.chat-msg.shavit').last()).toContainText('I didn’t catch that');
+  await say(page, 'tell me a joke');
+  await expect(page.locator('.chat-msg.shavit').last()).not.toBeEmpty();
+  await page.locator('#close-chat').click();
+  await page.locator('.week .day[data-day="2026-12-01"]').click();
+  await expect(page.locator('main')).toContainText('Dentist');
+  await page.reload();
+  await expect(page.locator('#says-bubble')).toHaveCount(0); // the hint is gone for good
+});
+
+test('with the model: several cards from one message, answers, and Move opens the move sheet', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__shavitTestBrain = async ({ message, context }) => {
+      if (/free/.test(message)) return { reply: context.split('\n')[1], commands: [] };
+      if (/move/.test(message))
+        return { reply: 'Sure.', commands: ['move dentist to wednesday at 10:00'] };
+      return {
+        reply: 'On it.',
+        commands: ['gym today at 18:00', 'remind me to call mom tomorrow at 09:00', 'lunch'],
+      };
+    };
+  });
+  await freezeTime(page);
+  await onboard(page);
+  await face(page).click();
+  await expect(page.locator('.chat-msg.shavit').first()).toContainText('ask me about your week');
+  await say(page, 'gym at 6 and call mom tomorrow morning at 9');
+  const last = page.locator('.chat-msg.shavit').last();
+  await expect(last).toContainText('On it.');
+  await expect(last.locator('.chat-card')).toHaveCount(2); // "lunch" has no time: left out
+  await say(page, 'am I free today?');
+  await expect(page.locator('.chat-msg.shavit').last()).toContainText('Today 2026-11-29: ');
+  // Nothing was added without a tap.
+  await page.locator('#close-chat').click();
+  await expect(page.locator('main')).not.toContainText('Gym');
+  // Add a dentist through the chat, then ask to move it.
+  await face(page).click();
+  await say(page, 'move the dentist');
+  await page.getByRole('button', { name: 'Move…' }).click();
+  await expect(page.locator('#chat')).not.toBeVisible();
+  await expect(toast(page)).toContainText('Nothing called'); // no dentist yet: the normal move flow answers
+});
+
+test('the hint bubble is drawn above the planner bar after switching tabs', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await freezeTime(page);
+  await onboard(page);
+  await page.locator('nav [data-view="plans"]').click();
+  await page.locator('nav [data-view="today"]').click();
+  await page.waitForTimeout(600);
+  const hint = page.locator('#says-bubble');
+  await hint.evaluate((b) => (b.style.pointerEvents = 'auto'));
+  const onTop = await hint.evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+  expect(onTop).toBe(true);
+});
