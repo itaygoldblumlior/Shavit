@@ -39,6 +39,22 @@ export function scheduleContext(state, today, days = 7, now = '') {
       `${label}: ${items.length ? items.map((x) => (x.time ? `${x.time} ${x.text}` : x.text)).join('; ') : 'nothing planned'}`,
     );
   }
+  // The weekly workout plan and what is in each plan, so "which days are back days?" can be
+  // answered from facts instead of guessed.
+  const week = (state.schedule ?? [])
+    .map((list, d) =>
+      list.length ? `${DAY_NAMES[d]}: ${list.map((a) => a.name).join(' + ')}` : '',
+    )
+    .filter(Boolean);
+  if (week.length) lines.push(`Weekly workouts: ${week.join('; ')}.`);
+  for (const t of (state.templates ?? []).slice(0, 8))
+    if (t.exercises?.length)
+      lines.push(
+        `Plan ${t.name}: ${t.exercises
+          .slice(0, 10)
+          .map((e) => e.name)
+          .join(', ')}.`,
+      );
   return lines.join('\n');
 }
 
@@ -48,19 +64,30 @@ export const wantsALine = (text) =>
 
 /** Turn the model's commands into cards: add (parsed Tell), move (parsed move) or unclear. */
 export function cardsFrom(commands, today, day = today) {
-  return (commands ?? [])
-    .map((c) => String(c ?? '').trim())
-    .filter(Boolean)
-    .slice(0, 6)
-    .map((text) => {
-      const m = parseMove(text, today);
-      if (m) return m.missing ? { type: 'unclear', text } : { type: 'move', text, m };
-      const p = parseTell(text, today, day);
-      if (p.missing.includes('name') || p.missing.includes('time'))
-        return { type: 'unclear', text, p };
-      return { type: 'add', text, p, label: describeTell(p) };
-    });
+  return (
+    (commands ?? [])
+      .map((c) => String(c ?? '').trim())
+      // A template echoed back ("<what> today at <HH:MM>") is not a real command.
+      .filter((c) => c && !/[<>]|\bHH:MM\b|\bweekday\b/i.test(c))
+      .slice(0, 6)
+      .map((text) => {
+        const m = parseMove(text, today);
+        if (m) return m.missing ? { type: 'unclear', text } : { type: 'move', text, m };
+        const p = parseTell(text, today, day);
+        if (p.missing.includes('name') || p.missing.includes('time'))
+          return { type: 'unclear', text, p };
+        return { type: 'add', text, p, label: describeTell(p) };
+      })
+  );
 }
+
+/** A question about the schedule ("which days are back days?") asks for an answer, not cards. */
+export const isQuestion = (text) =>
+  !/\b(add|remind|move|put|schedule|book|plan|set)\b/i.test(text) &&
+  (/\?\s*$/.test(text) ||
+    /^(what|when|which|where|who|how|why|do|does|did|am|is|are|have|has|in what|on what)\b/i.test(
+      text.trim(),
+    ));
 
 /** What to do without the model: treat the message as one Tell Shavit command. */
 export function fallbackTurn(text) {

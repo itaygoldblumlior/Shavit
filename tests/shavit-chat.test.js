@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardsFrom, scheduleContext, wantsALine, cleanTurn, fallbackTurn } from '../shavit-chat.js';
+import {
+  cardsFrom,
+  scheduleContext,
+  wantsALine,
+  cleanTurn,
+  fallbackTurn,
+  isQuestion,
+} from '../shavit-chat.js';
 import { emptyState } from '../helper-model.js';
 
 test('chat: model commands become add / move cards; unclear ones are kept apart', () => {
@@ -60,4 +67,27 @@ test('chat: the schedule summary lists the next days for the model', () => {
   assert.match(text, /^Today is Sunday 2026-11-29, 10:00\./);
   assert.match(text, /Today 2026-11-29: nothing planned/);
   assert.match(text, /Tuesday 2026-12-01: 15:30 Dentist \(event\)/);
+});
+
+test('chat: echoed templates are dropped, and questions are told apart', () => {
+  assert.equal(
+    cardsFrom(['<what> today at <HH:MM>', 'move <what> to <weekday>'], '2026-11-29').length,
+    0,
+  );
+  assert.ok(isQuestion('In what days do I have back days'));
+  assert.ok(isQuestion('am I free tomorrow?'));
+  assert.ok(isQuestion('what do I have this week'));
+  assert.ok(!isQuestion('gym at 7 and call mom tomorrow at 9'));
+  assert.ok(!isQuestion('can you add gym tomorrow at 7?'));
+});
+
+test('chat: the summary includes the weekly workouts and what is in each plan', () => {
+  const state = emptyState();
+  state.schedule = [[], [{ id: 'a', name: 'Pull', type: 'lift' }], [], [], [], [], []];
+  state.templates = [
+    { name: 'Pull', exercises: [{ name: 'Lat pulldown' }, { name: 'Seated row' }] },
+  ];
+  const text = scheduleContext(state, '2026-11-29', 1);
+  assert.match(text, /Weekly workouts: Monday: Pull\./);
+  assert.match(text, /Plan Pull: Lat pulldown, Seated row\./);
 });
