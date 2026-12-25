@@ -105,3 +105,15 @@ test('Done saves the plan, goes back and the removal sticks after a reload', asy
   await page.getByRole('button', { name: 'Open Upper plan' }).click();
   await expect.poll(() => names(page)).toEqual(['Bench press', 'Curl']);
 });
+
+test('adding an exercise you have in a plan fills its last sets', async ({ page }) => {
+  await createPlan(page, 'Arms', 'Hammer curl 12x10 14x8');
+  await page.getByRole('button', { name: 'Open Upper plan' }).click();
+  await page.locator('#add-exercise').click();
+  await page.locator('#new-ex-name').fill('Hammer curl');
+  await expect(page.locator('#new-ex-sets')).toHaveValue('12x10 14x8');
+  await expect(page.locator('#new-ex-hint')).toContainText('From last time');
+  await page.locator('#new-ex-sets').fill('12x12');
+  await page.locator('#new-ex-name').fill('Hammer curls');
+  await expect(page.locator('#new-ex-sets')).toHaveValue('12x12'); // your own numbers stay
+});
