@@ -93,3 +93,27 @@ test('Start now opens the workout; an unscheduled plan is added to today only', 
   await page.locator('[data-day="2026-12-06"]').click();
   await expect(page.locator('main')).not.toContainText('Legs');
 });
+
+test('Done saves the plan, goes back and the removal sticks after a reload', async ({ page }) => {
+  await page.getByRole('button', { name: 'Remove Row' }).evaluate((b) => b.click());
+  await expect.poll(() => names(page)).toEqual(['Bench press', 'Curl']);
+  await page.locator('#done-plan').click();
+  await expect(toast(page)).toContainText('Plan saved.');
+  await expect(page.locator('#back-plans')).toHaveCount(0);
+  await page.reload();
+  await goTo(page, 'plans');
+  await page.getByRole('button', { name: 'Open Upper plan' }).click();
+  await expect.poll(() => names(page)).toEqual(['Bench press', 'Curl']);
+});
+
+test('adding an exercise you have in a plan fills its last sets', async ({ page }) => {
+  await createPlan(page, 'Arms', 'Hammer curl 12x10 14x8');
+  await page.getByRole('button', { name: 'Open Upper plan' }).click();
+  await page.locator('#add-exercise').click();
+  await page.locator('#new-ex-name').fill('Hammer curl');
+  await expect(page.locator('#new-ex-sets')).toHaveValue('12x10 14x8');
+  await expect(page.locator('#new-ex-hint')).toContainText('From last time');
+  await page.locator('#new-ex-sets').fill('12x12');
+  await page.locator('#new-ex-name').fill('Hammer curls');
+  await expect(page.locator('#new-ex-sets')).toHaveValue('12x12'); // your own numbers stay
+});

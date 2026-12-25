@@ -1050,3 +1050,63 @@ test('rest timer "Next" follows on from the set just ticked, skipped sets last',
   assert.equal(nextSetLabel(s, { i: 2, j: 0 }), 'Weighted pull ups · set 2');
   assert.equal(nextSetLabel(s, { i: '1', j: '0' }), 'Weighted pull ups · set 2');
 });
+
+test('add exercise: sets come from the most recent time it was logged', async () => {
+  const { lastSetsText, emptyState } = await import('../helper-model.js');
+  const state = emptyState();
+  state.sessions = {
+    a: {
+      date: '2026-11-20',
+      completed: true,
+      plan: 'Legs',
+      exercises: [
+        {
+          name: 'Sldl',
+          sets: [
+            { kg: 60, reps: 6 },
+            { kg: 140, reps: 5 },
+          ],
+        },
+      ],
+    },
+    b: {
+      date: '2026-11-27',
+      completed: true,
+      plan: 'Legs',
+      exercises: [
+        {
+          name: 'Sldl',
+          sets: [
+            { kg: 60, reps: 6 },
+            { kg: 150, reps: 5 },
+            { kg: 150, reps: 0 },
+          ],
+        },
+      ],
+    },
+    c: {
+      date: '2026-12-01',
+      completed: false,
+      plan: 'Legs',
+      exercises: [{ name: 'Sldl', sets: [{ kg: 999, reps: 1 }] }],
+    },
+  };
+  state.templates = [
+    {
+      name: 'Arms',
+      exercises: [
+        {
+          name: 'Curl',
+          sets: [
+            { kg: 10, reps: 12 },
+            { kg: 0, reps: 15 },
+          ],
+        },
+      ],
+    },
+  ];
+  assert.equal(lastSetsText(state, 'sldl '), '60x6 150x5'); // most recent finished session, empty sets skipped
+  assert.equal(lastSetsText(state, 'Curl'), '10x12 15'); // never logged: from a plan
+  assert.equal(lastSetsText(state, 'Nordic curl'), '');
+  assert.equal(lastSetsText(state, ''), '');
+});

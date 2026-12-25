@@ -182,6 +182,24 @@ export function lastDone(state, name) {
       .at(-1) ?? null
   );
 }
+// "Add exercise": the sets from the most recent time an exercise was logged, as "60x6 100x6".
+// Falls back to a plan that already has it; '' for an exercise never seen before.
+export function lastSetsText(state, name) {
+  const key = name.trim().toLowerCase();
+  if (!key) return '';
+  const text = (sets) =>
+    sets
+      .filter((s) => s.reps > 0)
+      .map((s) => (s.kg ? `${s.kg}x${s.reps}` : `${s.reps}`))
+      .join(' ');
+  const last = previousExercise(state, name, '9999-12-31');
+  const done = last ? text(last.sets.filter((s) => s.done !== false)) : '';
+  if (done) return done;
+  const planned = state.templates
+    .flatMap((t) => t.exercises)
+    .find((e) => e.name.trim().toLowerCase() === key);
+  return planned ? text(planned.sets) : '';
+}
 // Plan screen: the best set from the last time an exercise was done.
 export function lastResult(state, name, before = '9999-12-31') {
   const last = previousExercise(state, name, before);
