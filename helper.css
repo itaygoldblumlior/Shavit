@@ -6038,6 +6038,12 @@ button.dashed {
 .head-right {
   position: relative;
 }
+/* The entrance animation gives every screen section its own layer; keep the header (and
+   Shavit's speech bubble in it) above the planner bar and week strip that follow it. */
+main > header.top {
+  position: relative;
+  z-index: 3;
+}
 .face-says {
   display: inline-flex;
   padding: 0;
