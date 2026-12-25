@@ -12,6 +12,7 @@ test('move an event by typing, then undo', async ({ page }) => {
   await onboard(page);
   await tell(page, 'dentist on tuesday at 3');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('#editor')).not.toBeVisible(); // wait for the "Shavit got it" sheet to close
   await tell(page, 'move the dentist to wednesday at 10');
   const card = page.locator('.tell-card');
   await expect(card).toContainText('MOVE · EVENT');
