@@ -72,6 +72,7 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "listVoices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopSpeaking", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listenStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listenStop", returnType: CAPPluginReturnPromise)
@@ -157,9 +158,23 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func speak(_ call: CAPPluginCall) {
         let text = call.getString("text") ?? ""
+        let voiceId = call.getString("voiceId")
         DispatchQueue.main.async {
-            self.voice.speak(text) { call.resolve() }
+            self.voice.speak(text, voiceId: voiceId) { call.resolve() }
         }
+    }
+
+    // The English voices installed on this phone, so the person can pick Shavit's.
+    @objc func listVoices(_ call: CAPPluginCall) {
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("en") }
+            .map { v -> [String: Any] in
+                var quality = "default"
+                if v.quality == .enhanced { quality = "enhanced" }
+                if #available(iOS 16.0, *), v.quality == .premium { quality = "premium" }
+                return ["id": v.identifier, "name": v.name, "language": v.language, "quality": quality]
+            }
+        call.resolve(["voices": voices])
     }
 
     @objc func stopSpeaking(_ call: CAPPluginCall) {
@@ -296,16 +311,18 @@ enum ShavitBrain {
     You are Shavit, a calendar and gym app on the person's iPhone. You get their schedule for the \
     next 7 days, their weekly workouts and what is in each workout plan, then one message.
     Return a reply and a list of commands.
-    Commands add or move things. Write each one as a short plain sentence with a real name and a \
-    24-hour time, like these examples:
+    Commands add or move things. Write each one as a short plain sentence with a real name and \
+    the time the person said, like these examples:
     dentist on tuesday at 15:30
     call mom tomorrow at 09:00
     gym every monday at 19:00
     remind me to stretch in 10 minutes
     move dentist to wednesday at 10:00
-    Only write commands when the person asks to add, plan, remind or move something. For a \
-    question or chat, commands must be empty. Never invent a time: if one is missing, leave the \
-    command out and ask for the time in the reply.
+    birthday next tuesday at 8
+    Write a command whenever the person mentions something they will do or go to with a day or \
+    a time, even without asking ("I have a birthday Tuesday at 8" means add it). Keep their time \
+    words ("at 8", "at 11:30"). For a question or plain chat, commands must be empty. Never \
+    invent a time: if one is missing, leave the command out and ask for the time in the reply.
     The reply: one or two short, plain sentences. Friendly and direct, no emojis, no jokes about \
     body parts. Answer questions only from the facts given; if they don't say, say you don't see \
     it. Never say you added or moved something: the person confirms each change in the app.
@@ -323,8 +340,7 @@ struct ShavitTurn {
 }
 #endif
 
-// Shavit's voice: the best English iPhone voice available, a touch higher and brighter, so he
-// always sounds the same. Listening uses on-device speech recognition only, and stops by itself
+// Shavit's voice: the one the person picked, or else the best English iPhone voice installed. Listening uses on-device speech recognition only, and stops by itself
 // after a short silence.
 final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
     private let synth = AVSpeechSynthesizer()
@@ -357,15 +373,13 @@ final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
         return AVSpeechSynthesisVoice(language: "en-GB")
     }
 
-    func speak(_ text: String, done: @escaping () -> Void) {
+    func speak(_ text: String, voiceId: String? = nil, done: @escaping () -> Void) {
         stopSpeaking()
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
         try? session.setActive(true)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = ShavitVoice.pickVoice()
-        utterance.pitchMultiplier = 1.12
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.02
+        utterance.voice = voiceId.flatMap { AVSpeechSynthesisVoice(identifier: $0) } ?? ShavitVoice.pickVoice()
         speakDone = done
         synth.speak(utterance)
     }

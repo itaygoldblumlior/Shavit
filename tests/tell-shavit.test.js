@@ -81,3 +81,19 @@ test('from now: "in 3 minutes", "in an hour", across midnight', () => {
     '09:00',
   );
 });
+
+test('spoken plans: misheard name, "next week on Tuesday", o’clock, evening birthday', () => {
+  const today = '2026-12-26'; // Saturday
+  let p = parseTell("Hey Savid I have a birthday next week on Tuesday at 8 o'clock", today);
+  assert.equal(p.name, 'Birthday');
+  assert.equal(p.date, '2026-12-29');
+  assert.equal(p.time, '20:00');
+  p = parseTell('dentist tuesday next week at 11:30', today);
+  assert.equal(p.date, '2026-12-29');
+  assert.equal(p.time, '11:30');
+  p = parseTell('team lunch next week on monday at 1pm', today);
+  assert.equal(p.date, '2026-12-28');
+  p = parseTell('hi, call mom at 9am tomorrow', today);
+  assert.equal(p.name, 'Call mom');
+  assert.equal(p.time, '09:00');
+});
