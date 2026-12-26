@@ -55,7 +55,11 @@ export function parseTell(input, today, defaultDate = today, now = new Date()) {
   for (const [w, n] of Object.entries(WORDS))
     s = s.replace(new RegExp(`\\b${w}\\b`, 'g'), String(n));
   const out = { kind: 'task', name: '', time: '', end: '', date: '', days: [] };
-  const evening = /\b(tonight|this evening|in the evening|evening|dinner|pm)\b/.test(s);
+  const evening =
+    /\b(tonight|this evening|in the evening|evening|dinner|pm|birthday|party|drinks|bar|wedding|concert|date night)\b/.test(
+      s,
+    );
+  s = s.replace(/\bo['’]?clock\b/g, ' ');
   const cut = (re, fn) => {
     const m = s.match(re);
     if (!m) return false;
@@ -65,7 +69,9 @@ export function parseTell(input, today, defaultDate = today, now = new Date()) {
   };
 
   // Who it's for and how it's asked: "hey shavit", "please", "remind me to", "add … to my calendar".
-  cut(/^\s*(hey|hi|yo|ok|okay)?\s*shavit\b/);
+  // Speech recognition often mishears his name ("Savid", "Shavid").
+  cut(/^\s*(?:(?:hey|hi|yo|ok|okay)[,!]?\s+)?(?:shavit|shavid|savid|savit|shaveet)\b[,!]?/);
+  cut(/^\s*(hey|hi|yo)\b[,!]?(?=\s)/);
   if (
     cut(
       /\b(remind me to|remind me|remember to|don't forget to|dont forget to|i need to|i have to|i've got to|i gotta|todo:?|to-do:?)\b/,
@@ -155,6 +161,16 @@ export function parseTell(input, today, defaultDate = today, now = new Date()) {
     else if (cut(/\b(tomorrow|tmrw|tmr)\b/)) out.date = addDays(today, 1);
     else if (cut(/\b(today|tonight|this evening)\b/)) out.date = today;
     else if (cut(/\bin (\d+) days?\b/, (m) => (out.date = addDays(today, Number(m[1]))))) void 0;
+    else if (
+      cut(
+        new RegExp(`\\b(?:next week,? (?:on )?(${DAY_RE})|(?:on )?(${DAY_RE}),? next week)\\b`),
+        (m) => {
+          // "next week on Tuesday": that weekday in the coming Sunday-to-Saturday week.
+          out.date = addDays(today, 7 - wd + dayIndex(m[0].match(new RegExp(DAY_RE))[0]));
+        },
+      )
+    )
+      void 0;
     else if (cut(/\bnext week('s)?\b/)) {
       out.date = addDays(today, 7);
       out.week = true;

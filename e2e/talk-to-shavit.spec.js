@@ -161,3 +161,17 @@ test('Shavit’s voice: pick one in Your space and he uses it', async ({ page })
   await page.locator('#back-space').click();
   await expect(page.locator('[data-space="voice"]')).toContainText('Evan');
 });
+
+test('with the model: a plan said as small talk still gets a card', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__shavitTestBrain = async () => ({ reply: 'Happy early birthday!', commands: [] });
+  });
+  await freezeTime(page); // Sunday 29 Nov 2026: "next week" is 6–12 Dec
+  await onboard(page);
+  await face(page).click();
+  await say(page, "Hey Savid I have a birthday next week on Tuesday at 8 o'clock");
+  const last = page.locator('.chat-msg.shavit').last();
+  await expect(last).toContainText('Happy early birthday!');
+  await expect(last.locator('.chat-card')).toContainText('Birthday');
+  await expect(last.locator('.chat-card')).toContainText('Tue 8 Dec · 20:00');
+});

@@ -2915,7 +2915,11 @@ async function chatSend(text) {
     chatBusy = false;
   } else turn = fallbackTurn(text);
   if (!turn.fallback && isQuestion(text)) turn.commands = []; // a question gets an answer, not cards
-  const cards = cardsFrom(turn.commands, dateKey(), day).filter((c) => c.type !== 'unclear');
+  let cards = cardsFrom(turn.commands, dateKey(), day).filter((c) => c.type !== 'unclear');
+  // Safety net: the model sometimes treats "I have a birthday Tuesday at 8" as small talk. If the
+  // message itself reads as a plan with a name and a time, offer it anyway.
+  if (!cards.length && !turn.fallback && !isQuestion(text))
+    cards = cardsFrom([text], dateKey(), day).filter((c) => c.type !== 'unclear');
   let reply = turn.reply;
   if (!reply && !cards.length)
     reply = turn.fallback
