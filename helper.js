@@ -132,7 +132,9 @@ import {
   fallbackTurn,
   cleanTurn,
   isQuestion,
+  pickVoices,
 } from './shavit-chat.js';
+import { parseRemove, applyRemove } from './chat-remove.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -752,7 +754,13 @@ function afterRender() {
   const today = dateKey();
   const { streak, lit } = fireState(state, today);
   const done = dayComplete(state, today);
-  if (shownLit === false && lit) celebrateFire(streak);
+  if (shownLit === false && lit) {
+    // The count-up plays once a day. A second workout the same day shows the fire, same number.
+    const again = state.fireShown?.date === today && state.fireShown.streak === streak;
+    celebrateFire(streak, !again);
+    state.fireShown = { date: today, streak };
+    saveState(state).catch(() => {});
+  }
   if (shownDayDone === false && done) celebrateDay();
   shownLit = lit;
   shownDayDone = done;
@@ -1991,7 +1999,7 @@ function spaceDetailView(screen) {
   const back = '<button class="back" id="back-space">← Your space</button>';
   if (screen === 'calendar') return back + connectionsView();
   if (screen === 'voice')
-    return `${back}<section class="card"><h2>Shavit’s voice</h2><p class="muted">Pick how he sounds when Voice mode is on. Tap ▶ to hear one.</p><div id="voice-list" class="voice-list"><p class="muted">Loading voices…</p></div><p class="muted">Want a more natural one? On your iPhone go to Settings → Accessibility → Read &amp; Speak → Voices → English and download an “Enhanced” or “Premium” voice. It shows up here after.</p></section>`;
+    return `${back}<section class="card"><h2>Shavit’s voice</h2><p class="muted">Pick how he sounds when Voice mode is on. Tap play to hear one.</p><div id="voice-list" class="voice-list"><p class="muted">Loading voices…</p></div><p class="muted">Want a more natural one? On your iPhone go to Settings → Accessibility → Read &amp; Speak → Voices → English and download an “Enhanced” or “Premium” voice. It shows up here after.</p></section>`;
   if (screen === 'reminders')
     return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p><button class="secondary" id="fit-reminder">${state.fitReminder ? 'Turn off' : 'Enable'} 8:30 fit check reminder</button><p class="muted">A gentle morning nudge to snap what you’re wearing. Skip any day you like.</p></section>`;
   if (screen === 'backup')
@@ -2855,8 +2863,12 @@ let listening = false;
 function setListening(on) {
   listening = on;
   $('chat-mic')?.setAttribute('aria-pressed', String(on));
-  $('chat-mic')?.classList.toggle('on', on);
-  if ($('chat-input')) $('chat-input').placeholder = on ? 'Listening…' : 'Talk to Shavit…';
+  if (!$('chat-listen')) return;
+  // While he listens, the chat makes way for his face and what he hears.
+  $('chat-listen').hidden = !on;
+  $('chat-log').hidden = on;
+  $('chat-form').hidden = on;
+  if (on) $('chat-heard').textContent = '';
 }
 async function listen() {
   const v = voiceApi();
@@ -2884,13 +2896,14 @@ async function speakReply(text) {
   }
   if (state.chatVoice && $('chat')?.open) listen();
 }
-function chatCardView(c, i, j) {
-  const id = `${i}:${j}`;
-  if (c.type === 'add')
-    return `<div class="chat-card"><div class="tell-card"><small>${c.p.kind === 'event' ? 'EVENT' : 'TASK'}</small><strong>${esc(c.p.name)}</strong><span>${esc(c.label)}</span></div>${c.added ? '<p class="chat-done">Added ✓</p>' : `<button type="button" class="primary" data-chat-add="${id}">Add</button>`}</div>`;
-  if (c.type === 'move')
-    return `<div class="chat-card"><div class="tell-card"><small>MOVE</small><strong>${esc(c.m.query)}</strong><span>${esc(c.text)}</span></div><button type="button" class="primary" data-chat-move="${id}">Move…</button></div>`;
-  return '';
+// Shavit never changes anything on his own: he asks one Yes/No question with the list of changes.
+function chatAskView(m, i) {
+  const ask = m.ask;
+  return `<ul class="chat-list">${ask.lines.map((l) => `<li><strong>${esc(l.name)}</strong><span>${esc(l.when)}</span></li>`).join('')}</ul>${
+    ask.state === 'open'
+      ? `<div class="chat-yesno"><button type="button" class="primary" data-chat-yes="${i}">Yes</button><button type="button" class="secondary" data-chat-no="${i}">No</button></div>`
+      : ''
+  }`;
 }
 function drawChat() {
   const log = $('chat-log');
@@ -2899,33 +2912,125 @@ function drawChat() {
     chatLog
       .map(
         (m, i) =>
-          `<div class="chat-msg ${m.from}">${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.by ? `<span class="says-by">— ${esc(m.by)}</span>` : ''}${(m.cards ?? []).map((c, j) => chatCardView(c, i, j)).join('')}</div>`,
+          `<div class="chat-msg ${m.from}">${m.text ? `<p>${esc(m.text)}</p>` : ''}${m.by ? `<span class="says-by">${esc(m.by)}</span>` : ''}${m.ask ? chatAskView(m, i) : ''}${m.undo ? `<button type="button" class="chat-undo" data-chat-undo="${i}">Undo</button>` : ''}</div>`,
       )
       .join('') +
     (chatBusy
-      ? '<div class="chat-msg shavit typing" aria-label="Shavit is thinking"><p>…</p></div>'
+      ? '<div class="chat-msg shavit typing" aria-label="Shavit is thinking"><p><span></span><span></span><span></span></p></div>'
       : '');
-  log.querySelectorAll('[data-chat-add]').forEach(
+  log
+    .querySelectorAll('[data-chat-yes]')
+    .forEach((b) => (b.onclick = () => answerAsk(Number(b.dataset.chatYes), true)));
+  log
+    .querySelectorAll('[data-chat-no]')
+    .forEach((b) => (b.onclick = () => answerAsk(Number(b.dataset.chatNo), false)));
+  log.querySelectorAll('[data-chat-undo]').forEach(
     (b) =>
       (b.onclick = async () => {
-        const [i, j] = b.dataset.chatAdd.split(':').map(Number),
-          card = chatLog[i].cards[j];
-        addTold(card.p);
-        card.added = true;
+        const m = chatLog[Number(b.dataset.chatUndo)];
+        Object.assign(state, m.undo);
+        m.undo = null;
+        chatLog.push({ from: 'shavit', text: 'Undone. Everything is back.' });
         await persist();
         render();
         drawChat();
       }),
   );
-  log.querySelectorAll('[data-chat-move]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        const [i, j] = b.dataset.chatMove.split(':').map(Number);
-        $('chat').close();
-        tellMove(chatLog[i].cards[j].m);
-      }),
-  );
   log.scrollTop = log.scrollHeight;
+}
+async function answerAsk(i, yes) {
+  const ask = chatLog[i]?.ask;
+  if (!ask || ask.state !== 'open') return;
+  ask.state = yes ? 'yes' : 'no';
+  if (!yes) {
+    chatLog.push({ from: 'shavit', text: 'Okay, I left everything as it is.' });
+    drawChat();
+    return speakReply('Okay, I left everything as it is.');
+  }
+  const before = {
+    tasks: structuredClone(state.tasks),
+    schedule: structuredClone(state.schedule),
+    dayPlans: structuredClone(state.dayPlans),
+    sessions: structuredClone(state.sessions),
+  };
+  for (const act of ask.actions) {
+    if (act.type === 'add') addTold(act.p);
+    else if (act.type === 'move') applyMove(state, act.item, act.dest, false, dateKey());
+    else if (act.type === 'remove') applyRemove(state, act.items);
+  }
+  await persist();
+  render();
+  chatLog.push({ from: 'shavit', text: ask.done, undo: before });
+  drawChat();
+  speakReply(ask.done);
+}
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+// Turn what was said into actions: removals first (read straight from the sentence), then the
+// model's commands (or the sentence itself without the model). Returns { actions, missed }.
+function chatActions(text, commands) {
+  const today = dateKey(),
+    actions = [],
+    missed = [];
+  const own = parseRemove(state, text, today);
+  if (own) {
+    if (own.items.length) actions.push({ type: 'remove', items: own.items, what: own.what });
+    else missed.push(`You don’t have any ${own.what}s coming up then.`);
+    return { actions, missed };
+  }
+  for (const c of commands) {
+    const r = parseRemove(state, c, today);
+    if (r) {
+      if (r.items.length) actions.push({ type: 'remove', items: r.items, what: r.what });
+      continue;
+    }
+    const [card] = cardsFrom([c], today, day);
+    if (!card || card.type === 'unclear') continue;
+    if (card.type === 'add') actions.push({ type: 'add', p: card.p });
+    else if (card.type === 'move') {
+      const found = findMatches(state, card.m, today);
+      if (!found.length) missed.push(`I couldn’t find “${card.m.query}” coming up.`);
+      else
+        actions.push({
+          type: 'move',
+          item: found[0],
+          dest: destination(found[0], card.m.to, today),
+        });
+    }
+  }
+  return { actions, missed };
+}
+function askFor(actions) {
+  const lines = [];
+  for (const a of actions) {
+    if (a.type === 'add') lines.push({ name: a.p.name, when: describeTell(a.p) });
+    else if (a.type === 'move')
+      lines.push({
+        name: a.item.name,
+        when: `${whenLabel(a.item.date, a.item.time)} → ${whenLabel(a.dest.date, a.dest.time)}`,
+      });
+    else for (const it of a.items) lines.push({ name: it.name, when: whenLabel(it.date, it.time) });
+  }
+  const only = actions.every((a) => a.type === actions[0].type) ? actions[0] : null,
+    n = lines.length;
+  const question = !only
+      ? `Make these ${n} changes?`
+      : only.type === 'add'
+        ? n === 1
+          ? 'Add this?'
+          : `Add these ${n}?`
+        : only.type === 'move'
+          ? 'Move it?'
+          : `Remove ${n === 1 ? 'this' : `these ${plural(n, only.what)}`}?`,
+    done = !only
+      ? 'Done. All changed.'
+      : only.type === 'add'
+        ? n === 1
+          ? `Done. ${lines[0].name} is in.`
+          : `Done. Added ${n}.`
+        : only.type === 'move'
+          ? `Done. ${lines[0].name} moved.`
+          : `Done. Removed ${plural(n, only.what)}.`;
+  return { question, ask: { lines, actions, done, state: 'open' } };
 }
 function openChat() {
   const dialog = $('chat');
@@ -2933,7 +3038,7 @@ function openChat() {
     chatLog.push({
       from: 'shavit',
       text: brainReady()
-        ? 'Hey. Tell me what’s coming up, or ask me about your week.'
+        ? 'Hey. Tell me what’s coming up, what to clear, or ask me about your week.'
         : 'Hey. Tell me what’s coming up, like “dentist Tuesday at 15:30”.',
     });
   if (!state.says?.tapped) {
@@ -2951,6 +3056,12 @@ async function chatSend(text) {
   text = text.trim();
   if (!text || chatBusy) return;
   chatLog.push({ from: 'me', text });
+  // Saying yes or no answers Shavit's open question.
+  const open = chatLog.findLastIndex((m) => m.ask?.state === 'open');
+  if (open >= 0 && /^(yes|yeah|yep|yup|sure|do it|go ahead|ok|okay|please do)\b/i.test(text))
+    return answerAsk(open, true);
+  if (open >= 0 && /^(no|nope|nah|cancel|don['’]?t|never ?mind|leave it)\b/i.test(text))
+    return answerAsk(open, false);
   if (wantsALine(text)) {
     const [line, says] = nextLine(state.says);
     state.says = { ...says, tapped: true };
@@ -2961,7 +3072,9 @@ async function chatSend(text) {
     return;
   }
   let turn;
-  if (brainReady()) {
+  // A remove request is read straight from the sentence; no need to wait for the model.
+  if (parseRemove(state, text, dateKey())) turn = { reply: '', commands: [] };
+  else if (brainReady()) {
     chatBusy = true;
     drawChat();
     const ask = { message: text, context: scheduleContext(state, dateKey(), 7, nowHM()) };
@@ -2974,25 +3087,34 @@ async function chatSend(text) {
     }
     chatBusy = false;
   } else turn = fallbackTurn(text);
-  if (!turn.fallback && isQuestion(text)) turn.commands = []; // a question gets an answer, not cards
-  let cards = cardsFrom(turn.commands, dateKey(), day).filter((c) => c.type !== 'unclear');
+  if (!turn.fallback && isQuestion(text)) turn.commands = []; // a question gets an answer
+  let { actions, missed } = chatActions(text, turn.commands);
   // Safety net: the model sometimes treats "I have a birthday Tuesday at 8" as small talk. If the
   // message itself reads as a plan with a name and a time, offer it anyway.
-  if (!cards.length && !turn.fallback && !isQuestion(text))
-    cards = cardsFrom([text], dateKey(), day).filter((c) => c.type !== 'unclear');
-  let reply = turn.reply;
-  if (!reply && !cards.length)
+  if (!actions.length && !missed.length && !turn.fallback && !isQuestion(text))
+    ({ actions } = chatActions(text, [text]));
+  if (actions.length) {
+    const { question, ask } = askFor(actions);
+    // Keep his friendly words ("Happy early birthday!"), never a claim that it's already done.
+    const claims =
+      /\b(i['’]?ll|i will|i['’]?ve|i have|done|added|removed|moved|cancel+ed|take care|taken care|on it)\b/i;
+    const lead = turn.reply && !claims.test(turn.reply) ? turn.reply : '';
+    const text2 = [lead, ...missed, question].filter(Boolean).join(' ');
+    chatLog.push({ from: 'shavit', text: text2, ask });
+    drawChat();
+    return speakReply(text2);
+  }
+  let reply = missed.join(' ') || turn.reply;
+  if (!reply)
     reply = turn.fallback
-      ? 'I didn’t catch that. Try “dentist Tuesday at 15:30” or “move gym to Thursday”.'
+      ? 'I didn’t catch that. Try “dentist Tuesday at 15:30” or “remove my runs next week”.'
       : 'I didn’t get that one. Say it another way?';
-  if (!reply && cards.length) reply = cards.length > 1 ? `Got ${cards.length} things:` : 'Got it:';
-  chatLog.push({ from: 'shavit', text: reply, cards });
+  chatLog.push({ from: 'shavit', text: reply });
   drawChat();
   speakReply(reply);
 }
 const nowHM = () => new Date().toTimeString().slice(0, 5);
 const VOICE_SAMPLE = 'Hey, it’s Shavit. Gym at seven. Don’t make me ask twice.';
-const qualityRank = { premium: 0, enhanced: 1, default: 2 };
 async function loadVoiceList() {
   const box = $('voice-list'),
     v = voiceApi();
@@ -3003,15 +3125,13 @@ async function loadVoiceList() {
   } catch {
     /* shown as empty below */
   }
-  voices.sort(
-    (a, b) => qualityRank[a.quality] - qualityRank[b.quality] || a.name.localeCompare(b.name),
-  );
+  voices = pickVoices(voices, state.shavitVoice);
   if (!$('voice-list')) return;
   box.innerHTML = voices.length
     ? voices
         .map(
           (x) =>
-            `<div class="list-row voice-row"><label class="grow"><input type="radio" name="shavit-voice" value="${esc(x.id)}" ${state.shavitVoice === x.id ? 'checked' : ''}> <strong>${esc(x.name)}</strong> <small>${esc(x.language)}${x.quality === 'default' ? '' : ' · ' + esc(x.quality)}</small></label><button type="button" class="icon voice-play" data-voice-play="${esc(x.id)}" aria-label="Hear ${esc(x.name)}">▶</button></div>`,
+            `<div class="list-row voice-row"><label class="grow"><input type="radio" name="shavit-voice" value="${esc(x.id)}" ${state.shavitVoice === x.id ? 'checked' : ''}> <strong>${esc(x.name)}</strong> <small>${esc(x.language)}${x.quality === 'default' ? '' : ' · ' + esc(x.quality)}</small></label><button type="button" class="icon voice-play" data-voice-play="${esc(x.id)}" aria-label="Hear ${esc(x.name)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div>`,
         )
         .join('')
     : '<p class="muted">No English voices found on this phone.</p>';
@@ -3035,7 +3155,9 @@ async function loadVoiceList() {
 }
 function drawVoiceToggle() {
   $('voice-mode')?.setAttribute('aria-pressed', String(!!state.chatVoice));
-  $('voice-mode')?.classList.toggle('on', !!state.chatVoice);
+  $('chat-type')?.setAttribute('aria-pressed', String(!state.chatVoice));
+  if ($('chat-sub'))
+    $('chat-sub').textContent = state.chatVoice ? 'Talk mode' : 'Your week, on call';
 }
 function bindChat() {
   if (!$('chat') || $('chat').dataset.bound) return;
@@ -3049,32 +3171,35 @@ function bindChat() {
   });
   const v = voiceApi();
   if (v) {
-    $('voice-mode').hidden = false;
+    $('chat-mode').hidden = false;
     $('chat-mic').hidden = false;
-    $('voice-mode').onclick = async () => {
-      state.chatVoice = !state.chatVoice;
+    const setVoice = async (on) => {
+      if (!!state.chatVoice === on) return;
+      state.chatVoice = on;
       drawVoiceToggle();
       await persist();
-      if (state.chatVoice) listen();
+      if (on) listen();
       else {
         if (listening) await v.listenStop().catch(() => {});
         setListening(false);
         v.stopSpeaking?.().catch(() => {});
       }
     };
-    $('chat-mic').onclick = async () => {
-      if (!listening) return listen();
+    $('voice-mode').onclick = () => setVoice(true);
+    $('chat-type').onclick = () => setVoice(false);
+    const stopAndSend = async () => {
       const r = await v.listenStop().catch(() => ({ text: '' }));
       setListening(false);
-      chatSend(r?.text ?? '');
+      chatSend(r?.text || $('chat-heard').textContent || '');
     };
+    $('chat-mic').onclick = () => (listening ? stopAndSend() : listen());
+    $('chat-stop').onclick = stopAndSend;
     v.addListener?.('speechPartial', (e) => {
-      if (listening) $('chat-input').value = e.text ?? '';
+      if (listening) $('chat-heard').textContent = e.text ?? '';
     });
     v.addListener?.('speechFinal', (e) => {
       if (!listening) return;
       setListening(false);
-      $('chat-input').value = '';
       chatSend(e.text ?? '');
     });
   }

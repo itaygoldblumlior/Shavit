@@ -91,3 +91,31 @@ test('chat: the summary includes the weekly workouts and what is in each plan', 
   assert.match(text, /Weekly workouts: Monday: Pull\./);
   assert.match(text, /Plan Pull: Lat pulldown, Seated row\./);
 });
+
+test('voice list: at most five, best first, no novelty voices, the chosen one kept', async () => {
+  const { pickVoices } = await import('../shavit-chat.js');
+  const v = (id, name, quality = 'default', language = 'en-US') => ({
+    id,
+    name,
+    quality,
+    language,
+  });
+  const all = [
+    v('1', 'Zarvox'),
+    v('2', 'Samantha'),
+    v('3', 'Ava (Premium)', 'premium'),
+    v('4', 'Ava'),
+    v('5', 'Daniel', 'default', 'en-GB'),
+    v('6', 'Karen', 'default', 'en-AU'),
+    v('7', 'Grandma'),
+    v('8', 'Zoe (Enhanced)', 'enhanced'),
+    v('9', 'Moira', 'default', 'en-IE'),
+    v('10', 'Rishi', 'default', 'en-IN'),
+  ];
+  assert.deepEqual(
+    pickVoices(all).map((x) => x.name),
+    ['Ava (Premium)', 'Zoe (Enhanced)', 'Daniel', 'Samantha', 'Karen'],
+  );
+  assert.equal(pickVoices(all, '10').at(-1).name, 'Rishi');
+  assert.deepEqual(pickVoices([]), []);
+});

@@ -29,18 +29,19 @@ function confetti(into, count = 36) {
 }
 
 // Logging a workout lit today's fire: a big glowing fire, a ring, confetti, the streak counting up.
-export function celebrateFire(streak) {
+export function celebrateFire(streak, countUp = true) {
   if (reduced()) return;
   const ms = 1900;
   busyUntil = Date.now() + ms;
   const el = layer('celebrate-fire', ms);
-  el.innerHTML = `<div class="celebrate-dim"></div><div class="celebrate-center"><span class="celebrate-ring"></span><span class="celebrate-flame">${flame}</span><b class="celebrate-streak">${Math.max(streak - 1, 0)}</b><small>day streak</small><div class="celebrate-confetti"></div></div>`;
+  el.innerHTML = `<div class="celebrate-dim"></div><div class="celebrate-center"><span class="celebrate-ring"></span><span class="celebrate-flame">${flame}</span><b class="celebrate-streak">${countUp ? Math.max(streak - 1, 0) : streak}</b><small>day streak</small><div class="celebrate-confetti"></div></div>`;
   confetti(el.querySelector('.celebrate-confetti'));
-  setTimeout(() => {
-    const n = el.querySelector('.celebrate-streak');
-    n.textContent = String(streak);
-    n.classList.add('bump');
-  }, 650);
+  if (countUp)
+    setTimeout(() => {
+      const n = el.querySelector('.celebrate-streak');
+      n.textContent = String(streak);
+      n.classList.add('bump');
+    }, 650);
 }
 
 // Every workout of the day is done: a confetti burst from the top. Waits for the fire if it is showing.

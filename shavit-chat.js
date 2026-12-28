@@ -104,3 +104,30 @@ export function cleanTurn(raw) {
     : [];
   return { reply, commands };
 }
+
+// Shavit's voice: a short list, at most five. Best quality first, no novelty voices (Bells,
+// Zarvox…) or the Eloquence ones (Grandma, Rocko…), US and UK English before the rest.
+const SILLY =
+  /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
+const QUALITY = { premium: 0, enhanced: 1, default: 2 };
+export function pickVoices(voices, chosenId = '', max = 5) {
+  const accent = (v) => (/^en[-_](US|GB)$/i.test(v.language) ? 0 : 1);
+  const good = (voices ?? [])
+    .filter((v) => v?.id && v.name && !SILLY.test(v.name))
+    .sort(
+      (a, b) =>
+        (QUALITY[a.quality] ?? 3) - (QUALITY[b.quality] ?? 3) ||
+        accent(a) - accent(b) ||
+        a.name.localeCompare(b.name),
+    );
+  // One of each name: "Ava (Premium)" and "Ava" are the same person.
+  const seen = new Set(),
+    list = good.filter((v) => {
+      const key = v.name.replace(/\s*\(.*\)$/, '').toLowerCase();
+      return seen.has(key) ? false : seen.add(key);
+    });
+  const picked = list.slice(0, max),
+    chosen = (voices ?? []).find((v) => v.id === chosenId);
+  if (chosen && !picked.some((v) => v.id === chosen.id)) picked[picked.length - 1] = chosen;
+  return picked;
+}
