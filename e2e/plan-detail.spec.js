@@ -117,3 +117,40 @@ test('adding an exercise you have in a plan fills its last sets', async ({ page 
   await page.locator('#new-ex-name').fill('Hammer curls');
   await expect(page.locator('#new-ex-sets')).toHaveValue('12x12'); // your own numbers stay
 });
+
+test('tapping an exercise edits its weights and reps, set by set', async ({ page }) => {
+  await page.getByRole('button', { name: 'Edit sets for Row' }).click();
+  await expect(page.locator('#editor-title')).toHaveText('Row');
+  const kg = page.locator('#set-rows [name=kg]'),
+    reps = page.locator('#set-rows [name=reps]');
+  await expect(kg).toHaveCount(2);
+  await expect(kg.nth(1)).toHaveValue('50');
+
+  await kg.nth(1).fill('55');
+  await reps.nth(1).fill('6');
+  await page.locator('#add-set').click();
+  await expect(kg).toHaveCount(3);
+  await expect(kg.nth(2)).toHaveValue('55'); // a new set copies the one above
+  await reps.nth(2).fill('5');
+  await page.getByRole('button', { name: 'Remove set 1' }).click();
+  await expect(kg).toHaveCount(2);
+  await expect(kg.first()).toHaveValue('55');
+
+  await page.locator('#editor-save').click();
+  await toast(page, 'Row saved.');
+  await expect(page.locator('.ex-item').nth(1)).toContainText('55×6 · 55×5');
+  await page.reload();
+  await goTo(page, 'plans');
+  await page.getByRole('button', { name: 'Open Upper plan' }).click();
+  await expect(page.locator('.ex-item').nth(1)).toContainText('55×6 · 55×5');
+});
+
+test('the set editor refuses bad reps and Cancel changes nothing', async ({ page }) => {
+  await page.getByRole('button', { name: 'Edit sets for Curl' }).click();
+  await page.locator('#set-rows [name=reps]').first().fill('');
+  await page.locator('#editor-save').click();
+  await expect(page.locator('#editor-error')).toContainText('reps');
+  await page.locator('#close-editor').click();
+  await expect(page.locator('.ex-item').nth(2)).toContainText('10×12');
+  await expect(page.locator('#use-last')).toHaveCount(0); // never done, so no "Use last time"
+});

@@ -200,6 +200,38 @@ export function lastSetsText(state, name) {
     .find((e) => e.name.trim().toLowerCase() === key);
   return planned ? text(planned.sets) : '';
 }
+// Plan set editor: the sets from the most recent finished session of an exercise, or null.
+export function lastSets(state, name) {
+  const last = previousExercise(state, name, '9999-12-31');
+  const sets = (last?.sets ?? [])
+    .filter((s) => s.done !== false && s.reps > 0)
+    .map((s) => ({ kg: s.kg || 0, reps: s.reps }));
+  return sets.length ? sets : null;
+}
+// Plan set editor: turn the kg and reps boxes into plan sets. Blank rows are skipped; a blank
+// kg is bodyweight (0). Each set keeps its old warm-up/working kind; new ones are working sets.
+export function planSetsFrom(kgs, reps, oldSets = []) {
+  const sets = [];
+  kgs.forEach((kgText, i) => {
+    const k = String(kgText ?? '')
+        .trim()
+        .replace(',', '.'),
+      r = String(reps[i] ?? '')
+        .trim()
+        .replace(',', '.');
+    if (!k && !r) return;
+    const kg = k ? Number(k) : 0,
+      n = Number(r);
+    if (!r || !validReps(n) || n === 0)
+      throw new Error(`Set ${sets.length + 1}: reps must be a whole or half number, like 8.`);
+    if (!Number.isFinite(kg) || kg < 0 || kg > 2000)
+      throw new Error(`Set ${sets.length + 1}: kg must be a number, like 42.5.`);
+    const kind = oldSets[sets.length]?.kind ?? (sets.length ? 'working' : 'warmup');
+    sets.push({ kind, kg, reps: n, done: false });
+  });
+  if (!sets.length) throw new Error('Add at least one set.');
+  return sets;
+}
 // Plan screen: the best set from the last time an exercise was done.
 export function lastResult(state, name, before = '9999-12-31') {
   const last = previousExercise(state, name, before);

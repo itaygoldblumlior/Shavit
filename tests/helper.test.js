@@ -1110,3 +1110,49 @@ test('add exercise: sets come from the most recent time it was logged', async ()
   assert.equal(lastSetsText(state, 'Nordic curl'), '');
   assert.equal(lastSetsText(state, ''), '');
 });
+
+test('plan set editor: boxes become sets, kinds kept, bad numbers refused', async () => {
+  const { planSetsFrom, lastSets, emptyState } = await import('../helper-model.js');
+  const old = [
+    { kind: 'warmup', kg: 2.5, reps: 12, done: false },
+    { kind: 'working', kg: 5, reps: 20, done: false },
+  ];
+  assert.deepEqual(planSetsFrom(['2.5', '7,5', '', '10'], ['12', '10', '', '8'], old), [
+    { kind: 'warmup', kg: 2.5, reps: 12, done: false },
+    { kind: 'working', kg: 7.5, reps: 10, done: false },
+    { kind: 'working', kg: 10, reps: 8, done: false },
+  ]);
+  assert.deepEqual(planSetsFrom(['', '20'], ['15', '8']), [
+    { kind: 'warmup', kg: 0, reps: 15, done: false },
+    { kind: 'working', kg: 20, reps: 8, done: false },
+  ]);
+  assert.throws(() => planSetsFrom(['20'], ['']), /reps/);
+  assert.throws(() => planSetsFrom(['20'], ['8.3']), /reps/);
+  assert.throws(() => planSetsFrom(['abc'], ['8']), /kg/);
+  assert.throws(() => planSetsFrom(['-5'], ['8']), /kg/);
+  assert.throws(() => planSetsFrom(['', ''], ['', '']), /at least one/);
+
+  const state = emptyState();
+  state.sessions = {
+    a: {
+      date: '2026-11-27',
+      completed: true,
+      plan: 'Arms',
+      exercises: [
+        {
+          name: 'Curl',
+          sets: [
+            { kg: 10, reps: 12 },
+            { kg: 12.5, reps: 8 },
+            { kg: 12.5, reps: 0 },
+          ],
+        },
+      ],
+    },
+  };
+  assert.deepEqual(lastSets(state, 'curl'), [
+    { kg: 10, reps: 12 },
+    { kg: 12.5, reps: 8 },
+  ]);
+  assert.equal(lastSets(state, 'Row'), null);
+});
