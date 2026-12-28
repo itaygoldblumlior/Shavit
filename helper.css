@@ -6383,32 +6383,6 @@ dialog.chat[open] {
   font-size: 13px;
   color: var(--muted);
 }
-.chat-mode {
-  display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-}
-.chat-mode button {
-  min-height: 32px;
-  width: auto;
-  margin: 0;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font:
-    500 13px Inter,
-    system-ui,
-    sans-serif;
-}
-.chat-mode button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
-  font-weight: 600;
-}
 .chat-close {
   width: 44px;
   height: 44px;
@@ -6717,23 +6691,4 @@ dialog.chat[open] {
   .chat-msg.typing span {
     animation: none;
   }
-}
-.voice-list {
-  display: grid;
-  gap: 6px;
-  margin: 10px 0;
-}
-.voice-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.voice-row label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.voice-row small {
-  color: var(--muted);
 }

@@ -132,7 +132,6 @@ import {
   fallbackTurn,
   cleanTurn,
   isQuestion,
-  pickVoices,
 } from './shavit-chat.js';
 import { parseRemove, applyRemove } from './chat-remove.js';
 import { Share } from '@capacitor/share';
@@ -1989,7 +1988,7 @@ function settingsView() {
     isIPhone() && brain
       ? `<div class="list-row space-row" id="brain-row"><span class="grow"><strong>Shavit’s brain</strong></span><span class="row-side">${brainLabel(brain)}</span></div>`
       : ''
-  }${voiceApi() ? spaceRow('voice', 'Shavit’s voice', state.shavitVoiceName || 'Standard') : ''}${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
+  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
     'backup',
     'Backup',
     state.lastBackup ? `Exported ${ago(state.lastBackup)}` : 'Never exported',
@@ -1998,8 +1997,6 @@ function settingsView() {
 function spaceDetailView(screen) {
   const back = '<button class="back" id="back-space">← Your space</button>';
   if (screen === 'calendar') return back + connectionsView();
-  if (screen === 'voice')
-    return `${back}<section class="card"><h2>Shavit’s voice</h2><p class="muted">Pick how he sounds when Voice mode is on. Tap play to hear one.</p><div id="voice-list" class="voice-list"><p class="muted">Loading voices…</p></div><p class="muted">Want a more natural one? On your iPhone go to Settings → Accessibility → Read &amp; Speak → Voices → English and download an “Enhanced” or “Premium” voice. It shows up here after.</p></section>`;
   if (screen === 'reminders')
     return `${back}<section class="card"><h2>Reminders</h2><button class="secondary" id="activity-reminders">${state.activityReminders === false ? 'Enable' : 'Turn off'} task & gym reminders</button><p class="muted">Tasks: 45 minutes before, or about 2 minutes after adding a last-minute task. Gym: 19:00 on lifting days if no training is completed.</p><button class="secondary" id="reminder">${state.reminder ? 'Turn off' : 'Enable'} 9:00 AM reminder</button><p class="muted">A daily nudge, scheduled on your phone. Open Shavit regularly to refresh reminders.</p><button class="secondary" id="fit-reminder">${state.fitReminder ? 'Turn off' : 'Enable'} 8:30 fit check reminder</button><p class="muted">A gentle morning nudge to snap what you’re wearing. Skip any day you like.</p></section>`;
   if (screen === 'backup')
@@ -2874,7 +2871,6 @@ async function listen() {
   const v = voiceApi();
   if (!v || listening) return;
   try {
-    await v.stopSpeaking?.();
     setListening(true);
     await v.listenStart();
   } catch (e) {
@@ -2885,16 +2881,6 @@ async function listen() {
         : 'Voice isn’t available on this phone right now.',
     );
   }
-}
-async function speakReply(text) {
-  const v = voiceApi();
-  if (!v || !state.chatVoice || !text) return;
-  try {
-    await v.speak({ text, voiceId: state.shavitVoice || undefined });
-  } catch {
-    return;
-  }
-  if (state.chatVoice && $('chat')?.open) listen();
 }
 // Shavit never changes anything on his own: he asks one Yes/No question with the list of changes.
 function chatAskView(m, i) {
@@ -2945,7 +2931,7 @@ async function answerAsk(i, yes) {
   if (!yes) {
     chatLog.push({ from: 'shavit', text: 'Okay, I left everything as it is.' });
     drawChat();
-    return speakReply('Okay, I left everything as it is.');
+    return;
   }
   const before = {
     tasks: structuredClone(state.tasks),
@@ -2962,7 +2948,6 @@ async function answerAsk(i, yes) {
   render();
   chatLog.push({ from: 'shavit', text: ask.done, undo: before });
   drawChat();
-  speakReply(ask.done);
 }
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // Turn what was said into actions: removals first (read straight from the sentence), then the
@@ -3047,10 +3032,8 @@ function openChat() {
     saveState(state).catch(() => {});
   }
   drawChat();
-  drawVoiceToggle();
   if (!dialog.open) dialog.showModal();
-  if (state.chatVoice && voiceApi()) listen();
-  else $('chat-input').focus();
+  $('chat-input').focus();
 }
 async function chatSend(text) {
   text = text.trim();
@@ -3068,7 +3051,6 @@ async function chatSend(text) {
     chatLog.push({ from: 'shavit', text: line.text, by: line.by });
     drawChat();
     await persist();
-    speakReply(line.by ? `${line.text} ${line.by}.` : line.text);
     return;
   }
   let turn;
@@ -3102,7 +3084,7 @@ async function chatSend(text) {
     const text2 = [lead, ...missed, question].filter(Boolean).join(' ');
     chatLog.push({ from: 'shavit', text: text2, ask });
     drawChat();
-    return speakReply(text2);
+    return;
   }
   let reply = missed.join(' ') || turn.reply;
   if (!reply)
@@ -3111,54 +3093,8 @@ async function chatSend(text) {
       : 'I didn’t get that one. Say it another way?';
   chatLog.push({ from: 'shavit', text: reply });
   drawChat();
-  speakReply(reply);
 }
 const nowHM = () => new Date().toTimeString().slice(0, 5);
-const VOICE_SAMPLE = 'Hey, it’s Shavit. Gym at seven. Don’t make me ask twice.';
-async function loadVoiceList() {
-  const box = $('voice-list'),
-    v = voiceApi();
-  if (!box || !v?.listVoices) return;
-  let voices = [];
-  try {
-    voices = (await v.listVoices()).voices ?? [];
-  } catch {
-    /* shown as empty below */
-  }
-  voices = pickVoices(voices, state.shavitVoice);
-  if (!$('voice-list')) return;
-  box.innerHTML = voices.length
-    ? voices
-        .map(
-          (x) =>
-            `<div class="list-row voice-row"><label class="grow"><input type="radio" name="shavit-voice" value="${esc(x.id)}" ${state.shavitVoice === x.id ? 'checked' : ''}> <strong>${esc(x.name)}</strong> <small>${esc(x.language)}${x.quality === 'default' ? '' : ' · ' + esc(x.quality)}</small></label><button type="button" class="icon voice-play" data-voice-play="${esc(x.id)}" aria-label="Hear ${esc(x.name)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div>`,
-        )
-        .join('')
-    : '<p class="muted">No English voices found on this phone.</p>';
-  box
-    .querySelectorAll('[data-voice-play]')
-    .forEach(
-      (b) =>
-        (b.onclick = () =>
-          v.speak({ text: VOICE_SAMPLE, voiceId: b.dataset.voicePlay }).catch(() => {})),
-    );
-  box.querySelectorAll('input[name="shavit-voice"]').forEach(
-    (r) =>
-      (r.onchange = async () => {
-        const chosen = voices.find((x) => x.id === r.value);
-        state.shavitVoice = chosen.id;
-        state.shavitVoiceName = chosen.name;
-        await persist();
-        toast(`Shavit now sounds like ${chosen.name}.`);
-      }),
-  );
-}
-function drawVoiceToggle() {
-  $('voice-mode')?.setAttribute('aria-pressed', String(!!state.chatVoice));
-  $('chat-type')?.setAttribute('aria-pressed', String(!state.chatVoice));
-  if ($('chat-sub'))
-    $('chat-sub').textContent = state.chatVoice ? 'Talk mode' : 'Your week, on call';
-}
 function bindChat() {
   if (!$('chat') || $('chat').dataset.bound) return;
   $('chat').dataset.bound = '1';
@@ -3167,26 +3103,10 @@ function bindChat() {
     const v = voiceApi();
     if (listening) v?.listenStop?.().catch(() => {});
     setListening(false);
-    v?.stopSpeaking?.().catch(() => {});
   });
   const v = voiceApi();
   if (v) {
-    $('chat-mode').hidden = false;
     $('chat-mic').hidden = false;
-    const setVoice = async (on) => {
-      if (!!state.chatVoice === on) return;
-      state.chatVoice = on;
-      drawVoiceToggle();
-      await persist();
-      if (on) listen();
-      else {
-        if (listening) await v.listenStop().catch(() => {});
-        setListening(false);
-        v.stopSpeaking?.().catch(() => {});
-      }
-    };
-    $('voice-mode').onclick = () => setVoice(true);
-    $('chat-type').onclick = () => setVoice(false);
     const stopAndSend = async () => {
       const r = await v.listenStop().catch(() => ({ text: '' }));
       setListening(false);
@@ -3212,7 +3132,6 @@ function bindChat() {
 }
 function bind() {
   bindChat();
-  loadVoiceList();
   if ($('face-says')) $('face-says').onclick = openChat;
   if ($('tell-form'))
     $('tell-form').onsubmit = (e) => {

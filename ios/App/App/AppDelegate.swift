@@ -71,9 +71,6 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "recognizeText", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "brainStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "listVoices", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stopSpeaking", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listenStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "listenStop", returnType: CAPPluginReturnPromise)
     ]
@@ -147,42 +144,14 @@ public class ShavitDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         do { try events.remove(event, span: .thisEvent, commit: true); call.resolve() } catch { call.reject(error.localizedDescription) }
     }
     private var healthEnabled: Bool { Bundle.main.object(forInfoDictionaryKey: "ShavitHealthKitEnabled") as? Bool == true }
-    // Voice mode: Shavit speaks with an iPhone voice tuned to be his, and listens with on-device
-    // speech recognition. Audio and words stay on the phone.
+    // Talking to Shavit: he listens with on-device speech recognition and always answers in text.
+    // Audio and words stay on the phone.
     private lazy var voice: ShavitVoice = {
         let v = ShavitVoice()
         v.onPartial = { [weak self] text in self?.notifyListeners("speechPartial", data: ["text": text]) }
         v.onFinal = { [weak self] text in self?.notifyListeners("speechFinal", data: ["text": text]) }
         return v
     }()
-
-    @objc func speak(_ call: CAPPluginCall) {
-        let text = call.getString("text") ?? ""
-        let voiceId = call.getString("voiceId")
-        DispatchQueue.main.async {
-            self.voice.speak(text, voiceId: voiceId) { call.resolve() }
-        }
-    }
-
-    // The English voices installed on this phone, so the person can pick Shavit's.
-    @objc func listVoices(_ call: CAPPluginCall) {
-        let voices = AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language.hasPrefix("en") }
-            .map { v -> [String: Any] in
-                var quality = "default"
-                if v.quality == .enhanced { quality = "enhanced" }
-                if #available(iOS 16.0, *), v.quality == .premium { quality = "premium" }
-                return ["id": v.identifier, "name": v.name, "language": v.language, "quality": quality]
-            }
-        call.resolve(["voices": voices])
-    }
-
-    @objc func stopSpeaking(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            self.voice.stopSpeaking()
-            call.resolve()
-        }
-    }
 
     @objc func listenStart(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
@@ -343,11 +312,9 @@ struct ShavitTurn {
 }
 #endif
 
-// Shavit's voice: the one the person picked, or else the best English iPhone voice installed. Listening uses on-device speech recognition only, and stops by itself
-// after a short silence.
-final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
-    private let synth = AVSpeechSynthesizer()
-    private var speakDone: (() -> Void)?
+// Listening to the person: on-device speech recognition only. It stops by itself after a short
+// silence. Shavit never speaks; he answers in text.
+final class ShavitVoice: NSObject {
     private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -356,55 +323,6 @@ final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
     private var silence: Timer?
     var onPartial: ((String) -> Void)?
     var onFinal: ((String) -> Void)?
-
-    override init() {
-        super.init()
-        synth.delegate = self
-    }
-
-    static func pickVoice() -> AVSpeechSynthesisVoice? {
-        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }
-        var qualities: [AVSpeechSynthesisVoiceQuality] = [.enhanced, .default]
-        if #available(iOS 16.0, *) { qualities.insert(.premium, at: 0) }
-        for quality in qualities {
-            for language in ["en-GB", "en-US", "en-AU"] {
-                if let v = voices.first(where: { $0.quality == quality && $0.language == language && $0.gender == .male }) {
-                    return v
-                }
-            }
-        }
-        return AVSpeechSynthesisVoice(language: "en-GB")
-    }
-
-    func speak(_ text: String, voiceId: String? = nil, done: @escaping () -> Void) {
-        stopSpeaking()
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker, .duckOthers])
-        try? session.setActive(true)
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = voiceId.flatMap { AVSpeechSynthesisVoice(identifier: $0) } ?? ShavitVoice.pickVoice()
-        speakDone = done
-        synth.speak(utterance)
-    }
-
-    func stopSpeaking() {
-        if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
-        finishSpeaking()
-    }
-
-    private func finishSpeaking() {
-        let done = speakDone
-        speakDone = nil
-        done?()
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        finishSpeaking()
-    }
-
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        finishSpeaking()
-    }
 
     func authorize(_ done: @escaping (Bool) -> Void) {
         SFSpeechRecognizer.requestAuthorization { status in
@@ -426,7 +344,7 @@ final class ShavitVoice: NSObject, AVSpeechSynthesizerDelegate {
             throw NSError(domain: "ShavitVoice", code: 1)
         }
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .duckOthers])
+        try session.setCategory(.record, mode: .measurement, options: [.duckOthers])
         try session.setActive(true, options: .notifyOthersOnDeactivation)
         let req = SFSpeechAudioBufferRecognitionRequest()
         req.shouldReportPartialResults = true
