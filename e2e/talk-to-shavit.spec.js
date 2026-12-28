@@ -134,82 +134,37 @@ test('the hint bubble is drawn above the planner bar after switching tabs', asyn
   expect(onTop).toBe(true);
 });
 
-test('voice mode: he speaks his replies and listens again; the mic sends what you said', async ({
+test('the mic: he listens on a big screen, sends what you said, and answers in text', async ({
   page,
 }) => {
   await page.addInitScript(() => {
     const on = {};
-    window.__spoken = [];
-    window.__heard = ['remind me to stretch today at 18:00', ''];
     window.__shavitTestVoice = {
       addListener: (name, fn) => (on[name] = fn),
-      speak: async ({ text }) => window.__spoken.push(text),
-      stopSpeaking: async () => {},
-      listenStart: async () => {
-        const text = window.__heard.shift() ?? '';
-        setTimeout(() => {
-          on.speechPartial?.({ text });
-          on.speechFinal?.({ text });
-        }, 50);
-      },
-      listenStop: async () => ({ text: '' }),
+      listenStart: async () =>
+        setTimeout(() => on.speechPartial?.({ text: 'remind me to stretch today at 18:00' }), 50),
+      listenStop: async () => ({ text: 'remind me to stretch today at 18:00' }),
     };
   });
   await freezeTime(page);
   await onboard(page);
   await face(page).click();
-  const toggle = page.locator('#voice-mode');
-  await expect(toggle).toBeVisible();
-  await expect(page.locator('#chat-mic')).toBeVisible();
-  await toggle.click(); // Voice mode on: he starts listening
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#chat-mic').click();
+  await expect(page.locator('#chat-listen')).toBeVisible();
+  await expect(page.locator('#chat-heard')).toHaveText('remind me to stretch today at 18:00');
+  await page.getByRole('button', { name: 'Stop and send' }).click();
+  await expect(page.locator('#chat-listen')).toBeHidden();
   await expect(page.locator('.chat-msg.me').last()).toHaveText(
     'remind me to stretch today at 18:00',
   );
-  await expect(page.locator('.chat-msg.shavit').last().locator('.chat-list')).toContainText(
-    'Stretch',
-  );
-  await expect.poll(() => page.evaluate(() => window.__spoken.at(-1))).toBe('Add this?');
-  await page.locator('#chat-type').click();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.chat-msg.shavit').last()).toContainText('Add this?');
 });
 
-test('no voice on the website: no Voice button and no mic', async ({ page }) => {
+test('no voice on the website: no mic', async ({ page }) => {
   await freezeTime(page);
   await onboard(page);
   await face(page).click();
-  await expect(page.locator('#chat-mode')).toBeHidden();
   await expect(page.locator('#chat-mic')).toBeHidden();
-});
-
-test('Shavit’s voice: pick one in Your space and he uses it', async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__spoken = [];
-    window.__shavitTestVoice = {
-      addListener: () => {},
-      speak: async ({ text, voiceId }) => window.__spoken.push([voiceId, text]),
-      stopSpeaking: async () => {},
-      listenStart: async () => {},
-      listenStop: async () => ({ text: '' }),
-      listVoices: async () => ({
-        voices: [
-          { id: 'v-basic', name: 'Daniel', language: 'en-GB', quality: 'default' },
-          { id: 'v-premium', name: 'Evan', language: 'en-US', quality: 'premium' },
-        ],
-      }),
-    };
-  });
-  await freezeTime(page);
-  await onboard(page);
-  await page.locator('nav [data-view="settings"]').click();
-  await page.locator('[data-space="voice"]').click();
-  await expect(page.locator('.voice-row').first()).toContainText('Evan'); // best quality first
-  await page.getByRole('button', { name: 'Hear Daniel' }).click();
-  await expect.poll(() => page.evaluate(() => window.__spoken.at(-1)?.[0])).toBe('v-basic');
-  await page.locator('input[value="v-premium"]').check();
-  await expect(toast(page)).toContainText('Shavit now sounds like Evan.');
-  await page.locator('#back-space').click();
-  await expect(page.locator('[data-space="voice"]')).toContainText('Evan');
 });
 
 test('with the model: a plan said as small talk still gets a Yes/No question', async ({ page }) => {

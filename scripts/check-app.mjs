@@ -22,7 +22,7 @@ assert(!plist.includes('NSPhotoLibraryUsageDescription'), 'Shavit must not read 
 assert(
   /NSMicrophoneUsageDescription<\/key>\s*<string>[^<]*stays on your phone/.test(plist) &&
     /NSSpeechRecognitionUsageDescription<\/key>\s*<string>[^<]*on your phone/.test(plist),
-  'Voice mode must say the audio stays on the phone',
+  'Talking to Shavit must say the audio stays on the phone',
 );
 assert(
   /NSCameraUsageDescription<\/key>\s*<string>[^<]*stays on your phone/.test(plist),
