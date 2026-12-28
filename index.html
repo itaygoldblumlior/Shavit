@@ -45,23 +45,50 @@
       </form>
     </dialog>
     <dialog id="chat" class="chat" aria-labelledby="chat-title">
-      <header class="dialog-head chat-head">
-        <h2 id="chat-title">Shavit</h2>
-        <button
-          type="button"
-          id="voice-mode"
-          class="secondary chat-voice"
-          aria-pressed="false"
-          hidden
-        >
-          Voice
+      <header class="chat-head">
+        <span class="chat-face" aria-hidden="true"
+          ><svg viewBox="0 0 100 100" aria-hidden="true">
+            <path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" />
+            <path class="chat-eye" d="m37 41 1 5" />
+            <path class="chat-eye" d="m62 40 1 5" />
+            <path d="M35 59q16 16 30-1" /></svg
+        ></span>
+        <div class="chat-titles">
+          <h2 id="chat-title">Shavit</h2>
+          <p id="chat-sub">Your week, on call</p>
+        </div>
+        <div id="chat-mode" class="chat-mode" role="group" aria-label="How you talk" hidden>
+          <button type="button" id="chat-type" aria-pressed="true">Type</button>
+          <button type="button" id="voice-mode" aria-pressed="false">Talk</button>
+        </div>
+        <button type="button" id="close-chat" class="chat-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
-        <button type="button" id="close-chat" class="icon" aria-label="Close">×</button>
       </header>
       <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+      <div id="chat-listen" class="chat-listen" hidden>
+        <span class="chat-listen-face" aria-hidden="true"
+          ><span class="chat-ring"></span
+          ><svg viewBox="0 0 100 100">
+            <path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" />
+            <path d="m37 41 1 5m24-6 1 5" />
+            <path d="M38 60q12 10 24-1" /></svg
+        ></span>
+        <span class="chat-bars" aria-hidden="true"
+          ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+        ></span>
+        <p class="chat-listen-label">Listening</p>
+        <p id="chat-heard" class="chat-heard" aria-live="polite"></p>
+        <button type="button" id="chat-stop" class="chat-stop" aria-label="Stop and send">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="7" width="10" height="10" rx="2.5" />
+          </svg>
+        </button>
+        <p class="chat-listen-hint">Tap to stop. Or just pause, he gets it.</p>
+      </div>
       <form id="chat-form" class="chat-form" autocomplete="off">
         <label class="sr-only" for="chat-input">Message Shavit</label>
-        <input id="chat-input" maxlength="300" placeholder="Talk to Shavit…" enterkeyhint="send" />
+        <input id="chat-input" maxlength="300" placeholder="Talk to Shavit" enterkeyhint="send" />
         <button
           type="button"
           id="chat-mic"
@@ -70,9 +97,14 @@
           aria-pressed="false"
           hidden
         >
-          🎙
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+          </svg>
         </button>
-        <button type="submit" aria-label="Send">→</button>
+        <button type="submit" class="chat-send" aria-label="Send">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+        </button>
       </form>
     </dialog>
     <input type="file" id="import-backup" accept="application/json,.json" hidden /><input
