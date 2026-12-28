@@ -6921,10 +6921,9 @@ form.tell button {
 .slot-event {
   border-radius: 14px;
 }
-.slot-workout .slot-open {
+.slot.slot-workout {
   background: var(--text);
   color: var(--bg);
-  border-color: var(--text);
 }
 .slot-workout .slot-open small,
 .slot-workout .slot-open span {
@@ -7067,4 +7066,14 @@ button.secondary {
   transform: none;
   color: inherit;
   border-radius: 0;
+}
+/* Content scrolling under the iPhone status bar stays readable: the bar keeps the page colour. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  z-index: 40;
+  pointer-events: none;
 }
