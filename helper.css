@@ -6378,3 +6378,22 @@ dialog.chat[open] {
 .chat-card .tell-card strong {
   font-size: 19px;
 }
+.voice-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voice-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.voice-row small {
+  color: var(--muted);
+}
