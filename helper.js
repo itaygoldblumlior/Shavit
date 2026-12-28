@@ -181,6 +181,11 @@ let shownLit = null,
   shownScreen = null;
 watchTicks();
 const face = `<svg class="face" aria-label="Shavit’s smiling face" role="img" viewBox="0 0 100 100"><path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" stroke="currentColor" stroke-width="4" fill="none"/><path d="m37 41 1 5m24-6 1 5M35 59q16 16 30-1" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
+// Workouts header: "2 of 3 done this week".
+function headWeekLine() {
+  const w = weekSummary(state, dateKey());
+  return w.total ? `${w.done} of ${w.total} done this week` : 'No workouts planned this week';
+}
 function fireBadge() {
   const { streak, lit } = fireState(state, dateKey());
   return `<button class="fire ${lit ? 'lit' : ''}" id="streak-fire" aria-label="${streak}-day streak${lit ? ', today is logged' : ', log today’s workout to light it'}. Open progress.">${flame}<span>${streak}</span></button>`;
@@ -656,7 +661,7 @@ function navIcon(id) {
     progress: 'M4 19V5 M4 19h16 M7 15l4-4 4 2 5-8',
     month:
       'M4 4h4v4H4z M10 4h4v4h-4z M16 4h4v4h-4z M4 10h4v4H4z M10 10h4v4h-4z M16 10h4v4h-4z M4 16h4v4H4z M10 16h4v4h-4z',
-    settings: 'M5 6h14 M5 12h14 M5 18h14 M9 4v4 M15 10v4 M10 16v4',
+    settings: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M5 20c1-4 4-6 7-6s6 2 7 6',
   };
   return `<svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[id]}"/></svg>`;
 }
@@ -705,20 +710,20 @@ function render() {
     stats = streakStats(state),
     start = shiftDate(day, -localDate(day).getDay());
   $('app').innerHTML =
-    `<main class="${sessionMode ? 'logging-mode' : ''}"><header class="top ${view === 'today' || view === 'plans' || view === 'month' ? 'compact' : ''}"><div>${
+    `<main class="${sessionMode ? 'logging-mode' : ''}"><header class="top ${view === 'today' || view === 'plans' || view === 'month' ? 'compact' : ''}"><button id="face-says" class="face-says" type="button" aria-label="Talk to Shavit">${face}</button><div class="titles">${
       view === 'today'
-        ? `<h1>${today ? 'Today' : weekdays[localDate(day).getDay()]} <span class="h1-date">· ${localDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span></h1>`
+        ? `<h1>${today ? 'Today' : weekdays[localDate(day).getDay()]}</h1><p class="h-sub">${localDate(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>`
         : view === 'plans'
-          ? '<h1>Workouts</h1>'
+          ? `<h1>Workouts</h1><p class="h-sub">${headWeekLine()}</p>`
           : view === 'month'
-            ? `<h1>${monthName(monthAnchor)} <span class="h1-date">· ${monthAnchor.slice(0, 4)}</span></h1>`
-            : `<h1>Your space</h1><span class="subtle">Small steps. Kept promises.</span>`
-    }</div><div class="head-right">${fireBadge()}<button id="face-says" class="face-says" type="button" aria-label="Talk to Shavit">${face}</button>${view === 'today' && !state.says?.tapped ? '<div id="says-bubble" class="says-bubble says-hint" role="status">psst. tap me.</div>' : ''}</div></header>${
+            ? `<h1>${monthName(monthAnchor)}</h1><p class="h-sub">${monthAnchor.slice(0, 4)}</p>`
+            : `<h1>You</h1><p class="h-sub">Your space, kept on this phone</p>`
+    }</div><div class="head-right">${fireBadge()}${view === 'today' && !state.says?.tapped ? '<div id="says-bubble" class="says-bubble says-hint" role="status">psst. tap me.</div>' : ''}</div></header>${
       view === 'today'
         ? `<div class="datebar planner-bar"><div class="pill"><button id="prev-week" aria-label="Previous week">‹</button><button id="choose-date" aria-label="Choose a date">${localDate(day).toLocaleDateString('en-GB', { month: 'long' })}</button><button id="next-week" aria-label="Next week">›</button></div><div class="pill"><button id="today" ${today ? '' : 'class="away" aria-label="Back to today"'}>Today</button>${sessionMode ? '' : '<button id="add-task" aria-label="Add a task or event">＋</button>'}</div></div><div class="week">${weekdays
             .map((name, i) => {
               const key = shiftDate(start, i);
-              return `<button class="day ${key === day ? 'selected' : ''} ${key === dateKey() ? 'today' : ''} ${dayComplete(state, key) ? 'done' : ''}" data-day="${key}" aria-label="${name} ${fmt(key)}, ${esc(plan(key))}"><small>${name.slice(0, 3)}</small><strong>${dayComplete(state, key) ? '✓' : localDate(key).getDate()}</strong><span class="dot">${plan(key) === 'Rest' ? 'Rest' : activitiesOn(state, key).length > 1 ? activitiesOn(state, key).length + ' plans' : 'Train'}</span></button>`;
+              return `<button class="day ${key === day ? 'selected' : ''} ${key === dateKey() ? 'today' : ''} ${dayComplete(state, key) ? 'done' : ''}" data-day="${key}" aria-label="${name} ${fmt(key)}, ${esc(plan(key))}"><small>${name.slice(0, 3)}</small><strong>${localDate(key).getDate()}</strong><span class="dot ${dayComplete(state, key) ? 'is-done' : plan(key) === 'Rest' ? 'is-rest' : 'is-train'}" aria-hidden="true"></span></button>`;
             })
             .join('')}</div>${sessionMode ? workoutView() : todayView(stats)}`
         : view === 'plans'
@@ -727,14 +732,14 @@ function render() {
             ? monthView()
             : settingsView()
     }</main><nav class="nav" aria-label="Main navigation">${[
-      ['today', '◷', 'Today'],
+      ['today', '◷', 'Day'],
       ['plans', '▤', 'Workouts'],
       ['month', '▦', 'Month'],
-      ['settings', '☷', 'More'],
+      ['settings', '☷', 'You'],
     ]
       .map(
         ([id, icon, name]) =>
-          `<button data-view="${id}" class="${view === id ? 'active' : ''}" aria-label="${name}" ${view === id ? 'aria-current="page"' : ''}><span aria-hidden="true">${navIcon(id)}</span></button>`,
+          `<button data-view="${id}" class="${view === id ? 'active' : ''}" ${view === id ? 'aria-current="page"' : ''}><span aria-hidden="true">${navIcon(id)}</span><small>${name}</small></button>`,
       )
       .join('')}</nav>`;
   bind();
@@ -2219,7 +2224,7 @@ function bindPlanDetail() {
       last = lastSets(state, exercise.name);
     openEditor(
       exercise.name,
-      `<p class="muted">One row per set. The first set is your warm-up. Leave kg empty for bodyweight.</p><div class="set-rows" id="set-rows"></div><div class="quick-add"><button type="button" class="secondary" id="add-set">＋ Set</button>${last ? '<button type="button" class="secondary" id="use-last">Use last time</button>' : ''}</div>${last ? `<p class="muted" id="last-sets">Last time: ${setsLabel(last)}</p>` : ''}`,
+      `<p class="muted">One row per set. The first set is your warm-up. Leave kg empty for bodyweight.</p><div class="plan-set-rows" id="set-rows"></div><div class="quick-add"><button type="button" class="secondary" id="add-set">＋ Set</button>${last ? '<button type="button" class="secondary" id="use-last">Use last time</button>' : ''}</div>${last ? `<p class="muted" id="last-sets">Last time: ${setsLabel(last)}</p>` : ''}`,
       (form) => {
         exercise.sets = planSetsFrom(form.getAll('kg'), form.getAll('reps'), exercise.sets);
         toast(`${exercise.name} saved.`);
@@ -2231,13 +2236,13 @@ function bindPlanDetail() {
       rows.innerHTML = sets
         .map(
           (set, n) =>
-            `<div class="set-row"><span class="set-n" aria-hidden="true">${n + 1}</span><label>kg<input name="kg" inputmode="decimal" autocomplete="off" value="${set.kg || ''}" placeholder="0" aria-label="Set ${n + 1} kg"></label><label>reps<input name="reps" inputmode="decimal" autocomplete="off" value="${set.reps ?? ''}" aria-label="Set ${n + 1} reps"></label><button type="button" class="icon" data-del-set="${n}" aria-label="Remove set ${n + 1}">✕</button></div>`,
+            `<div class="plan-set-row"><span class="set-n" aria-hidden="true">${n + 1}</span><label>kg<input name="kg" inputmode="decimal" autocomplete="off" value="${set.kg || ''}" placeholder="0" aria-label="Set ${n + 1} kg"></label><label>reps<input name="reps" inputmode="decimal" autocomplete="off" value="${set.reps ?? ''}" aria-label="Set ${n + 1} reps"></label><button type="button" class="icon" data-del-set="${n}" aria-label="Remove set ${n + 1}">✕</button></div>`,
         )
         .join('');
     };
     // The boxes as they are now, so adding or removing a set keeps what you typed.
     const current = () =>
-      [...rows.querySelectorAll('.set-row')].map((r) => ({
+      [...rows.querySelectorAll('.plan-set-row')].map((r) => ({
         kg: r.querySelector('[name=kg]').value,
         reps: r.querySelector('[name=reps]').value,
       }));
@@ -2245,7 +2250,7 @@ function bindPlanDetail() {
     $('add-set').onclick = () => {
       const sets = current();
       draw([...sets, { ...(sets.at(-1) ?? { kg: '', reps: '' }) }]);
-      rows.querySelector('.set-row:last-child [name=kg]').focus();
+      rows.querySelector('.plan-set-row:last-child [name=kg]').focus();
     };
     rows.onclick = (e) => {
       const del = e.target.closest('[data-del-set]');
