@@ -55,6 +55,8 @@ import {
   planDays,
   lastResult,
   lastSetsText,
+  lastSets,
+  planSetsFrom,
   moveExercise,
   startPlanToday,
   fireState,
@@ -1742,10 +1744,10 @@ function planDetailView(t) {
     sets = t.exercises.reduce((n, e) => n + e.sets.length, 0);
   return `<button class="back" id="back-plans">← All plans</button><section class="plan-hero"><p class="eyebrow">${days.length ? days.map(shortDay).join(' · ') : 'Not scheduled'}</p><h2>${esc(t.name)}</h2><p class="muted">${t.exercises.length} ${t.exercises.length === 1 ? 'exercise' : 'exercises'} · ${sets} sets · ${lastDoneLabel(lastDone(state, t.name))}</p><button class="primary" id="start-plan" ${t.exercises.length ? '' : 'disabled'}>Start now</button></section><p class="list-label">EXERCISES · ${t.exercises.length}</p>${
     t.exercises.length
-      ? `<p class="hint">Drag ≡ to reorder · swipe left to remove</p><ol class="list ex-list" id="ex-list">${t.exercises
+      ? `<p class="hint">Tap an exercise to change its weights · drag ≡ to reorder · swipe left to remove</p><ol class="list ex-list" id="ex-list">${t.exercises
           .map((e, i) => {
             const last = lastResult(state, e.name);
-            return `<li class="ex-item" data-ex-index="${i}"><button class="ex-remove" data-remove-ex="${i}" aria-label="Remove ${esc(e.name)}">Remove</button><div class="ex-row"><button class="drag" data-drag="${i}" aria-label="Reorder ${esc(e.name)}. Use the arrow keys.">≡</button><span class="grow"><strong>${esc(e.name)}</strong><small>${setsLabel(e.sets)}</small></span><span class="row-side"><small>${last ? 'last' : ''}</small><b>${last ? `${last.kg ? last.kg + ' kg × ' : ''}${last.reps}` : 'new'}</b></span><button class="icon howto-btn" data-howto="${esc(e.name)}" aria-label="How to do ${esc(e.name)}">?</button></div></li>`;
+            return `<li class="ex-item" data-ex-index="${i}"><button class="ex-remove" data-remove-ex="${i}" aria-label="Remove ${esc(e.name)}">Remove</button><div class="ex-row"><button class="drag" data-drag="${i}" aria-label="Reorder ${esc(e.name)}. Use the arrow keys.">≡</button><button type="button" class="grow ex-open" data-edit-ex="${i}" aria-label="Edit sets for ${esc(e.name)}"><strong>${esc(e.name)}</strong><small>${setsLabel(e.sets)}</small></button><span class="row-side"><small>${last ? 'last' : ''}</small><b>${last ? `${last.kg ? last.kg + ' kg × ' : ''}${last.reps}` : 'new'}</b></span><button class="icon howto-btn" data-howto="${esc(e.name)}" aria-label="How to do ${esc(e.name)}">?</button></div></li>`;
           })
           .join('')}</ol>`
       : '<p class="muted">No exercises yet. Add your first one.</p>'
@@ -2193,6 +2195,62 @@ function bindPlanDetail() {
     $('new-ex-name').addEventListener('change', fillLast);
     attachPicker($('new-ex-name'), { saved: () => progressExerciseNames(state), onPick: fillLast });
   };
+  document.querySelectorAll('[data-edit-ex]').forEach((b) => {
+    b.onclick = () => {
+      const item = b.closest('.ex-item');
+      // A tap that ends a swipe, or closes an open Remove, doesn't open the editor.
+      if (item.dataset.swiped) return delete item.dataset.swiped;
+      if (item.classList.contains('open')) {
+        item.classList.remove('open');
+        item.querySelector('.ex-row').style.transform = '';
+        return;
+      }
+      setsEditor(Number(b.dataset.editEx));
+    };
+  });
+  // Change the weights and reps of one exercise in the plan, set by set.
+  const setsEditor = (i) => {
+    const exercise = plan().exercises[i],
+      last = lastSets(state, exercise.name);
+    openEditor(
+      exercise.name,
+      `<p class="muted">One row per set. The first set is your warm-up. Leave kg empty for bodyweight.</p><div class="set-rows" id="set-rows"></div><div class="quick-add"><button type="button" class="secondary" id="add-set">＋ Set</button>${last ? '<button type="button" class="secondary" id="use-last">Use last time</button>' : ''}</div>${last ? `<p class="muted" id="last-sets">Last time: ${setsLabel(last)}</p>` : ''}`,
+      (form) => {
+        exercise.sets = planSetsFrom(form.getAll('kg'), form.getAll('reps'), exercise.sets);
+        toast(`${exercise.name} saved.`);
+      },
+      'Save',
+    );
+    const rows = $('set-rows');
+    const draw = (sets) => {
+      rows.innerHTML = sets
+        .map(
+          (set, n) =>
+            `<div class="set-row"><span class="set-n" aria-hidden="true">${n + 1}</span><label>kg<input name="kg" inputmode="decimal" autocomplete="off" value="${set.kg || ''}" placeholder="0" aria-label="Set ${n + 1} kg"></label><label>reps<input name="reps" inputmode="decimal" autocomplete="off" value="${set.reps ?? ''}" aria-label="Set ${n + 1} reps"></label><button type="button" class="icon" data-del-set="${n}" aria-label="Remove set ${n + 1}">✕</button></div>`,
+        )
+        .join('');
+    };
+    // The boxes as they are now, so adding or removing a set keeps what you typed.
+    const current = () =>
+      [...rows.querySelectorAll('.set-row')].map((r) => ({
+        kg: r.querySelector('[name=kg]').value,
+        reps: r.querySelector('[name=reps]').value,
+      }));
+    draw(exercise.sets.length ? exercise.sets : [{ kg: '', reps: '' }]);
+    $('add-set').onclick = () => {
+      const sets = current();
+      draw([...sets, { ...(sets.at(-1) ?? { kg: '', reps: '' }) }]);
+      rows.querySelector('.set-row:last-child [name=kg]').focus();
+    };
+    rows.onclick = (e) => {
+      const del = e.target.closest('[data-del-set]');
+      if (!del) return;
+      const sets = current();
+      sets.splice(Number(del.dataset.delSet), 1);
+      draw(sets.length ? sets : [{ kg: '', reps: '' }]);
+    };
+    if (last) $('use-last').onclick = () => draw(last);
+  };
   const remove = async (i) => {
     const [removed] = plan().exercises.splice(i, 1);
     await save();
@@ -2294,6 +2352,8 @@ function bindPlanDetail() {
       startX = null;
       row.classList.remove('swiping');
       if (!swiping) return;
+      item.dataset.swiped = '1';
+      setTimeout(() => delete item.dataset.swiped, 400);
       const width = row.getBoundingClientRect().width;
       if (dx < -width * 0.55) {
         row.style.transform = `translateX(${-width}px)`;
