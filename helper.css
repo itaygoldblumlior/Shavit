@@ -3656,35 +3656,35 @@ html.app .slot:active {
   text-align: left;
   cursor: pointer;
 }
-.set-rows {
+.plan-set-rows {
   display: grid;
   gap: 8px;
   margin: 8px 0 12px;
 }
-.set-row {
+.plan-set-row {
   display: grid;
   grid-template-columns: 24px 1fr 1fr 44px;
   gap: 8px;
   align-items: end;
 }
-.set-row .set-n {
+.plan-set-row .set-n {
   color: var(--muted);
   font-size: 15px;
   padding-bottom: 14px;
   text-align: center;
 }
-.set-row label {
+.plan-set-row label {
   display: grid;
   gap: 4px;
   margin: 0;
   font-size: 13px;
   color: var(--muted);
 }
-.set-row input {
+.plan-set-row input {
   width: 100%;
   min-width: 0;
 }
-.set-row .icon {
+.plan-set-row .icon {
   min-height: 44px;
 }
 .ex-row strong {
@@ -6691,4 +6691,389 @@ dialog.chat[open] {
   .chat-msg.typing span {
     animation: none;
   }
+}
+
+/* ===== Redesign (28 Dec 2026): the whole app in the chat's look ===== */
+main > header.top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 4px 0 0;
+}
+main > header.top .titles {
+  flex: 1;
+  min-width: 0;
+}
+main > header.top h1 {
+  margin: 0;
+  font-family: Gelasio, Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+main > header.top .h-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+main > header.top .face-says {
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--text);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+}
+main > header.top .face-says .face {
+  width: 38px;
+  height: 38px;
+  color: var(--bg);
+}
+main > header.top .face-says .face path {
+  stroke-width: 5;
+}
+main > header.top .head-right {
+  position: static;
+  margin-left: auto;
+}
+main > header.top .fire {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--c-2a1f2a);
+  color: var(--now);
+  font-weight: 600;
+  font-size: 16px;
+}
+main > header.top .says-hint {
+  top: calc(100% + 4px);
+  left: 0;
+  right: auto;
+  transform: none;
+  width: auto;
+  border-radius: 4px 16px 16px 16px;
+}
+.nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.nav button {
+  height: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.nav button > span {
+  display: grid;
+  place-items: center;
+}
+.nav button small {
+  font-size: 11px;
+  font-weight: 500;
+}
+.nav .active,
+.nav button.active {
+  background: var(--c-1e3050);
+  color: var(--text);
+  border: 0;
+  box-shadow: none;
+}
+.nav .active::before,
+.nav .active::after {
+  display: none;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 0 12px;
+  padding: 0;
+  border: 0;
+}
+.week .day {
+  height: 64px;
+  min-height: 64px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.week .day small {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: inherit;
+  opacity: 0.8;
+}
+.week .day strong {
+  width: auto;
+  height: auto;
+  line-height: 1.1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: Gelasio, Georgia, serif;
+  font-size: 19px;
+  font-weight: 600;
+}
+.week .day .dot {
+  width: 5px;
+  height: 5px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 3px;
+  font-size: 0;
+  background: transparent;
+}
+.week .day .dot.is-train {
+  background: var(--blue);
+}
+.week .day .dot.is-done {
+  width: 10px;
+  height: 6px;
+  border-radius: 0;
+  border-left: 2px solid var(--blue);
+  border-bottom: 2px solid var(--blue);
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+.week .day.selected {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.week .day.selected .dot.is-train {
+  background: var(--bg);
+}
+.week .day.selected .dot.is-done {
+  border-color: var(--bg);
+}
+.week .day.today:not(.selected) {
+  border-color: var(--blue);
+}
+.datebar .pill,
+.month-bar .pill {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+form.tell {
+  gap: 10px;
+}
+form.tell input,
+#tell-input {
+  min-height: 50px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--text);
+}
+form.tell button {
+  width: 50px;
+  height: 50px;
+  min-height: 50px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--blue);
+  color: var(--bg);
+}
+.fit-card {
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  background: transparent;
+}
+.slot-open,
+.slot-task,
+.slot-event {
+  border-radius: 14px;
+}
+.slot.slot-workout {
+  background: var(--text);
+  color: var(--bg);
+}
+.slot-workout .slot-open small,
+.slot-workout .slot-open span {
+  color: inherit;
+}
+.list,
+.space-list,
+.plan-cards,
+.ex-list {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.list .list-row + .list-row,
+.ex-list .ex-item + .ex-item {
+  border-top: 1px solid var(--line);
+}
+.plan-cards .list-row .grow > strong,
+.plan-cards .list-row .grow strong {
+  font-family: Gelasio, Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+}
+.week-card {
+  border: 0;
+  border-radius: 20px;
+  background: var(--text);
+  color: var(--bg);
+}
+.week-card .week-card-head {
+  color: var(--bg);
+  opacity: 0.7;
+}
+.week-card .week-card-next {
+  color: var(--bg);
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 600;
+}
+.segmented.workout-tabs {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.segmented.workout-tabs button {
+  border: 0;
+  border-radius: 12px;
+}
+.segmented.workout-tabs button[aria-selected='true'],
+.segmented.workout-tabs button.active {
+  background: var(--text);
+  color: var(--bg);
+}
+.dashed {
+  border-radius: 16px;
+}
+.primary,
+button.primary {
+  border-radius: 16px;
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.secondary,
+button.secondary {
+  border-radius: 14px;
+}
+.plan-hero h2 {
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 600;
+}
+.card.exercise {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+.card.exercise h3 {
+  font-family: Gelasio, Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+.set-row input,
+.set-row select {
+  border-radius: 12px;
+}
+.month-grid {
+  gap: 5px;
+  margin-top: 8px;
+}
+.month-week {
+  border-bottom: 0;
+}
+.month-cell {
+  min-height: 64px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.month-cell.blank {
+  border-color: transparent;
+  background: transparent;
+}
+.month-num {
+  font-family: Gelasio, Georgia, serif;
+}
+.month-cell.today {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.month-cell.today .month-num {
+  background: transparent;
+  color: var(--bg);
+}
+.space-row .grow,
+.space-list .list-row {
+  font-size: 16px;
+}
+
+.week .day.today strong,
+.week .day.selected strong {
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+}
+.segmented.workout-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.segmented.workout-tabs button {
+  min-height: 38px;
+  margin: 0;
+}
+.week .day strong,
+.week .day.selected strong,
+.week .day.today strong,
+.week .day.done strong {
+  transform: none;
+  color: inherit;
+  border-radius: 0;
+}
+/* Content scrolling under the iPhone status bar stays readable: the bar keeps the page colour. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  z-index: 40;
+  pointer-events: none;
 }

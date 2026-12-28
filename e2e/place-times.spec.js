@@ -38,11 +38,11 @@ test('a workout without a time can be moved to another day from the "give it a t
   await page.locator('#editor-save').click();
   await expect(page.locator('#editor')).toBeHidden();
   // It's on Monday now (still waiting for a time), and Sunday is free.
-  await expect(page.locator('main')).toContainText('Mon 30 Nov');
+  await expect(page.locator('main')).toContainText('Monday 30 November');
   await page.locator('#place-times').click();
   await expect(page.locator('#editor')).toContainText('Upper');
   await page.locator('#close-editor').click();
-  await expect(page.locator('[data-day="2026-11-29"]')).toContainText('Rest');
+  await expect(page.locator('[data-day="2026-11-29"]')).toHaveAttribute('aria-label', /Rest/);
 });
 
 test('the time and minutes fields are the same height and side by side', async ({ page }) => {
