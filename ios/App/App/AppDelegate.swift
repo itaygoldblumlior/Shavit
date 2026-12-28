@@ -287,9 +287,12 @@ enum ShavitBrain {
     gym every monday at 19:00
     remind me to stretch in 10 minutes
     move dentist to wednesday at 10:00
+    move legs tomorrow to 14:00
     remove runs for the next 2 weeks
     cancel dentist tomorrow
     birthday next tuesday at 8
+    To change the time of something already in the schedule (a workout too), write a move, never \
+    an add: "make sure my workout tomorrow is at 2" means move it.
     Write a command whenever the person mentions something they will do or go to with a day or \
     a time, even without asking ("I have a birthday Tuesday at 8" means add it). Keep their time \
     words ("at 8", "at 11:30"). For a question or plain chat, commands must be empty. Never \

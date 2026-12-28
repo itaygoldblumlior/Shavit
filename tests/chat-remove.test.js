@@ -95,3 +95,17 @@ test('no days named: just the next one; finished workouts and other sentences ar
     ['2027-01-01'],
   );
 });
+
+test('a new time for something already there is a move, not a new task', async () => {
+  const { findRetime } = await import('../chat-remove.js');
+  const s = setup();
+  s.schedule[2].push({ id: 'legs', name: 'Legs', type: 'lift', time: '15:30', duration: 60 });
+  s.schedule[2] = s.schedule[2].filter((a) => a.id !== 'r2'); // just Legs on Tuesday
+  const r = findRetime(s, 'Can you please make sure my workout tomorrow is at 2 PM', T);
+  assert.equal(r.item.name, 'Legs');
+  assert.deepEqual(r.dest, { date: '2026-12-29', time: '14:00' });
+  assert.equal(findRetime(s, 'legs tuesday at 14:00', T).item.id, 'legs');
+  assert.equal(findRetime(s, 'dentist tomorrow at 11:00', T).item.name, 'Dentist');
+  assert.equal(findRetime(s, 'haircut tomorrow at 17:00', T), null); // new: an add
+  assert.equal(findRetime(s, 'legs tuesday at 15:30', T), null); // already then
+});

@@ -181,3 +181,23 @@ test('with the model: a plan said as small talk still gets a Yes/No question', a
   await expect(last.locator('.chat-list')).toContainText('Birthday');
   await expect(last.locator('.chat-list')).toContainText('Tue 8 Dec · 20:00');
 });
+
+test('a new time for my workout moves it instead of adding a second one', async ({ page }) => {
+  await page.addInitScript(() => {
+    // The model gets this wrong and says "add"; Shavit moves the real workout anyway.
+    window.__shavitTestBrain = async () => ({ reply: 'Sure.', commands: ['upper today at 14:00'] });
+  });
+  await freezeTime(page); // Sunday 29 Nov 2026, Upper on Sundays
+  await onboard(page);
+  await face(page).click();
+  await say(page, 'Can you please make sure my workout today is at 2 PM');
+  const ask = page.locator('.chat-msg.shavit').last();
+  await expect(ask).toContainText('Move it?');
+  await expect(ask.locator('.chat-list')).toContainText('Upper');
+  await expect(ask.locator('.chat-list')).toContainText('Sun 29 Nov · 14:00');
+  await ask.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.locator('.chat-msg.shavit').last()).toContainText('Done. Upper moved.');
+  await page.locator('#close-chat').click();
+  await expect(page.locator('.slot-workout')).toHaveCount(1);
+  await expect(page.locator('.slot-workout')).toContainText('14:00');
+});
