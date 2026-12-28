@@ -21,9 +21,26 @@ async function addFit(
   await expect(page.locator('#toast')).toContainText('Fit saved');
 }
 
+// Today's fit starts off; turn it on in You.
+async function fitOn(page) {
+  await goTo(page, 'settings');
+  await page.locator('#fit-toggle').click();
+  await expect(page.locator('#fit-toggle')).toHaveAttribute('aria-checked', 'true');
+  await goTo(page, 'today');
+}
+
 test.beforeEach(async ({ page }) => {
   await freezeTime(page); // Sunday 29 Nov 2026
   await onboard(page);
+  await fitOn(page);
+});
+
+test('Today’s fit starts off and can be turned off again', async ({ page }) => {
+  await expect(page.locator('.fit-card')).toBeVisible();
+  await goTo(page, 'settings');
+  await page.locator('#fit-toggle').click();
+  await goTo(page, 'today');
+  await expect(page.locator('.fit-card')).toHaveCount(0);
 });
 
 test('add today’s fit; it stays after a reload', async ({ page }) => {
@@ -79,6 +96,7 @@ test('a backup carries the fit photos to a new browser', async ({ page, browser 
   const page2 = await fresh.newPage();
   await freezeTime(page2);
   await onboard(page2, { liftName: 'Lower' });
+  await fitOn(page2);
   await expect(page2.locator('.fit-card .fit-thumb')).toHaveCount(0);
   await goTo(page2, 'settings');
   await page2.locator('#import-backup').setInputFiles(path);

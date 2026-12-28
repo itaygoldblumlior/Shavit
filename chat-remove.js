@@ -1,6 +1,7 @@
 // "Talk to Shavit": take things off your days. "remove all my runs for the next two weeks",
 // "cancel dentist tomorrow", "skip gym this week". Nothing changes until you say Yes.
 import { nameScore } from './tell-move.js';
+import { parseTell } from './tell-shavit.js';
 import {
   activitiesOn,
   tasksOn,
@@ -164,4 +165,67 @@ export function applyRemove(state, items) {
     if (t.date) state.tasks = state.tasks.filter((x) => x.id !== it.id);
     else t.excludedDates = [...new Set([...(t.excludedDates ?? []), it.date])];
   }
+}
+
+const WORKOUT_WORDS = /\b(workout|gym|training|session|lift|lifting|run|running)\b/i;
+const words = (t) =>
+  String(t || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+/**
+ * "make sure my workout tomorrow is at 2 PM", "put legs at 14:00", "legs tuesday at 14:00" when
+ * Legs is already there: a new time for something you already have, not a new thing.
+ * Returns { item, dest } for applyMove, or null.
+ */
+export function findRetime(state, text, today, day = today, { loose = true } = {}) {
+  const p = parseTell(text, today, day);
+  if (!p.time) return null;
+  const said = new Set(words(text));
+  // "my workout" only counts as the workout that day when it's clearly about yours.
+  const general =
+    loose &&
+    WORKOUT_WORDS.test(text) &&
+    /\b(my|make sure|change|switch|reschedule|push|move)\b/i.test(text);
+  const fits = (name, isWorkout) => {
+    const w = words(name);
+    return (w.length && w.every((x) => said.has(x))) || (isWorkout && general);
+  };
+  const dates = p.dated ? [p.date] : Array.from({ length: 7 }, (_, i) => shiftDate(day, i));
+  for (const d of dates) {
+    if (d < today) continue;
+    const found = [];
+    for (const a of activitiesOn(state, d)) {
+      if (state.sessions?.[sessionKey(d, a.id)]?.completed) continue;
+      if (fits(a.name, true))
+        found.push({
+          kind: 'workout',
+          id: a.id,
+          name: a.name,
+          date: d,
+          time: activityTime(state, a)?.time ?? '',
+          repeats: (state.schedule?.[localDate(d).getDay()] ?? []).some((x) => x.id === a.id),
+        });
+    }
+    for (const t of tasksOn(state, d)) {
+      if (t.calendarOrigin || (t.done ?? []).includes(d)) continue;
+      if (fits(t.name, false))
+        found.push({
+          kind: t.kind === 'event' ? 'event' : 'task',
+          id: t.id,
+          name: t.name,
+          date: d,
+          time: t.time || '',
+          repeats: !t.date,
+        });
+    }
+    // Only when it's clear which one: a name said outright wins over "my workout".
+    const named = found.filter((f) => words(f.name).every((x) => said.has(x)));
+    const pick = named.length === 1 ? named[0] : found.length === 1 ? found[0] : null;
+    if (pick) return pick.time === p.time ? null : { item: pick, dest: { date: d, time: p.time } };
+    if (found.length) return null;
+  }
+  return null;
 }

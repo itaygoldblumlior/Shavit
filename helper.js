@@ -133,7 +133,7 @@ import {
   cleanTurn,
   isQuestion,
 } from './shavit-chat.js';
-import { parseRemove, applyRemove } from './chat-remove.js';
+import { parseRemove, applyRemove, findRetime } from './chat-remove.js';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 const $ = (id) => document.getElementById(id),
@@ -983,7 +983,8 @@ function fitSrc(date, rerender = render) {
 const camera =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 function fitCard() {
-  if (day > dateKey()) return '';
+  // Off until you turn it on in You: no nagging card on days you don't take a photo.
+  if (!state.showFit || day > dateKey()) return '';
   const isToday = day === dateKey(),
     title = isToday ? 'Today’s fit' : `Fit · ${fmt(day)}`,
     has = !!state.fits?.[day],
@@ -1993,7 +1994,7 @@ function settingsView() {
     isIPhone() && brain
       ? `<div class="list-row space-row" id="brain-row"><span class="grow"><strong>Shavit’s brain</strong></span><span class="row-side">${brainLabel(brain)}</span></div>`
       : ''
-  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}${spaceRow(
+  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}<button class="list-row space-row" id="fit-toggle" role="switch" aria-checked="${!!state.showFit}"><span class="grow"><strong>Today’s fit</strong></span><span class="row-side">${state.showFit ? 'On' : 'Off'}</span><span class="switch-dot ${state.showFit ? 'on' : ''}" aria-hidden="true"></span></button>${spaceRow(
     'backup',
     'Backup',
     state.lastBackup ? `Exported ${ago(state.lastBackup)}` : 'Never exported',
@@ -2967,6 +2968,9 @@ function chatActions(text, commands) {
     else missed.push(`You don’t have any ${own.what}s coming up then.`);
     return { actions, missed };
   }
+  // "make sure my workout tomorrow is at 2": a new time for something already there.
+  const retime = findRetime(state, text, today, day);
+  if (retime) return { actions: [{ type: 'move', ...retime }], missed };
   for (const c of commands) {
     const r = parseRemove(state, c, today);
     if (r) {
@@ -2975,8 +2979,11 @@ function chatActions(text, commands) {
     }
     const [card] = cardsFrom([c], today, day);
     if (!card || card.type === 'unclear') continue;
-    if (card.type === 'add') actions.push({ type: 'add', p: card.p });
-    else if (card.type === 'move') {
+    if (card.type === 'add') {
+      // Never a second "Legs" next to the real one: a known name with a new time is a move.
+      const again = findRetime(state, c, today, day, { loose: false });
+      actions.push(again ? { type: 'move', ...again } : { type: 'add', p: card.p });
+    } else if (card.type === 'move') {
       const found = findMatches(state, card.m, today);
       if (!found.length) missed.push(`I couldn’t find “${card.m.query}” coming up.`);
       else
@@ -3060,7 +3067,8 @@ async function chatSend(text) {
   }
   let turn;
   // A remove request is read straight from the sentence; no need to wait for the model.
-  if (parseRemove(state, text, dateKey())) turn = { reply: '', commands: [] };
+  if (parseRemove(state, text, dateKey()) || findRetime(state, text, dateKey(), day))
+    turn = { reply: '', commands: [] };
   else if (brainReady()) {
     chatBusy = true;
     drawChat();
@@ -3828,6 +3836,17 @@ function bind() {
     await persist();
     render();
   });
+  if ($('fit-toggle'))
+    $('fit-toggle').onclick = async () => {
+      state.showFit = !state.showFit;
+      await persist();
+      render();
+      toast(
+        state.showFit
+          ? 'Today’s fit is back on your day.'
+          : 'Today’s fit is off. Turn it on here any time.',
+      );
+    };
   document.querySelectorAll('[data-space]').forEach(
     (b) =>
       (b.onclick = () => {
