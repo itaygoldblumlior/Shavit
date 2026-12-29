@@ -6,7 +6,7 @@ import { howView } from './how-view.js';
 import { THEMES } from './helper-model.js';
 import { mountSiteDemo } from './site-demo.js';
 import { fitsSection, fitsWeekPreview } from './site-fits.js';
-import { talkSection, weightsSection } from './site-new.js';
+import { talkSection, weightsSection, socialsSection, socialsFooter } from './site-new.js';
 
 const face = `<svg class="face" aria-label="Shavit’s smiling face" role="img" viewBox="0 0 100 100"><path d="M79 49c2 23-12 34-32 32S18 69 19 48 32 18 51 19s29 12 28 30Z" stroke="currentColor" stroke-width="4" fill="none"/><path d="m37 41 1 5m24-6 1 5M35 59q16 16 30-1" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`;
 const howPage = /how-it-works(?:\.html)?\/?$/.test(location.pathname);
@@ -55,12 +55,17 @@ if (!howPage) {
   document.querySelector('.welcome-how-link').remove();
   document
     .querySelector('.welcome-how')
-    .insertAdjacentHTML('afterend', talkSection(face) + weightsSection() + fitsSection());
+    .insertAdjacentHTML(
+      'afterend',
+      talkSection(face) + weightsSection() + fitsSection() + socialsSection(),
+    );
   document.querySelectorAll('[data-site-theme]').forEach((b) => {
     b.onclick = () => applyTheme(b.dataset.siteTheme);
   });
   mountSiteDemo(document.querySelector('.welcome-example'), face, applyTheme);
 }
+// Socials in the footer too, on both pages.
+document.querySelector('.welcome-footer div')?.insertAdjacentHTML('afterbegin', socialsFooter());
 applyTheme(current());
 // Visitors from the old web app may still have its offline copy installed: remove it.
 navigator.serviceWorker
