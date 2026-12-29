@@ -8,7 +8,7 @@ test('a new visitor sees the welcome page, sets a schedule and gets the 5-step t
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Your day\./ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /You put it in\./ })).toBeVisible();
   await expect(page.getByText('No signup. Your records stay on your device.')).toBeVisible();
 
   await onboard(page, { skipTour: false });
