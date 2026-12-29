@@ -6,7 +6,7 @@ const SITE = `http://127.0.0.1:${sitePort}/`;
 
 test('the website is a hero page with a coming-soon note, not the app', async ({ page }) => {
   await page.goto(SITE);
-  await expect(page.locator('h1')).toContainText('Your day.');
+  await expect(page.locator('h1')).toContainText('You put it in.');
   await expect(page.getByText('Coming soon to iPhone')).toBeVisible();
   await expect(page.locator('#launch')).toHaveCount(0);
   // Not the app: no planner, no tab bar, no "Build my day".
@@ -99,4 +99,13 @@ test('Fit check is on the home page and the how-it-works page', async ({ page })
   const how = page.locator('#fit-check');
   await expect(how.getByRole('heading', { name: 'Your week, in fits.' })).toBeInViewport();
   await expect(how.locator('.fp-tile .fit-art')).toHaveCount(5);
+});
+
+test('the website shows talking to Shavit and changing a plan’s weights', async ({ page }) => {
+  await page.goto(SITE);
+  await expect(page.getByRole('heading', { name: /Just tell him/ })).toBeVisible();
+  await expect(page.locator('#talk')).toContainText('remove my runs next week');
+  await expect(page.locator('#talk')).toContainText('Nothing you say leaves it');
+  await expect(page.getByRole('heading', { name: /Heavier this week/ })).toBeVisible();
+  await expect(page.locator('#fit-check')).toContainText('Optional: turn it on in You');
 });

@@ -7104,3 +7104,315 @@ body::before {
   transform: translateX(18px);
   background: var(--bg);
 }
+
+/* Website, 29 Dec 2026: the new look, talking to Shavit, and plan weights. */
+.welcome-brand .face {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+}
+.welcome-copy h1 em {
+  color: var(--blue);
+}
+.welcome-cta.coming-soon {
+  border: 0;
+  border-radius: 16px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.welcome-cta.coming-soon span {
+  background: var(--now);
+}
+.welcome-example {
+  border-radius: 24px;
+}
+.site-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 44px 0;
+}
+.site-new h2 {
+  font-family: Gelasio, Georgia, serif;
+  font-weight: 400;
+  font-size: 32px;
+  letter-spacing: -1px;
+  line-height: 1.2;
+  margin: 16px 0 14px;
+}
+.site-new h2 em {
+  color: var(--blue);
+}
+.site-new p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--muted);
+  max-width: 380px;
+  margin: 0;
+}
+.site-points {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text);
+}
+.site-points li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.site-points svg,
+.site-phone svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-points svg {
+  color: var(--blue);
+}
+.site-phone {
+  justify-self: center;
+  width: 100%;
+  max-width: 360px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--bg);
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--text);
+}
+.sp-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.sp-head b {
+  display: block;
+  font-family: Gelasio, Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+.sp-head small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.sp-face {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--text);
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+}
+.sp-face .face {
+  width: 30px;
+  height: 30px;
+}
+.sp-body {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+}
+.site-new .sp-me {
+  justify-self: end;
+  padding: 10px 14px;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--blue);
+  color: var(--bg);
+  font-size: 14px;
+}
+.site-new .sp-he {
+  color: var(--text);
+  font-family: Gelasio, Georgia, serif;
+  font-size: 17px;
+}
+.sp-list {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.sp-list span {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 14px;
+}
+.sp-list span + span {
+  border-top: 1px solid var(--line);
+}
+.sp-list small {
+  color: var(--muted);
+}
+.sp-yesno {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sp-yesno span {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-align: center;
+  font-weight: 500;
+}
+.sp-yesno .sp-yes {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.sp-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.sp-input span {
+  flex: 1;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--muted);
+}
+.sp-input i {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+}
+.sp-input i.sp-send {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--bg);
+}
+.sp-sheet {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+}
+.sp-sheet-head b {
+  display: block;
+  font-family: Gelasio, Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+.sp-sheet-head small {
+  color: var(--muted);
+}
+.sp-set {
+  display: grid;
+  grid-template-columns: 20px 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+}
+.sp-set > span:first-child {
+  color: var(--muted);
+  text-align: center;
+}
+.sp-box {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 500;
+}
+.sp-box small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.sp-box.sp-edit {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 30%, transparent);
+}
+.sp-sheet-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sp-sheet-btns span {
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: center;
+}
+.sp-save {
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+  text-align: center;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .site-new {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .site-weights .sp-sheet {
+    order: 2;
+  }
+}
+.welcome-example .example-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.welcome-example .example-week > span {
+  min-width: 0;
+  padding: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  outline: 0;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.welcome-example .example-week > .example-current {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+.welcome-example .example-week > .example-current b {
+  color: var(--bg);
+}
+.welcome-example .example-week b {
+  font-size: 15px;
+}
+.sp-face .face,
+.sp-face svg {
+  color: var(--bg);
+  stroke: var(--bg);
+  opacity: 1;
+}
+.sp-face .face path {
+  stroke: var(--bg);
+  stroke-width: 6;
+}

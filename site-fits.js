@@ -47,4 +47,4 @@ export function fitsWeekPreview(filled, label = 'Example week in fits') {
 }
 
 export const fitsSection = () =>
-  `<section class="site-fits" id="fit-check" aria-labelledby="fits-title"><div><p class="welcome-kicker">NEW · FIT CHECK</p><h2 id="fits-title">Your week, <em>in fits.</em></h2><p>Snap what you’re wearing each day. Shavit gives you a gentle nudge in the morning, and on Sunday it lays out your whole week in one picture you can share.</p><p class="site-fits-note"><span aria-hidden="true">⌁</span> Your photos stay on your phone.</p></div>${fitsWeekPreview([0, 1, 2, 3, 4, 5])}</section>`;
+  `<section class="site-fits" id="fit-check" aria-labelledby="fits-title"><div><p class="welcome-kicker">NEW · FIT CHECK</p><h2 id="fits-title">Your week, <em>in fits.</em></h2><p>Snap what you’re wearing each day. Shavit gives you a gentle nudge in the morning, and on Sunday it lays out your whole week in one picture you can share.</p><p class="site-fits-note"><span aria-hidden="true">⌁</span> Optional: turn it on in You. Your photos stay on your phone.</p></div>${fitsWeekPreview([0, 1, 2, 3, 4, 5])}</section>`;
