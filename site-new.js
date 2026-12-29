@@ -23,3 +23,29 @@ export const weightsSection = () =>
     .join(
       '',
     )}<div class="sp-sheet-btns"><span>＋ Set</span><span>Use last time</span></div><span class="sp-save">Save</span></div><div><p class="welcome-kicker">NEW · YOUR PLANS</p><h2 id="weights-title">Heavier this week? <em>Two taps.</em></h2><p>Tap any exercise in a plan to change the weight and reps of each set. Add a set, drop one, or fill it all in from what you lifted last time. In the workout, last time sits right beside every set.</p></div></section>`;
+
+// Follow Shavit: the two real accounts (from the Buffer channels). Simple drawn icons, no brand logos.
+export const SOCIALS = [
+  {
+    name: 'Instagram',
+    handle: '@shavitcoolfriend',
+    url: 'https://www.instagram.com/shavitcoolfriend/',
+    line: 'Behind the scenes and new features.',
+    icon: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="17" cy="7" r="0.6"/>',
+  },
+  {
+    name: 'TikTok',
+    handle: '@shavitapp',
+    url: 'https://www.tiktok.com/@shavitapp',
+    line: 'Short videos of Shavit in action.',
+    icon: '<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.6 2 4.2 4.5 4.5"/>',
+  },
+];
+const socialIcon = (s) => `<svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg>`;
+export const socialsSection = () =>
+  `<section class="site-socials" id="follow" aria-labelledby="follow-title"><div><p class="welcome-kicker">FOLLOW SHAVIT</p><h2 id="follow-title">Come say hi. <em>He’ll smile back.</em></h2></div><div class="socials-cards">${SOCIALS.map(
+    (s) =>
+      `<a class="social-card" href="${s.url}" target="_blank" rel="noopener" aria-label="Follow Shavit on ${s.name}, ${s.handle}"><span class="social-icon">${socialIcon(s)}</span><span class="social-text"><b>${s.name}</b><span>${s.handle}</span><small>${s.line}</small></span><span class="social-follow">Follow</span></a>`,
+  ).join('')}</div></section>`;
+export const socialsFooter = () =>
+  SOCIALS.map((s) => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join('');

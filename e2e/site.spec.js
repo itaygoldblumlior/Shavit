@@ -109,3 +109,17 @@ test('the website shows talking to Shavit and changing a plan’s weights', asyn
   await expect(page.getByRole('heading', { name: /Heavier this week/ })).toBeVisible();
   await expect(page.locator('#fit-check')).toContainText('Optional: turn it on in You');
 });
+
+test('the website links to Shavit’s Instagram and TikTok', async ({ page }) => {
+  await page.goto(SITE);
+  const follow = page.locator('#follow');
+  await expect(follow.getByRole('link', { name: /Instagram, @shavitcoolfriend/ })).toHaveAttribute(
+    'href',
+    'https://www.instagram.com/shavitcoolfriend/',
+  );
+  await expect(follow.getByRole('link', { name: /TikTok, @shavitapp/ })).toHaveAttribute(
+    'href',
+    'https://www.tiktok.com/@shavitapp',
+  );
+  await expect(page.locator('.welcome-footer').getByRole('link', { name: 'TikTok' })).toBeVisible();
+});
