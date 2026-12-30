@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 test('the month: days, today, planned workouts; next month and back', async ({ page }) => {
   await goTo(page, 'month');
   await expect(page.getByRole('heading', { name: /November/ })).toBeVisible();
-  await expect(page.locator('.month-sum')).toHaveText('0 fits · 0 workouts');
+  await expect(page.locator('.month-sum')).toHaveText('0 workouts');
   await expect(page.locator('.month-cell[data-month-day]')).toHaveCount(30);
   await expect(page.locator('.month-cell.today')).toHaveAttribute('data-month-day', '2026-11-29');
   await expect(page.locator('[data-month-day="2026-11-29"] .month-mark')).toHaveClass(/planned/);

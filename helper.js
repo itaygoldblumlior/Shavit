@@ -710,7 +710,7 @@ function render() {
     stats = streakStats(state),
     start = shiftDate(day, -localDate(day).getDay());
   $('app').innerHTML =
-    `<main class="${sessionMode ? 'logging-mode' : ''}"><header class="top ${view === 'today' || view === 'plans' || view === 'month' ? 'compact' : ''}"><button id="face-says" class="face-says" type="button" aria-label="Talk to Shavit">${face}</button><div class="titles">${
+    `<main class="ui ${sessionMode ? 'logging-mode' : ''} ${(view === 'today' && sessionMode) || (view === 'plans' && workoutTab === 'plans' && openPlanId && state.templates.some((t) => t.id === openPlanId)) ? 'has-sub' : ''}"><header class="top ${view === 'today' || view === 'plans' || view === 'month' ? 'compact' : ''}"><button id="face-says" class="face-says" type="button" aria-label="Talk to Shavit">${face}</button><div class="titles">${
       view === 'today'
         ? `<h1>${today ? 'Today' : weekdays[localDate(day).getDay()]}</h1><p class="h-sub">${localDate(day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>`
         : view === 'plans'
@@ -868,7 +868,7 @@ function monthView() {
       label = `${weekdays[localDate(c.date).getDay()]} ${fmt(c.date)}${c.fit ? ', fit saved' : ''}${c.workout === 'done' ? ', workout done' : c.workout === 'planned' ? ', workout planned' : ''}`;
     return `<button class="month-cell ${c.weekend ? 'weekend' : ''} ${c.today ? 'today' : ''} ${c.future ? 'future' : ''}" data-month-day="${c.date}" aria-label="${esc(label)}"><span class="month-num">${c.day}</span><span class="month-mark ${c.workout ?? ''}" aria-hidden="true">${c.workout === 'done' ? '✓' : ''}</span>${c.fit ? `<span class="month-fit">${src ? `<img src="${src}" alt="">` : ''}</span>` : ''}</button>`;
   };
-  return `<div class="datebar month-bar"><div class="pill"><button id="prev-month" aria-label="Previous month">‹ ${monthName(shiftMonth(monthAnchor, -1)).slice(0, 3)}</button><button id="next-month" aria-label="Next month">${monthName(shiftMonth(monthAnchor, 1)).slice(0, 3)} ›</button></div><div class="pill"><button id="this-month" ${thisMonth ? '' : 'class="away" aria-label="Back to this month"'}>Today</button></div></div><p class="month-sum">${plural(fits, 'fit')} · ${plural(workouts, 'workout')}</p><div class="month-week" aria-hidden="true">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="month-grid">${cells.map(cell).join('')}</div>`;
+  return `<div class="datebar month-bar"><div class="pill"><button id="prev-month" aria-label="Previous month">‹ ${monthName(shiftMonth(monthAnchor, -1)).slice(0, 3)}</button><button id="next-month" aria-label="Next month">${monthName(shiftMonth(monthAnchor, 1)).slice(0, 3)} ›</button></div><div class="pill"><button id="this-month" ${thisMonth ? '' : 'class="away" aria-label="Back to this month"'}>Today</button></div></div><p class="month-sum">${state.showFit || fits ? `${plural(fits, 'fit')} · ` : ''}${plural(workouts, 'workout')}</p><div class="month-week" aria-hidden="true">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="month-grid">${cells.map(cell).join('')}</div>`;
 }
 function bindMonth() {
   if (view !== 'month') return;
