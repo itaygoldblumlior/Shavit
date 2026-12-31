@@ -49,6 +49,19 @@ import { flame } from './flame.js';
 import { celebrateFire, celebrateDay, watchTicks, popTicked, fadeTheme } from './celebrate.js';
 import { putFit, getFit, removeFit, shrinkPhoto, weekOf, weekCollage } from './fits.js';
 import {
+  RATINGS,
+  ratingFace,
+  ratingName,
+  ratingOn,
+  rateDay,
+  shouldAskRating,
+  noticedMonth,
+  noticedYear,
+  yearGrid,
+  goodDays,
+  yearCard,
+} from './day-rating.js';
+import {
   lastCardioNote,
   monthGrid,
   dayList,
@@ -309,6 +322,7 @@ function tellShavit(text) {
   $('tell-edit').onclick = () => taskEditor(null, p.kind, p);
 }
 let weekSlide = 0;
+let monthMode = 'workouts'; // Month tab: 'workouts' or 'days' (Rate your day colours)
 function toast(text, undo) {
   $('toast').replaceChildren(document.createTextNode(text));
   if (undo) {
@@ -750,6 +764,17 @@ function render() {
   scheduleDeviceRefresh();
   // The tour shows once after setup, on the website and in the iPhone app.
   if (state.onboarded && !state.tutorialVersion) queueMicrotask(startTutorial);
+  // From 20:00, once a day, Shavit asks how the day was (off in You → Ask how my day was).
+  else if (
+    view === 'today' &&
+    !sessionMode &&
+    shouldAskRating(state) &&
+    !document.querySelector('dialog[open]')
+  ) {
+    state.rateAsked = dateKey();
+    saveState(state).catch(() => {});
+    queueMicrotask(() => openRateSheet(dateKey(), { auto: true }));
+  }
 }
 function afterRender() {
   popTicked();
@@ -866,9 +891,26 @@ function monthView() {
     if (!c) return '<span class="month-cell blank" aria-hidden="true"></span>';
     const src = c.fit ? fitSrc(c.date) : null,
       label = `${weekdays[localDate(c.date).getDay()]} ${fmt(c.date)}${c.fit ? ', fit saved' : ''}${c.workout === 'done' ? ', workout done' : c.workout === 'planned' ? ', workout planned' : ''}`;
+    const rated = monthMode === 'days' ? ratingOn(state, c.date) : null;
+    if (monthMode === 'days')
+      return `<button class="month-cell rate-cell ${c.today ? 'today' : ''} ${c.future ? 'future' : ''} ${rated ? `rated r${rated.r}` : ''}" data-month-day="${c.date}" aria-label="${esc(`${weekdays[localDate(c.date).getDay()]} ${fmt(c.date)}${rated ? `, ${ratingName(rated.r)}` : c.future ? '' : ', not rated'}${c.workout === 'done' ? ', workout done' : ''}`)}"><span class="month-num">${c.day}</span><span class="month-mark ${c.workout === 'done' ? 'done' : ''}" aria-hidden="true"></span></button>`;
     return `<button class="month-cell ${c.weekend ? 'weekend' : ''} ${c.today ? 'today' : ''} ${c.future ? 'future' : ''}" data-month-day="${c.date}" aria-label="${esc(label)}"><span class="month-num">${c.day}</span><span class="month-mark ${c.workout ?? ''}" aria-hidden="true">${c.workout === 'done' ? '✓' : ''}</span>${c.fit ? `<span class="month-fit">${src ? `<img src="${src}" alt="">` : ''}</span>` : ''}</button>`;
   };
-  return `<div class="datebar month-bar"><div class="pill"><button id="prev-month" aria-label="Previous month">‹ ${monthName(shiftMonth(monthAnchor, -1)).slice(0, 3)}</button><button id="next-month" aria-label="Next month">${monthName(shiftMonth(monthAnchor, 1)).slice(0, 3)} ›</button></div><div class="pill"><button id="this-month" ${thisMonth ? '' : 'class="away" aria-label="Back to this month"'}>Today</button></div></div><p class="month-sum">${state.showFit || fits ? `${plural(fits, 'fit')} · ` : ''}${plural(workouts, 'workout')}</p><div class="month-week" aria-hidden="true">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="month-grid">${cells.map(cell).join('')}</div>`;
+  const modeSwitch = `<div class="segmented month-mode" role="tablist" aria-label="Month shows">${[
+    ['workouts', 'Workouts'],
+    ['days', 'Days'],
+  ]
+    .map(
+      ([k, n]) =>
+        `<button role="tab" data-month-mode="${k}" aria-selected="${monthMode === k}">${n}</button>`,
+    )
+    .join('')}</div>`;
+  return `${modeSwitch}<div class="datebar month-bar"><div class="pill"><button id="prev-month" aria-label="Previous month">‹ ${monthName(shiftMonth(monthAnchor, -1)).slice(0, 3)}</button><button id="next-month" aria-label="Next month">${monthName(shiftMonth(monthAnchor, 1)).slice(0, 3)} ›</button></div><div class="pill"><button id="this-month" ${thisMonth ? '' : 'class="away" aria-label="Back to this month"'}>Today</button></div></div><p class="month-sum">${state.showFit || fits ? `${plural(fits, 'fit')} · ` : ''}${plural(workouts, 'workout')}</p><div class="month-week" aria-hidden="true">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => `<span>${d}</span>`).join('')}</div><div class="month-grid">${cells.map(cell).join('')}</div>${monthMode === 'days' ? daysExtras() : ''}`;
+}
+// Month → Days: the legend, what Shavit noticed, and the way to the year.
+function daysExtras() {
+  const noticed = noticedMonth(state, monthAnchor);
+  return `<div class="rate-legend" aria-hidden="true">${RATINGS.map((x) => `<span><i class="rate-dot r${x.r}"></i>${x.short}</span>`).join('')}</div>${noticed ? `<div class="list rate-noticed"><div class="list-row"><span class="rate-chip r5">${ratingFace(5, 24)}</span><span class="grow"><small>Shavit noticed</small><strong>${esc(noticed)}</strong></span></div></div>` : `<p class="hint rate-hint">Tap a day to rate it. After a few days, Shavit tells you what he notices.</p>`}<div class="list"><button class="list-row" id="open-year"><span class="grow"><strong>Your year</strong></span><span class="row-side">${monthAnchor.slice(0, 4)}</span><span class="chev" aria-hidden="true">›</span></button></div>`;
 }
 function bindMonth() {
   if (view !== 'month') return;
@@ -879,9 +921,135 @@ function bindMonth() {
   $('prev-month').onclick = () => go(shiftMonth(monthAnchor, -1));
   $('next-month').onclick = () => go(shiftMonth(monthAnchor, 1));
   $('this-month').onclick = () => go(dateKey().slice(0, 7));
+  document.querySelectorAll('[data-month-mode]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        monthMode = b.dataset.monthMode;
+        render();
+      }),
+  );
   document
     .querySelectorAll('[data-month-day]')
-    .forEach((b) => (b.onclick = () => openMonthDay(b.dataset.monthDay)));
+    .forEach(
+      (b) =>
+        (b.onclick = () =>
+          monthMode === 'days' && b.dataset.monthDay <= dateKey()
+            ? openRateSheet(b.dataset.monthDay)
+            : openMonthDay(b.dataset.monthDay)),
+    );
+  if ($('open-year')) $('open-year').onclick = () => openYear(Number(monthAnchor.slice(0, 4)));
+}
+// "How was today?": five faces, one optional line, Save. Also opens for any past day from Month → Days.
+function openRateSheet(date, { auto = false } = {}) {
+  document.querySelector('dialog.rate-sheet')?.remove();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'rate-sheet';
+  document.body.append(dialog);
+  const had = ratingOn(state, date);
+  let pick = had?.r ?? 0;
+  const isToday = date === dateKey(),
+    when = isToday
+      ? 'Today'
+      : localDate(date).toLocaleDateString('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        }),
+    items = dayList(state, date),
+    done = items.filter((i) => i.done).length,
+    summary = items.length ? `${when} had ${done} of ${items.length} things done.` : '';
+  const draw = () => {
+    dialog.innerHTML = `<form method="dialog" class="rate-form"><div class="rate-head"><div><p class="rate-when">${esc(when)}</p><h2>${isToday ? 'How was today?' : 'How was this day?'}</h2></div><button type="button" class="text-button" data-rate-close>${auto ? 'Not now' : 'Close'}</button></div><div class="rate-faces" role="radiogroup" aria-label="Rating">${RATINGS.map((x) => `<button type="button" role="radio" aria-checked="${pick === x.r}" class="rate-pick r${x.r} ${pick === x.r ? 'on' : ''}" data-rate="${x.r}"><span class="rate-chip r${x.r}">${ratingFace(x.r, 36)}</span><small>${x.name}</small></button>`).join('')}</div><label class="rate-note">One line about ${isToday ? 'today' : 'this day'}, if you want<input name="note" maxlength="140" value="${esc(had?.note ?? '')}" autocomplete="off"></label>${summary ? `<p class="hint">${esc(summary)}</p>` : ''}<button type="submit" class="primary" ${pick ? '' : 'disabled'}>${pick ? `Save ${esc(ratingName(pick).replace(' day', ''))}` : 'Pick a face'}</button>${had ? '<button type="button" class="text-button danger" data-rate-clear>Clear this rating</button>' : ''}</form>`;
+    dialog.querySelector('[data-rate-close]').onclick = () => dialog.close();
+    dialog.querySelectorAll('[data-rate]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          const note = dialog.querySelector('[name=note]').value;
+          pick = Number(b.dataset.rate);
+          draw();
+          dialog.querySelector('[name=note]').value = note;
+        }),
+    );
+    const clear = dialog.querySelector('[data-rate-clear]');
+    if (clear)
+      clear.onclick = async () => {
+        rateDay(state, date, 0);
+        await persist();
+        dialog.close();
+        render();
+        toast('Rating cleared.', async () => {
+          rateDay(state, date, had.r, had.note ?? '');
+          await persist();
+          render();
+        });
+      };
+    dialog.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!pick) return;
+      try {
+        rateDay(state, date, pick, dialog.querySelector('[name=note]').value);
+        await persist();
+        dialog.close();
+        render();
+        toast(
+          `${isToday ? 'Today' : 'That day'} saved as ${ratingName(pick).replace(' day', '').toLowerCase()}.`,
+        );
+      } catch (error) {
+        toast(error.message);
+      }
+    };
+  };
+  dialog.addEventListener('close', () => dialog.remove());
+  draw();
+  dialog.showModal();
+}
+// The year: every day as a small bar in its colour, what Shavit noticed, and Share my year.
+function openYear(year) {
+  document.querySelector('dialog.year-sheet')?.remove();
+  const dialog = document.createElement('dialog');
+  dialog.className = 'year-sheet';
+  document.body.append(dialog);
+  const grid = yearGrid(state, year),
+    noticed = noticedYear(state, year),
+    good = goodDays(state, year);
+  dialog.innerHTML = `<div class="year-head"><button class="text-button" data-year-close>Close</button></div><h2 class="year-title">${year}</h2><p class="year-sub">Your year, one day at a time</p><div class="year-grid" role="img" aria-label="Every day of ${year} in its rating colour. ${good} solid or great days.">${'JFMAMJJASOND'
+    .split('')
+    .map((m) => `<span class="year-m">${m}</span>`)
+    .join('')}${Array.from({ length: 31 }, (_, d) =>
+    grid
+      .map((days) =>
+        d < days.length
+          ? `<i class="year-bar ${days[d] ? `r${days[d]}` : ''}"></i>`
+          : '<i class="year-bar none"></i>',
+      )
+      .join(''),
+  ).join(
+    '',
+  )}</div><div class="rate-legend" aria-hidden="true">${RATINGS.map((x) => `<span><i class="rate-dot r${x.r}"></i>${x.short}</span>`).join('')}</div>${noticed ? `<div class="list rate-noticed"><div class="list-row"><span class="grow"><small>Shavit noticed</small><strong>${esc(noticed)}</strong></span></div></div>` : ''}<button class="primary" data-year-share ${good || Object.keys(state.ratings ?? {}).some((d) => d.startsWith(String(year))) ? '' : 'disabled'}>Share my year</button>`;
+  dialog.querySelector('[data-year-close]').onclick = () => dialog.close();
+  dialog.querySelector('[data-year-share]').onclick = async () => {
+    try {
+      const png = await yearCard(state, year),
+        name = `shavit-year-${year}.png`;
+      if (isNative) {
+        const file = await Filesystem.writeFile({
+          path: name,
+          data: png.split(',')[1],
+          directory: Directory.Cache,
+        });
+        await Share.share({ title: `My ${year} with Shavit`, files: [file.uri] });
+      } else {
+        const a = document.createElement('a');
+        a.href = png;
+        a.download = name;
+        a.click();
+      }
+    } catch (error) {
+      if (!/cancel/i.test(error?.message ?? '')) toast('Could not make the image.');
+    }
+  };
+  dialog.addEventListener('close', () => dialog.remove());
+  dialog.showModal();
 }
 // One day from the Month tab: its fit big (‹ › jump between fits), its list, and a way there.
 function openMonthDay(start) {
@@ -1994,7 +2162,7 @@ function settingsView() {
     isIPhone() && brain
       ? `<div class="list-row space-row" id="brain-row"><span class="grow"><strong>Shavit’s brain</strong></span><span class="row-side">${brainLabel(brain)}</span></div>`
       : ''
-  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}<button class="list-row space-row" id="fit-toggle" role="switch" aria-checked="${!!state.showFit}"><span class="grow"><strong>Today’s fit</strong></span><span class="row-side">${state.showFit ? 'On' : 'Off'}</span><span class="switch-dot ${state.showFit ? 'on' : ''}" aria-hidden="true"></span></button>${spaceRow(
+  }${isNative ? spaceRow('reminders', 'Reminders', reminders ? `${reminders} on` : 'Off') : ''}<button class="list-row space-row" id="fit-toggle" role="switch" aria-checked="${!!state.showFit}"><span class="grow"><strong>Today’s fit</strong></span><span class="row-side">${state.showFit ? 'On' : 'Off'}</span><span class="switch-dot ${state.showFit ? 'on' : ''}" aria-hidden="true"></span></button><button class="list-row space-row" id="rate-toggle" role="switch" aria-checked="${state.rateAsk !== false}"><span class="grow"><strong>Ask how my day was</strong></span><span class="row-side">${state.rateAsk !== false ? '20:00' : 'Off'}</span><span class="switch-dot ${state.rateAsk !== false ? 'on' : ''}" aria-hidden="true"></span></button>${spaceRow(
     'backup',
     'Backup',
     state.lastBackup ? `Exported ${ago(state.lastBackup)}` : 'Never exported',
@@ -3836,6 +4004,17 @@ function bind() {
     await persist();
     render();
   });
+  if ($('rate-toggle'))
+    $('rate-toggle').onclick = async () => {
+      state.rateAsk = state.rateAsk === false;
+      await persist();
+      render();
+      toast(
+        state.rateAsk
+          ? 'Shavit will ask how your day was, from 20:00.'
+          : 'No evening question. You can still rate days in Month → Days.',
+      );
+    };
   if ($('fit-toggle'))
     $('fit-toggle').onclick = async () => {
       state.showFit = !state.showFit;
@@ -3990,6 +4169,8 @@ $('import-backup').onchange = async (e) => {
           state.runGoals ??= [];
           for (const g of imported.runGoals ?? [])
             if (!state.runGoals.some((x) => x.id === g.id)) state.runGoals.push(g);
+          // Day ratings: this phone's rating wins on a day both have.
+          state.ratings = { ...(imported.ratings ?? {}), ...(state.ratings ?? {}) };
         }
         // Fit photos: replace takes the file's; merge only fills days this phone doesn't have.
         const keep = form.get('mode') === 'replace' ? {} : { ...(state.fits ?? {}) };

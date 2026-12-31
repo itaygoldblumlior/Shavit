@@ -8194,3 +8194,295 @@ dialog#editor button.secondary {
   padding: 0;
   line-height: 1;
 }
+
+/* ===== Rate your day (31 Dec 2026) ===== */
+:root {
+  --rate-1: var(--c-5f6b7b);
+  --rate-2: var(--c-7f93ae);
+  --rate-3: var(--c-a5c3e0);
+  --rate-4: var(--c-efe9da);
+  --rate-5: var(--c-f0b9bf);
+  --rate-ink: var(--c-122034);
+}
+.r1 {
+  --rate: var(--rate-1);
+}
+.r2 {
+  --rate: var(--rate-2);
+}
+.r3 {
+  --rate: var(--rate-3);
+}
+.r4 {
+  --rate: var(--rate-4);
+}
+.r5 {
+  --rate: var(--rate-5);
+}
+#app main.ui .segmented.month-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 12px;
+}
+#app main.ui .month-cell.rate-cell.rated .month-num {
+  background: var(--rate);
+  color: var(--rate-ink);
+}
+#app main.ui .month-cell.rate-cell.today:not(.rated) .month-num {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+#app main.ui .month-cell.rate-cell .month-mark:not(.done) {
+  visibility: hidden;
+}
+.rate-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 10px 0 16px;
+  font: 400 13px var(--ui-font);
+  color: var(--label);
+}
+.rate-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rate-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rate);
+}
+#app main.ui .rate-noticed .list-row,
+.year-sheet .rate-noticed .list-row {
+  gap: 12px;
+  padding: 12px 16px;
+  align-items: center;
+}
+#app main.ui .rate-noticed small,
+.year-sheet .rate-noticed small {
+  display: block;
+  font-size: 13px;
+  color: var(--label);
+}
+#app main.ui .rate-noticed strong,
+.year-sheet .rate-noticed strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.rate-chip {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--rate);
+  color: var(--rate-ink);
+}
+#app main.ui .rate-hint {
+  margin: 0 0 16px;
+}
+#app main.ui .list + .list,
+#app main.ui .rate-noticed {
+  margin-bottom: 16px;
+}
+
+/* The sheet: slides up from the bottom. */
+dialog.rate-sheet {
+  width: 100%;
+  max-width: 520px;
+  margin: auto auto 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--ui-font);
+}
+dialog.rate-sheet::backdrop,
+dialog.year-sheet::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.rate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rate-when {
+  margin: 0;
+  font-size: 13px;
+  color: var(--label);
+}
+.rate-head h2 {
+  margin: 2px 0 0;
+  font:
+    600 24px Gelasio,
+    Georgia,
+    serif;
+}
+.rate-sheet .text-button,
+.year-sheet .text-button {
+  border: 0;
+  background: transparent;
+  color: var(--blue);
+  font: 400 17px var(--ui-font);
+  min-height: 44px;
+}
+.rate-sheet .text-button.danger {
+  color: var(--now);
+  font-size: 15px;
+}
+.rate-faces {
+  display: flex;
+  justify-content: space-between;
+}
+.rate-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font-family: var(--ui-font);
+}
+.rate-pick .rate-chip {
+  width: 54px;
+  height: 54px;
+}
+.rate-pick small {
+  width: 62px;
+  font-size: 13px;
+  text-align: center;
+}
+.rate-pick.on .rate-chip {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 5px var(--blue);
+}
+.rate-pick.on small {
+  color: var(--text);
+  font-weight: 600;
+}
+.rate-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--label);
+}
+.rate-note input {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--well);
+  color: var(--text);
+  font: 400 17px var(--ui-font);
+}
+.rate-sheet .hint {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--label);
+}
+.rate-sheet button.primary,
+.year-sheet button.primary {
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue);
+  color: var(--c-10203a);
+  font: 600 17px var(--ui-font);
+}
+.rate-sheet button.primary:disabled,
+.year-sheet button.primary:disabled {
+  opacity: 0.45;
+}
+
+/* The year: full screen. */
+dialog.year-sheet {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  max-height: none;
+  margin: 0 auto;
+  padding: calc(8px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ui-font);
+  overflow-y: auto;
+}
+.year-head {
+  display: flex;
+  justify-content: flex-end;
+}
+.year-title {
+  margin: 0;
+  font:
+    600 32px Gelasio,
+    Georgia,
+    serif;
+}
+.year-sub {
+  margin: 4px 0 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2px 4px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.year-m {
+  padding-bottom: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  text-align: center;
+  color: var(--label);
+}
+.year-bar {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--c-1d2e45);
+}
+.year-bar:is(.r1, .r2, .r3, .r4, .r5) {
+  background: var(--rate);
+}
+.year-bar.none {
+  background: transparent;
+}
+.year-sheet .rate-noticed {
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.year-sheet .rate-noticed .list-row {
+  display: flex;
+}
+.year-sheet button.primary {
+  width: 100%;
+}
+.year-sheet .rate-noticed *,
+.rate-sheet .rate-form :not(h2) {
+  font-family: var(--ui-font);
+}
+:root[data-theme='paper'] .rate-chip.r4,
+:root[data-theme='paper'] .month-cell.rated.r4 .month-num,
+:root[data-theme='paper'] .rate-dot.r4 {
+  box-shadow: inset 0 0 0 1px var(--line);
+}

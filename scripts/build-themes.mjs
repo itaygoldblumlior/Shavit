@@ -58,6 +58,9 @@ const pinned = {
   '8096ad': 'muted',
 };
 
+// Colours that mean the same thing in every theme (Rate your day: Awful … Great, and the ink on them).
+const fixed = new Set(['5f6b7b', '7f93ae', 'a5c3e0', 'efe9da', 'f0b9bf', '122034']);
+
 function expand(h) {
   h = h.toLowerCase();
   if (h.length <= 4) h = [...h].map((c) => c + c).join('');
@@ -87,7 +90,10 @@ function role(hex) {
   if (l < 0.78) return 'muted';
   return 'text';
 }
-const value = (hex, palette) => palette[role(hex)] + (hex.length === 8 ? hex.slice(6) : '');
+const value = (hex, palette) =>
+  fixed.has(hex.slice(0, 6))
+    ? '#' + hex
+    : palette[role(hex)] + (hex.length === 8 ? hex.slice(6) : '');
 const block = (selector, fn) =>
   `${selector} {\n${names.map((n) => `  --c-${n}: ${fn(n)};`).join('\n')}\n}\n`;
 
