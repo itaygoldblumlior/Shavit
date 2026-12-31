@@ -7505,3 +7505,645 @@ body::before {
     gap: 22px;
   }
 }
+
+/* ===== Clean look (30 Dec 2026): one plain font, fewer sizes, lines instead of boxes =====
+   Approved on the "Shavit redesign" canvas, rows "Cleaner look". The app's text uses the
+   phone's own font (SF Pro on iPhone); Gelasio is kept for big screen titles and a few
+   brand moments. Sizes: 32 title, 20 heading, 17 body, 15 secondary, 13 small. */
+:root {
+  --ui-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif;
+  --hair: var(--c-22344d);
+  --label: var(--c-8a9db4);
+  --well: var(--c-0f1b2c);
+}
+#app main.ui,
+#app main.ui *,
+dialog#editor,
+dialog#editor *,
+dialog#chat,
+dialog#chat * {
+  font-family: var(--ui-font);
+  letter-spacing: normal;
+}
+#app main.ui,
+dialog#editor,
+dialog#chat {
+  font-variant-numeric: tabular-nums;
+}
+/* Brand moments keep the serif. */
+#app main.ui > header.top h1,
+#app main.ui.has-sub .plan-hero h2,
+#app main.ui.has-sub.logging-mode > .section-head h2,
+#app main.ui .celebrate *,
+dialog#chat .chat-msg.shavit:first-child p {
+  font-family: Gelasio, Georgia, serif;
+}
+
+/* Header: a small face and fire on top, the big title on its own line. */
+#app main.ui > header.top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    'face . right'
+    'titles titles titles';
+  align-items: center;
+  row-gap: 6px;
+  margin: 0 0 14px;
+  padding: 2px 0 0;
+}
+#app main.ui > header.top .face-says {
+  grid-area: face;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 17px;
+}
+#app main.ui > header.top .face-says .face {
+  width: 24px;
+  height: 24px;
+}
+#app main.ui > header.top .face-says .face path {
+  stroke-width: 6;
+}
+#app main.ui > header.top .titles {
+  grid-area: titles;
+}
+#app main.ui > header.top .head-right {
+  grid-area: right;
+  position: relative;
+}
+#app main.ui > header.top h1 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+#app main.ui > header.top .h-sub {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--muted);
+}
+#app main.ui > header.top .fire {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 4px;
+  gap: 4px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+#app main.ui > header.top .fire svg {
+  width: 16px;
+  height: 16px;
+}
+/* On a plan or a live workout the screen's own name is the big title. */
+#app main.ui.has-sub > header.top .titles {
+  display: none;
+}
+#app main.ui.has-sub > header.top {
+  grid-template-areas: 'face . right';
+  margin-bottom: 4px;
+}
+#app main.ui.has-sub .plan-hero h2,
+#app main.ui.has-sub.logging-mode > .section-head h2 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Tab bar: icons and names, the current one in the accent colour, no pill. */
+#app main.ui ~ .nav,
+#app .nav {
+  border-top: 0.5px solid var(--hair);
+}
+#app .nav button.active {
+  background: transparent;
+  color: var(--blue);
+}
+#app .nav .active::after {
+  display: none;
+}
+#app .nav button small {
+  font-family: var(--ui-font);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* Headings, labels and small text. */
+#app main.ui h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+#app main.ui h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+#app main.ui .list-label,
+#app main.ui .eyebrow,
+#app main.ui .week-card .week-card-head,
+#app main.ui .roomy-head span {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--label);
+}
+#app main.ui .roomy-head h2 {
+  font-size: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--label);
+}
+#app main.ui .muted,
+#app main.ui .hint,
+#app main.ui small {
+  color: var(--label);
+}
+#app main.ui .hint,
+#app main.ui .muted {
+  font-size: 13px;
+}
+
+/* Lists: one panel, thin lines between rows, no box around each row. */
+#app main.ui .list,
+#app main.ui .ex-list,
+#app main.ui .plan-cards {
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+  gap: 0;
+}
+#app main.ui .list .list-row,
+#app main.ui .plan-cards .list-row,
+#app main.ui .ex-list .ex-item {
+  min-height: 48px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#app main.ui .list .list-row + .list-row,
+#app main.ui .plan-cards .list-row + .list-row,
+#app main.ui .ex-list .ex-item + .ex-item {
+  border-top: 0.5px solid var(--hair);
+}
+#app main.ui .list-row strong,
+#app main.ui .plan-cards .list-row .grow strong,
+#app main.ui .ex-list strong {
+  font-size: 17px;
+  font-weight: 400;
+}
+#app main.ui .list-row small {
+  font-size: 13px;
+}
+#app main.ui .list-row .row-side {
+  font-size: 15px;
+  color: var(--label);
+}
+
+/* Cards: a panel without a border. */
+#app main.ui .card,
+#app main.ui .week-card,
+#app main.ui .stat,
+#app main.ui .stats > *,
+#app main.ui details {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+/* Buttons: one filled accent button per screen, the rest quiet. */
+#app main.ui button.primary,
+dialog#editor button.primary,
+dialog#chat button.primary {
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue);
+  color: var(--c-10203a);
+  font-size: 17px;
+  font-weight: 600;
+}
+#app main.ui button.secondary,
+#app main.ui .dashed,
+dialog#editor button.secondary,
+dialog#chat button.secondary {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 400;
+}
+#app main.ui .back,
+#app main.ui .text-button {
+  color: var(--blue);
+  font-size: 17px;
+  font-weight: 400;
+}
+#app main.ui .text-button.danger {
+  color: var(--now);
+  font-size: 15px;
+}
+#app main.ui .exercise-actions .text-button {
+  font-size: 15px;
+}
+
+/* The switch above Plans / History / Progress: small and grey. */
+#app main.ui .segmented.workout-tabs,
+#app main.ui .segmented {
+  padding: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--panel);
+}
+#app main.ui .segmented button,
+#app main.ui .segmented.workout-tabs button {
+  min-height: 30px;
+  height: 30px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+}
+#app main.ui .segmented button[aria-selected='true'],
+#app main.ui .segmented.workout-tabs button.active,
+#app main.ui .segmented.workout-tabs button[aria-selected='true'] {
+  background: var(--c-2c4060);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Day: week strip of plain numbers, the chosen day in a cream circle. */
+#app main.ui .week .day {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#app main.ui .week .day small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--label);
+}
+#app main.ui .week .day strong {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 400;
+}
+#app main.ui .week .day.selected {
+  background: transparent;
+  color: var(--text);
+}
+#app main.ui .week .day.selected strong {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+#app main.ui .week .day.today:not(.selected) strong {
+  color: var(--blue);
+  font-weight: 600;
+}
+#app main.ui .datebar .pill,
+#app main.ui .month-bar .pill {
+  border: 0;
+  background: transparent;
+}
+#app main.ui .datebar .pill button {
+  color: var(--blue);
+  font-size: 17px;
+  font-weight: 400;
+}
+#app main.ui form.tell {
+  gap: 8px;
+}
+#app main.ui #tell-input {
+  height: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 17px;
+}
+#app main.ui form.tell button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+}
+#app main.ui .slot-event,
+#app main.ui .slot {
+  border: 0;
+  box-shadow: none;
+}
+#app main.ui .slot-event {
+  background: var(--panel);
+}
+#app main.ui .slot.slot-workout {
+  border-radius: 12px;
+}
+#app main.ui .fit-card {
+  border: 0;
+  background: var(--panel);
+}
+
+/* Live workout: sets read like a table, numbers line up. */
+#app main.ui .card.exercise {
+  background: var(--panel);
+}
+#app main.ui .card.exercise h3 {
+  font-size: 20px;
+  font-weight: 600;
+}
+#app main.ui .previous {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+#app main.ui .set-row select {
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+  font-size: 17px;
+}
+#app main.ui .set-row select {
+  font-size: 13px;
+  color: var(--muted);
+}
+#app main.ui .set-last {
+  font-size: 13px;
+  color: var(--label);
+}
+#app main.ui progress {
+  height: 4px;
+}
+#app main.ui .section-head .pill {
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* Month: plain numbers, a dot for a workout, today in a cream circle. */
+#app main.ui .month-cell {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#app main.ui .month-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 400;
+}
+#app main.ui .month-cell.today {
+  background: transparent;
+}
+#app main.ui .month-cell.today .month-num {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+#app main.ui .month-cell.future .month-num {
+  color: var(--label);
+}
+#app main.ui .month-mark.done {
+  font-size: 0;
+}
+#app main.ui .month-mark.done::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: var(--blue);
+}
+#app main.ui .month-sum {
+  font-size: 15px;
+  color: var(--muted);
+}
+#app main.ui .month-sum b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* You: the theme picker and switches stay; rows follow the list style above. */
+#app main.ui .theme-chip {
+  border-radius: 12px;
+}
+#app main.ui .space-foot {
+  font-size: 13px;
+}
+
+/* Sheets (add, edit, plan sets): sans titles, quiet fields. */
+dialog#editor {
+  border: 0;
+  border-radius: 14px;
+}
+dialog#editor h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+dialog#editor input:not([type='checkbox']):not([type='radio']),
+dialog#editor select,
+dialog#editor textarea {
+  border: 0;
+  border-radius: 10px;
+  background: var(--well);
+  font-size: 17px;
+}
+dialog#editor label,
+dialog#editor .muted,
+dialog#editor small {
+  color: var(--label);
+}
+dialog#editor .add-choice button {
+  border: 0;
+  background: var(--well);
+}
+dialog#editor .add-choice strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Chat with Shavit: a slim bar on top; his first line stays in the serif. */
+dialog#chat .chat-head {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 0.5px solid var(--hair);
+}
+dialog#chat .chat-face {
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+}
+dialog#chat .chat-face svg {
+  width: 22px;
+  height: 22px;
+}
+dialog#chat .chat-titles h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+dialog#chat #chat-sub {
+  display: none;
+}
+dialog#chat .chat-msg p {
+  font-size: 17px;
+  line-height: 1.4;
+}
+dialog#chat .chat-msg.shavit:first-child p {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+dialog#chat .chat-list {
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+}
+dialog#chat .chat-list li + li {
+  border-top: 0.5px solid var(--hair);
+}
+dialog#chat .chat-list strong {
+  font-weight: 400;
+  font-size: 17px;
+}
+dialog#chat .chat-form {
+  border-top: 0.5px solid var(--hair);
+}
+dialog#chat #chat-input {
+  height: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--panel);
+  font-size: 17px;
+}
+dialog#chat .chat-send,
+dialog#chat .chat-mic {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 18px;
+}
+/* Clean look, second pass: details found in the screenshots. */
+#app main.ui .week .day .dot.is-train,
+#app main.ui .week .day .dot.is-rest {
+  width: 5px;
+  height: 5px;
+  min-height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  transform: none;
+}
+#app main.ui .week .day .dot.is-train {
+  background: var(--c-5f7590);
+}
+#app main.ui .row-side b {
+  font-weight: 400;
+  color: var(--label);
+}
+#app main.ui .week-card {
+  background: var(--panel);
+  color: var(--text);
+}
+#app main.ui .week-card .week-card-next {
+  font-size: 17px;
+  font-weight: 400;
+  border-top: 0.5px solid var(--hair);
+}
+#app main.ui .set-row input:not([type='checkbox']) {
+  border: 0;
+  border-radius: 8px;
+  background: var(--well);
+  font-size: 17px;
+}
+#app main.ui .month-mark.planned {
+  width: 6px;
+  height: 6px;
+  margin: 0 auto;
+  border: 1.5px solid var(--c-5f7590);
+  border-radius: 50%;
+  background: transparent;
+  box-sizing: border-box;
+}
+#app main.ui .headline-stats,
+#app main.ui .stats {
+  gap: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+#app main.ui .headline-stats > *,
+#app main.ui .stats > *,
+#app main.ui .stats .card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#app main.ui .headline-stats > * + *,
+#app main.ui .stats > * + * {
+  border-left: 0.5px solid var(--hair);
+}
+#app main.ui .stats strong,
+#app main.ui .headline-stats strong {
+  font-size: 22px;
+  font-weight: 600;
+}
+#app main.ui .history-filters button {
+  border: 0;
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 400;
+}
+#app main.ui .history-filters button[aria-pressed='true'] {
+  background: var(--blue);
+  color: var(--c-10203a);
+  font-weight: 600;
+}
+#app main.ui select,
+#app main.ui input[type='search'],
+#app main.ui .search-field {
+  border: 0;
+  border-radius: 10px;
+  background: var(--panel);
+}
+dialog#editor button.secondary {
+  background: var(--well);
+}
+#app main.ui .card button.secondary {
+  background: var(--well);
+}
+#app main.ui .week-card .week-card-next,
+#app main.ui .week-card .week-card-next * {
+  color: var(--text);
+}
+#app main.ui > header.top .head-right {
+  position: static;
+}
+#app main.ui > header.top .says-bubble {
+  position: absolute;
+  top: 2px;
+  left: 44px;
+  right: auto;
+  white-space: nowrap;
+}
