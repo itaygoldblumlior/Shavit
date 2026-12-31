@@ -91,3 +91,20 @@ test('chat: the summary includes the weekly workouts and what is in each plan', 
   assert.match(text, /Weekly workouts: Monday: Pull\./);
   assert.match(text, /Plan Pull: Lat pulldown, Seated row\./);
 });
+
+import { mentions, brokenName } from '../shavit-chat.js';
+test('mentions: the person said it (therapist ~ therapy, runs ~ Run), not the model', () => {
+  assert.equal(mentions('I have a therapist appointment at 13:00', 'Therapist'), true);
+  assert.equal(mentions('remove my runs', 'Run'), true);
+  assert.equal(mentions('I have a therapist appointment at 13:00', 'Legs'), false);
+  assert.equal(mentions('I have a therapist appointment at 13:00', 'Run'), false);
+});
+test('a name with a date or time in it was misread and is never added', () => {
+  assert.equal(brokenName('Gym at 14:20 on 2026-'), true);
+  assert.equal(brokenName('Dentist'), false);
+  const [card] = cardsFrom(['Gym at 14:20 on 2026-12-31'], '2026-12-30');
+  assert.equal(card.type, 'add');
+  assert.equal(card.p.date, '2026-12-31');
+  assert.equal(card.p.time, '14:20');
+  assert.equal(card.p.name, 'Gym');
+});

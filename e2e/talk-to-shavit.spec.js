@@ -201,3 +201,42 @@ test('a new time for my workout moves it instead of adding a second one', async 
   await expect(page.locator('.slot-workout')).toHaveCount(1);
   await expect(page.locator('.slot-workout')).toContainText('14:00');
 });
+
+// Itay's chat at 02:27 on 31 Dec: "therapist at 13:00" came back as three changes on the wrong
+// day, and "I meant the 31st" became a task called "Gym at 14:20 on 2026-".
+test('only what was said, on the day on screen; "I meant…" fixes the open question', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.__shavitTestBrain = async ({ message }) =>
+      /therapist/i.test(message)
+        ? {
+            reply: 'Your schedule is updated.',
+            commands: [
+              'therapist tomorrow at 13:00',
+              'move Upper to tomorrow at 14:00',
+              'Upper today at 10:00',
+            ],
+          }
+        : { reply: 'Got it.', commands: ['Gym at 14:20 on 2026-11-29'] };
+  });
+  await freezeTime(page, '2026-11-29T02:27:00'); // Sunday, after midnight
+  await onboard(page); // "Upper" on Sundays
+  await face(page).click();
+  await say(page, 'I have a therapist appointment at 13:00');
+  const ask = page.locator('.chat-msg.shavit').nth(1); // after his hello
+  await expect(ask).toContainText('Add this?');
+  await expect(ask).not.toContainText('updated'); // no "done" before Yes
+  await expect(ask.locator('.chat-list li')).toHaveCount(1);
+  await expect(ask.locator('.chat-list')).toContainText('Therapist');
+  await expect(ask.locator('.chat-list')).toContainText('Sun 29 Nov · 13:00');
+
+  await say(page, 'I meant on Tuesday');
+  const fixed = page.locator('.chat-msg.shavit').last();
+  await expect(fixed).toContainText('Got it, changed. Add this?');
+  await expect(fixed.locator('.chat-list')).toContainText('Tue 1 Dec · 13:00');
+  await expect(ask.getByRole('button', { name: 'Yes' })).toHaveCount(0); // the old one is closed
+  await fixed.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.locator('.chat-msg.shavit').last()).toContainText('Done. Therapist');
+  await expect(page.locator('.chat-msg')).not.toContainText(['Gym at']);
+});

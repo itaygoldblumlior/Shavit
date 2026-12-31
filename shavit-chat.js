@@ -74,11 +74,36 @@ export function cardsFrom(commands, today, day = today) {
         const m = parseMove(text, today);
         if (m) return m.missing ? { type: 'unclear', text } : { type: 'move', text, m };
         const p = parseTell(text, today, day);
-        if (p.missing.includes('name') || p.missing.includes('time'))
+        if (p.missing.includes('name') || p.missing.includes('time') || brokenName(p.name))
           return { type: 'unclear', text, p };
         return { type: 'add', text, p, label: describeTell(p) };
       })
   );
+}
+
+/** A name with a date or time stuck in it ("Gym at 14:20 on 2026-") was misread: never add it. */
+export const brokenName = (name) =>
+  /\d{4}-|\d{1,2}[:.]\d{2}|\bat \d|\bon \d/i.test(String(name ?? ''));
+
+const SKIP = new Set(
+  'the and for with my at on in to a an of have has had got need i im me you your this that next tomorrow today tonight morning evening appointment meeting'.split(
+    ' ',
+  ),
+);
+const words = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .match(/[a-z]{3,}/g)
+    ?.filter((w) => !SKIP.has(w)) ?? [];
+/** Did the person's own message mention this name? ("therapist" ~ "therapy", "runs" ~ "Run") */
+export function mentions(text, name) {
+  const said = words(text);
+  const same = (a, b) => {
+    const k = Math.min(5, a.length, b.length);
+    return k >= 3 && a.slice(0, k) === b.slice(0, k);
+  };
+  return words(name).some((n) => said.some((w) => same(w, n)));
 }
 
 /** A question about the schedule ("which days are back days?") asks for an answer, not cards. */
