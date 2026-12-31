@@ -97,6 +97,12 @@ export function parseTell(input, today, defaultDate = today, now = new Date()) {
     },
   );
 
+  // A written date, "2026-12-31" (the model writes these): read before times, so "12" isn't a time.
+  cut(/\b(?:on )?(\d{4})-(\d{2})-(\d{2})\b/, (m) => {
+    const key = `${m[1]}-${m[2]}-${m[3]}`;
+    if (iso(at(key)) === key) out.date = key;
+  });
+
   // Times: "from 4 to 6", "4-6pm", "at 16:30", "4pm", "noon".
   const T = '(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm)?';
   cut(new RegExp(`\\b(?:from )?${T}\\s*(?:-|–|to|till|until)\\s*${T}\\b`), (m) => {

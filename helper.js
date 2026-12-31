@@ -132,6 +132,7 @@ import {
   fallbackTurn,
   cleanTurn,
   isQuestion,
+  mentions,
 } from './shavit-chat.js';
 import { parseRemove, applyRemove, findRetime } from './chat-remove.js';
 import { Share } from '@capacitor/share';
@@ -2971,15 +2972,31 @@ function chatActions(text, commands) {
   // "make sure my workout tomorrow is at 2": a new time for something already there.
   const retime = findRetime(state, text, today, day);
   if (retime) return { actions: [{ type: 'move', ...retime }], missed };
+  const saidDay = saysADay(text, today);
   for (const c of commands) {
+    // The model's own ideas (moving Legs, a Run already in the plan) are not what was asked:
+    // keep only commands about something the person's message names.
+    const fromModel = c !== text;
     const r = parseRemove(state, c, today);
     if (r) {
+      if (fromModel && !/\b(remove|delete|cancel|clear|drop|skip|get rid|take off)\b/i.test(text))
+        continue;
       if (r.items.length) actions.push({ type: 'remove', items: r.items, what: r.what });
       continue;
     }
     const [card] = cardsFrom([c], today, day);
     if (!card || card.type === 'unclear') continue;
+    if (fromModel && !mentions(text, card.type === 'add' ? card.p.name : card.m.query)) continue;
     if (card.type === 'add') {
+      // No day in the message: the day on screen (today, unless you moved), never the model's guess.
+      if (fromModel && !saidDay && card.p.date && !card.p.days?.length) {
+        card.p.date = day;
+        delete card.p.weekday;
+      }
+      if (alreadyThere(card.p)) {
+        missed.push(`${card.p.name} is already on ${whenLabel(card.p.date, card.p.time)}.`);
+        continue;
+      }
       // Never a second "Legs" next to the real one: a known name with a new time is a move.
       const again = findRetime(state, c, today, day, { loose: false });
       actions.push(again ? { type: 'move', ...again } : { type: 'add', p: card.p });
@@ -2995,6 +3012,47 @@ function chatActions(text, commands) {
     }
   }
   return { actions, missed };
+}
+// Does the message itself say a day or date ("tomorrow", "Friday", "the 31st", "every Monday")?
+function saysADay(text, today) {
+  const p = parseTell(text, today, '0000-00-00');
+  return (!!p.date && p.date !== '0000-00-00') || !!p.days?.length;
+}
+// The same name already on that day (a model echo of the plan), so never a second one.
+function alreadyThere(p) {
+  if (!p.date || p.days?.length) return false;
+  const name = p.name.trim().toLowerCase();
+  return [...tasksOn(state, p.date), ...activitiesOn(state, p.date)].some(
+    (x) => x.name.trim().toLowerCase() === name,
+  );
+}
+// "I meant the 31st" / "actually at 14:00" changes Shavit's open question instead of starting over.
+function correctAsk(i, text) {
+  if (
+    !/^\s*(i meant|i mean|actually|sorry|no[,.]?\s+(i meant|i mean|on|at|the|it['’]?s|make it)|not\b.+\b(but|on|at)\b|make it|change it to)/i.test(
+      text,
+    )
+  )
+    return false;
+  const fix = parseTell(text, dateKey(), '0000-00-00');
+  const date = fix.date && fix.date !== '0000-00-00' ? fix.date : '',
+    time = fix.time || '';
+  if (!date && !time) return false;
+  const old = chatLog[i].ask;
+  if (!old.actions.every((a) => a.type === 'add' || a.type === 'move')) return false;
+  const actions = old.actions.map((a) => {
+    if (a.type === 'add') {
+      const p = { ...a.p, ...(date ? { date, days: [] } : {}), ...(time ? { time } : {}) };
+      delete p.weekday;
+      return { ...a, p };
+    }
+    return { ...a, dest: { ...a.dest, ...(date ? { date } : {}), ...(time ? { time } : {}) } };
+  });
+  old.state = 'replaced';
+  const { question, ask } = askFor(actions);
+  chatLog.push({ from: 'shavit', text: `Got it, changed. ${question}`, ask });
+  drawChat();
+  return true;
 }
 function askFor(actions) {
   const lines = [];
@@ -3055,6 +3113,7 @@ async function chatSend(text) {
   const open = chatLog.findLastIndex((m) => m.ask?.state === 'open');
   if (open >= 0 && /^(yes|yeah|yep|yup|sure|do it|go ahead|ok|okay|please do)\b/i.test(text))
     return answerAsk(open, true);
+  if (open >= 0 && correctAsk(open, text)) return;
   if (open >= 0 && /^(no|nope|nah|cancel|don['’]?t|never ?mind|leave it)\b/i.test(text))
     return answerAsk(open, false);
   if (wantsALine(text)) {
@@ -3092,7 +3151,7 @@ async function chatSend(text) {
     const { question, ask } = askFor(actions);
     // Keep his friendly words ("Happy early birthday!"), never a claim that it's already done.
     const claims =
-      /\b(i['’]?ll|i will|i['’]?ve|i have|done|added|removed|moved|cancel+ed|take care|taken care|on it)\b/i;
+      /\b(i['’]?ll|i will|i['’]?ve|i have|done|added|removed|moved|cancel+ed|take care|taken care|on it|updated|scheduled|booked|saved|changed|set|is in|are in|all set)\b/i;
     const lead = turn.reply && !claims.test(turn.reply) ? turn.reply : '';
     const text2 = [lead, ...missed, question].filter(Boolean).join(' ');
     chatLog.push({ from: 'shavit', text: text2, ask });
