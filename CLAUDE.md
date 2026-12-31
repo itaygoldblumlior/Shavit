@@ -15,6 +15,10 @@ These rules come from Itay (the owner) and apply to every session, every message
   Example: "Installed on iPhone: **not verified**. Xcode only showed 'Finished running'."
 - If you said something earlier that turned out wrong or overstated, correct it plainly.
 
+## 3. Design first
+
+- **Before building anything** (a feature, a screen, a visual change), design it in Claude Design and send Itay the result. Start coding only after he says yes.
+
 ## Project basics
 
 - **Videos:** every Shavit video is made like the overview video. Follow `VIDEO-GUIDE.md` (storyboard approved first, real captures with demo data, scoring until every score is 8+, real sound last).
