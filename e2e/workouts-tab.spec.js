@@ -86,6 +86,7 @@ test('missed workouts are counted honestly, not as "week done"', async ({ page }
   await createPlan(page, 'Upper', 'Bench press 40x8 60x6');
   await page.clock.setFixedTime(new Date('2026-12-05T20:00:00')); // Saturday, nothing logged
   await page.reload();
+  await page.getByRole('button', { name: 'Not now' }).click(); // the evening "How was today?"
   await goTo(page, 'plans');
   const card = page.locator('.week-card');
   await expect(card).toContainText('0 OF 1 DONE');

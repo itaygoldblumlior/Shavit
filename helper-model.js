@@ -635,6 +635,19 @@ export function validateBackup(value) {
       ))
   )
     throw new Error('Invalid fit photos.');
+  // Rate your day: { 'YYYY-MM-DD': { r: 1-5, note? } }
+  if (
+    value.ratings !== undefined &&
+    (!plainObject(value.ratings) ||
+      Object.entries(value.ratings).some(
+        ([k, v]) =>
+          !DAY.test(k) ||
+          !plainObject(v) ||
+          ![1, 2, 3, 4, 5].includes(v.r) ||
+          (v.note !== undefined && (typeof v.note !== 'string' || v.note.length > 140)),
+      ))
+  )
+    throw new Error('Invalid day ratings.');
   return migrateState(structuredClone(value));
 }
 

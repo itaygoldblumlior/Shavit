@@ -9,7 +9,7 @@ test('a short list with status on the right; backup remembers the last export', 
   await onboard(page); // "Upper" on Sundays
   await goTo(page, 'settings');
   const main = page.locator('main');
-  await expect(page.locator('.space-row')).toHaveCount(4); // schedule, Today’s fit, backup, help (browser)
+  await expect(page.locator('.space-row')).toHaveCount(5); // schedule, Today’s fit, Ask how my day was, backup, help (browser)
   await expect(page.getByRole('button', { name: /Weekly schedule/ })).toContainText('Sun');
   await expect(main).not.toContainText('Meet Shavit');
 
@@ -26,7 +26,7 @@ test('a short list with status on the right; backup remembers the last export', 
   await page.getByRole('button', { name: /Help & tour/ }).click();
   await expect(main).toContainText('What’s new');
   await goTo(page, 'settings');
-  await expect(page.locator('.space-row')).toHaveCount(4);
+  await expect(page.locator('.space-row')).toHaveCount(5);
 
   // The schedule row opens the weekly schedule editor.
   await page.getByRole('button', { name: /Weekly schedule/ }).click();
