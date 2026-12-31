@@ -7985,7 +7985,7 @@ dialog#editor .add-choice strong {
 
 /* Chat with Shavit: a slim bar on top; his first line stays in the serif. */
 dialog#chat .chat-head {
-  padding-top: 10px;
+  padding-top: calc(10px + env(safe-area-inset-top));
   padding-bottom: 10px;
   border-bottom: 0.5px solid var(--hair);
 }
@@ -8146,4 +8146,51 @@ dialog#editor button.secondary {
   left: 44px;
   right: auto;
   white-space: nowrap;
+}
+/* Week row: ticks and dots keep their shape, one dot under the chosen day,
+   and every day lines up from the top (seen on the iPhone, 31 Dec). */
+#app main.ui .week .day {
+  justify-content: flex-start;
+  height: 70px;
+  min-height: 70px;
+}
+#app main.ui .week .day .dot {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+#app main.ui .week .day .dot.is-done {
+  width: 10px;
+  min-height: 6px;
+  height: 6px;
+  margin-top: 0;
+  margin-bottom: 1px;
+}
+#app main.ui .week .day.selected .dot.is-train {
+  background: var(--label);
+}
+#app main.ui .week .day.selected .dot.is-done {
+  border-color: var(--blue);
+}
+#app main.ui .week .day.selected::after,
+#app main.ui .week .day.selected::before {
+  display: none;
+}
+#app main.ui .week .day strong {
+  min-width: 36px;
+  max-width: 36px;
+  min-height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+}
+/* The chosen tab needs a fill that shows in every theme. */
+#app main.ui .segmented button[aria-selected='true'],
+#app main.ui .segmented.workout-tabs button[aria-selected='true'] {
+  background: var(--line);
+}
+#app main.ui .segmented button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
 }
